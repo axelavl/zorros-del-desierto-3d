@@ -6,3 +6,6 @@ Recorrido virtual independiente del Estadio Zorros del Desierto de Calama.
 Diagnóstico de WebGL 2 y Three.js, con despliegue mediante Vite y Cloudflare Pages. La reconstrucción completa y los recursos fotográficos se integrarán después de validar el motor y revisar los derechos de publicación.
 
 Consulta DEPLOY.md para las instrucciones de despliegue.
+
+## Beta 3.1
+Visor Three.js con arquitectura preliminar, plano numerado recuperado (3.948 Andes, 2.523 Pacífico, 214 VIP), controles y cámaras. Estadio vacío; no se publican fotografías. El diagnóstico original permanece en /diagnostico.html. El despliegue usa Workers Static Assets (dist).
