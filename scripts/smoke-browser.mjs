@@ -37,6 +37,20 @@ try{
    await page.waitForFunction(()=>window.__zdd.performance?.eco===true&&window.__zdd.performance?.match===true,{}, {timeout:120000});
    const final=await page.evaluate(()=>({...window.__zdd.performance,farBatches:window.__zdd.crowdFarBatches,originalBatches:window.__zdd.crowdOriginalBatches}));
    assert.ok(final.farBatches<final.originalBatches);
+   // Controlled comparison: same camera, same low quality, same hour, no adaptive resolution.
+   await change('#quality','low');await change('#hour','day');await click('[data-view="andes"]');
+   if(await page.locator('#eco').isChecked())await click('#eco');
+   const sampleState=async(active)=>{
+    const current=await page.locator('#match').getAttribute('aria-pressed');
+    if((current==='true')!==active)await click('#match');
+    await page.waitForFunction(v=>window.__zdd.performance?.quality==='low'&&window.__zdd.performance?.eco===false&&window.__zdd.performance?.match===v,active,{timeout:120000});
+    return page.evaluate(()=>({...window.__zdd.performance,cache:window.__zdd.crowdCache,urban:window.__zdd.surroundings.urbanStats}));
+   };
+   const empty=await sampleState(false);assert.equal(empty.cache.cached,0,'hidden match must release detailed instances');
+   const full=await sampleState(true);
+   assert.equal(full.pixels,empty.pixels);assert.ok(full.triangles>=empty.triangles);
+   await writeFile('test-results/'+browserName+'-'+name+'-controlled.json',JSON.stringify({empty,full},null,2));
+
    await writeFile('test-results/'+browserName+'-'+name+'-views.json',JSON.stringify(samples,null,2));
    await page.screenshot({path:'test-results/'+browserName+'-'+name+'.png'});
    assert.deepEqual(errors,[]);results.push({browser:browserName,profile:name,status:'passed',initial,final,cameras:keys.length});

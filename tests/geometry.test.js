@@ -195,3 +195,13 @@ test('distance LOD retains close detail and bounds distant crowd groups',()=>{
  assert.equal(new Set(Array.from({length:16},(_,k)=>crowdPose(k))).size,3);
  assert.equal(shellTriangleCount(2,2),32);assert.equal(shellTriangleCount(4,5),116);
 });
+
+import {spatialBatches,evictDetail} from '../src/spatial-batches.js';
+test('spatial batches preserve every original instance and index across negative coordinates',()=>{
+ const items=[{x:-76,z:0},{x:-75,z:0},{x:-1,z:0},{x:0,z:0},{x:74,z:0},{x:75,z:0},{x:0,z:75}];
+ const batches=spatialBatches(items,p=>[p.x,p.z]);
+ assert.equal(batches.length,5);assert.deepEqual(batches.flat().sort((a,b)=>a.index-b.index).map(p=>p.item),items);
+ assert.equal(new Set(batches.flat().map(p=>p.index)).size,items.length);
+ assert.equal(evictDetail(0,11999),false);assert.equal(evictDetail(0,12000),true);
+ assert.equal(evictDetail(1,20000),false);assert.equal(evictDetail(2,0,false),true);
+});

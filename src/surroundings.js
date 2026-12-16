@@ -3,6 +3,7 @@
 import { addCornerTree } from './corner-tree.js';
 import {skylineGeometry,reservedUrbanLot,skylineLots} from './urban-context.js';
 import {addAquaticPark} from './aquatic-park.js';
+import {spatialBatches} from './spatial-batches.js';
 import {roads,segments,nearJunction,overlapsRoad,streetRibbon,exteriorLights} from './street-layout.js';
 export function addSurroundings(T,scene,rng){
  const dummy=new T.Object3D(),up=new T.Vector3(0,1,0),color=new T.Color();
@@ -16,11 +17,24 @@ export function addSurroundings(T,scene,rng){
  for(let j=0;j<5;j++){const t=j*2.399+i,reach=h*(.16+.10*rng(i*31+j)),cx=x+Math.cos(t)*reach,cz=z+Math.sin(t)*reach,cy=h*(.63+.19*rng(j+i*17));branches.push({a:[x,h*.34,z],b:[cx,cy,cz],r:h*.011});}
  for(let j=0;j<29;j++){const t=j*2.399+i,rr=Math.sqrt(rng(i*99+j+9))*h*.36,cy=h*(.55+.36*rng(i*77+j));crowns.push({x:x+Math.cos(t)*rr,y:cy,z:z+Math.sin(t)*rr,r:h*(.12+.07*rng(i*55+j)),tone:rng(i*37+j)});}
  }
- const leaf=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({color:0xffffff,roughness:1}),crowns.length);
- crowns.forEach((v,i)=>{dummy.position.set(v.x,v.y,v.z);dummy.rotation.set(i*.8,i*1.6,i*.4);dummy.scale.set(v.r,v.r*(.86+v.tone*.38),v.r*.85);dummy.updateMatrix();leaf.setMatrixAt(i,dummy.matrix);color.set(0x50613a).lerp(new T.Color(0x87905c),v.tone);leaf.setColorAt(i,color);});
- leaf.castShadow=true;leaf.receiveShadow=true;scene.add(leaf);
- const trunk=new T.InstancedMesh(new T.CylinderGeometry(.64,1,1,7),new T.MeshStandardMaterial({color:0x74604b,roughness:1}),branches.length);
- branches.forEach((v,i)=>{const a=new T.Vector3(...v.a),b=new T.Vector3(...v.b),dir=b.clone().sub(a);dummy.position.copy(a.add(b).multiplyScalar(.5));dummy.quaternion.setFromUnitVectors(up,dir.clone().normalize());dummy.scale.set(v.r,dir.length(),v.r);dummy.updateMatrix();trunk.setMatrixAt(i,dummy.matrix)});trunk.castShadow=true;scene.add(trunk);
+ const urbanStats={instances:0,batches:0,trees:0,buildings:0,windows:0,roofs:0};
+ function instanced(items,geometry,material,center,write,cast=false,receive=true,cell=75){
+  const batches=spatialBatches(items,center,cell),meshes=[];
+  for(const batch of batches){
+   const mesh=new T.InstancedMesh(geometry,material,batch.length);
+   batch.forEach(({item,index},i)=>write(mesh,item,i,index));
+   mesh.castShadow=cast;mesh.receiveShadow=receive;mesh.computeBoundingSphere();scene.add(mesh);meshes.push(mesh);
+  }
+  urbanStats.instances+=items.length;urbanStats.batches+=meshes.length;
+  return {material,meshes};
+ }
+ const leaf=instanced(crowns,new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({color:0xffffff,roughness:1}),v=>[v.x,v.z],(mesh,v,i,index)=>{
+  dummy.position.set(v.x,v.y,v.z);dummy.rotation.set(index*.8,index*1.6,index*.4);dummy.scale.set(v.r,v.r*(.86+v.tone*.38),v.r*.85);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);color.set(0x50613a).lerp(new T.Color(0x87905c),v.tone);mesh.setColorAt(i,color);
+ },true,true);
+ const trunk=instanced(branches,new T.CylinderGeometry(.64,1,1,7),new T.MeshStandardMaterial({color:0x74604b,roughness:1}),v=>[(v.a[0]+v.b[0])/2,(v.a[2]+v.b[2])/2],(mesh,v,i)=>{
+  const a=new T.Vector3(...v.a),b=new T.Vector3(...v.b),dir=b.clone().sub(a);dummy.position.copy(a.add(b).multiplyScalar(.5));dummy.quaternion.setFromUnitVectors(up,dir.clone().normalize());dummy.scale.set(v.r,dir.length(),v.r);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
+ },true,false);
+ urbanStats.trees=leaf.meshes.length+trunk.meshes.length;
  const buildings=[],windows=[],roofs=[],roadMarks=[],curbs=[];
  // Existing source road alignments, approximate in model space. Public references confirm Av. Matta / Bilbao and adjoining municipal aquatic park; no Street View verification.
  const slabBox=new T.BoxGeometry(1,1,1),slabMaterials=new Map();
@@ -74,8 +88,15 @@ export function addSurroundings(T,scene,rng){
  }
  const skyline=skylineGeometry();buildings.push(...skyline.buildings);windows.push(...skyline.windows);roofs.push(...skyline.roofs);
  const sharedUrbanBox=new T.BoxGeometry(1,1,1);
- function boxes(items,rough){const mesh=new T.InstancedMesh(sharedUrbanBox,new T.MeshStandardMaterial({color:0xffffff,roughness:rough}),items.length);items.forEach((b,i)=>{dummy.position.set(b.x,b.y,b.z);dummy.rotation.set(0,b.angle||0,0);dummy.scale.set(b.w,b.h,b.d);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,color.set(b.c))});mesh.receiveShadow=true;mesh.computeBoundingSphere();scene.add(mesh);return mesh}
- boxes(buildings,.94);boxes(roofs,.9);const win=boxes(windows,.43);boxes(roadMarks,.96);boxes(curbs,.95);boxes(sidewalkJoints,.97);boxes(poles,.85);const streetHeads=boxes(heads,.65);
+ function boxes(items,rough,partition=false){
+  const material=new T.MeshStandardMaterial({color:0xffffff,roughness:rough});
+  return instanced(items,sharedUrbanBox,material,b=>partition?[b.x,b.z]:[0,0],(mesh,b,i)=>{
+   dummy.position.set(b.x,b.y,b.z);dummy.rotation.set(0,b.angle||0,0);dummy.scale.set(b.w,b.h,b.d);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,color.set(b.c));
+  });
+ }
+ const buildingMeshes=boxes(buildings,.94,true),roofMeshes=boxes(roofs,.9,true),win=boxes(windows,.43,true);
+ urbanStats.buildings=buildingMeshes.meshes.length;urbanStats.roofs=roofMeshes.meshes.length;urbanStats.windows=win.meshes.length;
+ boxes(roadMarks,.96);boxes(curbs,.95);boxes(sidewalkJoints,.97);boxes(poles,.85);const streetHeads=boxes(heads,.65);
  function setNight(night,dusk){streetHeads.material.emissive.set(0xffdfaa);streetHeads.material.emissiveIntensity=night?2.3:dusk?.65:0;win.material.emissive.set(night?0x33291c:dusk?0x1c1914:0x000000);win.material.emissiveIntensity=night?.35:dusk?.15:0;}
- return {trees:trees.length,aquaticPark,streetLights:lights.length,sidewalkJoints:sidewalkJoints.length,skylineTowers:skylineLots.length,buildings:buildings.length,roadMarkings:roadMarks.length,curbs:curbs.length,setNight};
+ return {urbanStats,trees:trees.length,aquaticPark,streetLights:lights.length,sidewalkJoints:sidewalkJoints.length,skylineTowers:skylineLots.length,buildings:buildings.length,roadMarkings:roadMarks.length,curbs:curbs.length,setNight};
 }

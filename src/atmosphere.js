@@ -3,6 +3,7 @@ import { addMatchDetails } from './match-details.js';
 import { createPlayers } from './players.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {crowdDetail,crowdPose} from './detail-policy.js';
+import {evictDetail} from './spatial-batches.js';
 
 export function surfaceTexture(T,renderer,type){
  const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d'),im=x.createImageData(512,512);
@@ -77,7 +78,7 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen}
  const ballCanvas=document.createElement('canvas');ballCanvas.width=256;ballCanvas.height=128;const bc=ballCanvas.getContext('2d');bc.fillStyle='#eee9de';bc.fillRect(0,0,256,128);bc.fillStyle='#343537';for(let row=0;row<4;row++)for(let j=0;j<7;j++){const cx=j*40+(row%2)*20,cy=row*38;bc.beginPath();for(let i=0;i<5;i++){const a=i*Math.PI*2/5-Math.PI/2,x=cx+9*Math.cos(a),y=cy+9*Math.sin(a);i?bc.lineTo(x,y):bc.moveTo(x,y)}bc.closePath();bc.fill()}const ballTex=new T.CanvasTexture(ballCanvas);ballTex.colorSpace=T.SRGBColorSpace;ball.material.map=ballTex;ball.material.needsUpdate=true;ball.position.set(-1,.28,2);group.add(ball);
  const scoreboard=document.createElement('canvas');scoreboard.width=1024;scoreboard.height=656;const q=scoreboard.getContext('2d');q.fillStyle='#10191b';q.fillRect(0,0,1024,656);q.fillStyle='#e77527';q.font='bold 50px Arial';q.textAlign='center';q.fillText('ZORROS DEL DESIERTO',512,85);q.fillStyle='#ededdf';q.font='bold 80px Arial';q.fillText('COB            VIS',512,220);q.font='bold 162px Arial';q.fillText('2 – 1',512,430);q.font='52px Arial';q.fillText('68′   ·   2° TIEMPO',512,565);q.fillStyle='rgba(0,0,0,.15)';for(let y=0;y<656;y+=4)q.fillRect(0,y,1024,1);const led=new T.CanvasTexture(scoreboard);led.colorSpace=T.SRGBColorSpace;const empty=screen.material.map;
  let animationStep=1000/45,lastAthlete=-Infinity;
- const match={active:true,count:n,players:athletes.count,crowd,details,setQuality(q,mobile=false){crowd.setQuality(q,mobile);animationStep=1000/(q==='low'?20:q==='high'?60:30);lastAthlete=-Infinity;},setActive(v){this.active=v;group.visible=v;screen.material.map=v?led:empty;screen.material.needsUpdate=true},update(t,camera){if(!this.active)return;crowd.update(camera,t);if(t-lastAthlete>=animationStep-1){lastAthlete=t;athletes.update(t);details.update(t);}if(t-lastCloth>80){lastCloth=t;for(const b of banners){const p=b.mesh.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),loose=Math.max(0,Math.min(1,.5-y));p.setZ(i,.045*Math.sin(x*4.3)+.02*Math.sin(x*9.1+y*6)+loose*.032*Math.sin(x*3.1-t*.004+b.phase));}p.needsUpdate=true;b.mesh.geometry.computeVertexNormals();}}const b=athletes.ballAt(t);ball.position.set(b.x,b.y,b.z);ball.rotation.z=-t*.004;ball.rotation.x=t*.002}};match.setActive(true);return match;
+ const match={active:true,count:n,players:athletes.count,crowd,details,setQuality(q,mobile=false){crowd.setQuality(q,mobile);animationStep=1000/(q==='low'?20:q==='high'?60:30);lastAthlete=-Infinity;},setActive(v){this.active=v;group.visible=v;if(!v)crowd.release();screen.material.map=v?led:empty;screen.material.needsUpdate=true},update(t,camera){if(!this.active)return;crowd.update(camera,t);if(t-lastAthlete>=animationStep-1){lastAthlete=t;athletes.update(t);details.update(t);}if(t-lastCloth>80){lastCloth=t;for(const b of banners){const p=b.mesh.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),loose=Math.max(0,Math.min(1,.5-y));p.setZ(i,.045*Math.sin(x*4.3)+.02*Math.sin(x*9.1+y*6)+loose*.032*Math.sin(x*3.1-t*.004+b.phase));}p.needsUpdate=true;b.mesh.geometry.computeVertexNormals();}}const b=athletes.ballAt(t);ball.position.set(b.x,b.y,b.z);ball.rotation.z=-t*.004;ball.rotation.x=t*.002}};match.setActive(true);return match;
 }
 
  // Seated synthetic supporters: colored, merged meshes with two geometric LODs.
@@ -178,7 +179,7 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen}
  const blocks=new Map();
  for(let i=0;i<fans.length;i++){
   const s=fans[i],standing=!s.vip&&rng(i+602)<(s.side===-2?.55:s.side===2?.18:.12),k=standing?seatedVariants+Math.floor(rng(i+500)*(variants-seatedVariants)):Math.floor(rng(i+500)*seatedVariants),key=s.side+':'+Math.floor(s.u/20)+':'+Math.floor(s.v/7);
-  if(!blocks.has(key))blocks.set(key,{p:new T.Vector3(),count:0,people:Array.from({length:variants},()=>[]),poses:Array.from({length:3},()=>[]),lod:0,meshes:[],far:[]});
+  if(!blocks.has(key))blocks.set(key,{p:new T.Vector3(),count:0,people:Array.from({length:variants},()=>[]),poses:Array.from({length:3},()=>[]),lod:0,meshes:[],far:[],lastDetail:0});
   const b=blocks.get(key),person={s,i,k};b.people[k].push(person);b.poses[crowdPose(k)].push(person);b.p.add(v3(world(s.side,s.u,s.y,s.v)));b.count++;
  }
  const dummy=new T.Object3D();
@@ -192,8 +193,10 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen}
   b.p.divideScalar(b.count);originalBatches+=b.people.filter(p=>p.length).length;
   for(let k=0;k<3;k++)if(b.poses[k].length){b.far.push(meshFor(b.poses[k],distant[k],distantMaterial,true));farBatches++;}
  }
- let last=-Infinity,quality='auto',mobile=false,detailedFans=0,visibleBatches=farBatches;
- return {blocks:blocks.size,farBatches,originalBatches,get detailedFans(){return detailedFans},get visibleBatches(){return visibleBatches},
+ let last=-Infinity,quality='auto',mobile=false,detailedFans=0,visibleBatches=farBatches,releasedBatches=0;
+ function releaseBlock(b){for(const {mesh} of b.meshes){group.remove(mesh);mesh.dispose();releasedBatches++;}b.meshes=[];b.lod=0;b.far.forEach(m=>m.visible=true);}
+ function release(){for(const b of blocks.values())releaseBlock(b);detailedFans=0;visibleBatches=farBatches;last=-Infinity;}
+ return {blocks:blocks.size,farBatches,originalBatches,get detailedFans(){return detailedFans},get visibleBatches(){return visibleBatches},get cachedBatches(){let n=0;for(const b of blocks.values())n+=b.meshes.length;return n;},get releasedBatches(){return releasedBatches},release,invalidate(){last=-Infinity;},
  setQuality(q,m=false){quality=q;mobile=m;crowdMotion.value=q==='low'?0:1;last=-Infinity},
  update(camera,t){crowdTime.value=t*.001;if(t-last<250)return;last=t;detailedFans=0;visibleBatches=0;
   for(const b of blocks.values()){
@@ -204,7 +207,7 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen}
     for(const {mesh,k} of b.meshes){mesh.visible=lod>0;if(lod>0){mesh.geometry=detailGeom(k,lod);mesh.computeBoundingSphere();}}
     b.lod=lod;
    }
-   if(lod>0){detailedFans+=b.count;visibleBatches+=b.meshes.length;}else visibleBatches+=b.far.length;
+   if(lod>0){b.lastDetail=t;detailedFans+=b.count;visibleBatches+=b.meshes.length;}else{visibleBatches+=b.far.length;if(b.meshes.length&&evictDetail(lod,t-b.lastDetail))releaseBlock(b);}
   }
  }};
 

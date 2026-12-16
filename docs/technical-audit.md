@@ -23,3 +23,9 @@ Run 49722940852: npm install, npm test y compilación Vite aprobados. La instala
 - Pendiente: comparar métricas de R54 en las mismas condiciones, revisión visual individual, WebGL de Firefox y Chromium, dispositivos físicos y Cloudflare.
 
 - Corrección preventiva R54: las cabezas lejanas utilizan una esfera indexada de pocos segmentos, compatible con las cajas indexadas que se fusionan. Se evita mezclar geometría indexada y no indexada en mergeGeometries.
+
+## R55
+- R54 (run 49774192900): 25/25 tests, Vite 1,55 s; navegadores aún en ejecución al revisar.
+- Lotes exteriores en celdas de 75 m; la esfera real de cada lote incluye la extensión completa de sus instancias. Se conservan todas las transformaciones y materiales. Aumentan lotes potenciales, disminuye geometría enviada cuando hay lotes fuera de frustum; falta medir balance.
+- Caché del público: descarta instancias detalladas tras 12 s lejos o inmediatamente al desactivar partido, sin destruir geometrías compartidas. Contadores cached/released.
+- Pruebas: comparación vacío/lleno en Andes, día y calidad baja, igual resolución, y comprobación de liberación de caché. LOD invalidado al cambiar cámara. No hay todavía benchmark A/B entre versiones ni medición en equipos físicos.
