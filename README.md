@@ -155,3 +155,7 @@ Vídeo Estadio Municipal de Calama.mp4 (124 s): animación del proyecto, contras
 
 ## 4.0.25 · R42 — retícula, pasarela y cerramientos
 Retícula superior de cubiertas principales en dos paños X por módulo; se eliminan redundancias en vigas y barandas de pasarela técnica, completando retornos. Juntas de pilares, divisiones de cerramientos naranjas y marcos del módulo blanco refinados. Dos nuevas cámaras. Planta, asientos y accesos sin cambios. Cotas aproximadas; no se inventan escaleras de servicio. Comprobaciones estáticas y geométricas; sin verificación WebGL ni despliegue.
+
+
+## 4.0.26 · R43 — parque acuático Bilbao
+Se reemplazan los óvalos genéricos por piscina principal alargada de extremos redondeados y piscina infantil irregular contigua, a partir de fotografías aéreas de 2017 y 2019 de SoyChile y de 2023 de Timeline. Se añaden agua texturada, bordes claros, barandas azules, dos toboganes amarillos aproximados, zonas verdes y bancas en los sombreaderos existentes. Se reubican cinco árboles del fondo para liberar las piscinas y se conserva la trama vial aproximada. Cámaras de parque y paseo Bilbao. Fuentes: https://calamacultural.cl/index2/parqueacuatico.html ; https://www.timeline.cl/comenzo-la-temporada-de-verano-en-el-parque-acuatico-de-calama/ ; https://www.soychile.cl/Calama/Sociedad/2019/12/19/631005/Este-sabado-21-se-abre-la-temporada-del-Parque-Acuatico-de-Calama.aspx . Dimensiones y ubicación interna estimadas; sin plano georreferenciado ni verificación de WebGL/despliegue.

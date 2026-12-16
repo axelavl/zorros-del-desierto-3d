@@ -1,4 +1,4 @@
-# Control de fidelidad por zona — R42
+# Control de fidelidad por zona — R43
 Fuentes: fotos reales aportadas, Street View julio 2026 y vídeo de proyecto de 124 s. Prevalece lo construido; cotas estimadas.
 
 | Zona | Aplicado | Por confirmar |
@@ -13,3 +13,5 @@ Fuentes: fotos reales aportadas, Street View julio 2026 y vídeo de proyecto de 
 | Móvil | Perfiles y ahorro conservados | Build, WebGL, FPS y despliegue |
 
 R42: nuevas cámaras de retícula y pasarela. Puntos dependientes de medición real o renderizado siguen abiertos.
+
+| Entorno Bilbao / parque | Piscinas, pavimentos, rejas azules, toboganes y áreas de descanso R43 | Cotas, ubicación interna, accesos y cierres del recinto exactos |

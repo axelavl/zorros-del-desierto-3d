@@ -2,10 +2,11 @@
 // not a geographically surveyed reconstruction.
 import { addCornerTree } from './corner-tree.js';
 import {skylineGeometry,reservedUrbanLot,skylineLots} from './urban-context.js';
+import {addAquaticPark} from './aquatic-park.js';
 export function addSurroundings(T,scene,rng){
  const dummy=new T.Object3D(),up=new T.Vector3(0,1,0),color=new T.Color();
  // Explicit trees from v2.11 (including planter, Matta/Bilbao, recreation area).
- const trees=[[-63,44,10.5],[-80,67,10.8],[-78,73,9.6],[-80,30,9.2],[-82,23,8],[-90.5,74,5.4],[-90.5,24,5],[-51,124,5.6],[-34,125,5.5],[-15,125,6],[3,126,4.8],[20,126,5.3],[50,126,6],[-58,95,7],[-74,92,6],[63,98,6],[140,57,5],[128,107,5]];
+ const trees=[[-63,44,10.5],[-80,67,10.8],[-78,73,9.6],[-80,30,9.2],[-82,23,8],[-90.5,74,5.4],[-90.5,24,5],[-51,124,5.6],[-34,128,5.5],[-15,136,6],[3,136,4.8],[20,136,5.3],[50,126,6],[-58,95,7],[-74,92,6],[63,98,6],[140,57,5],[128,107,5]];
  // The original perimeter trees are procedural; retain 24 in the same coordinate bands.
  for(let i=0;i<24;i++){const sign=rng(i+201)>.5?1:-1;const x=-83+rng(i+303)*166,z=sign*(67+rng(i+404)*7);if(sign<0&&z<-70)continue;trees.push([x,z,3.3+rng(i+505)*2.4]);}
  const crowns=[],branches=[];
@@ -32,9 +33,7 @@ export function addSurroundings(T,scene,rng){
  street([[-98,-123],[-98,-78],[-98,0],[-98,94],[-98,145]],5.8);
  street([[-220,145],[-98,145],[35,145],[130,145],[220,145]],5.4);
  street([[-220,-123],[-98,-123]],5.5);street([[-210,94],[-104,94]],4.5);
- slab(0,-.03,102,108,.25,38,0xc9c1a9);
- function oval(x,z,rx,rz,y,c){const m=new T.Mesh(new T.CircleGeometry(1,64),new T.MeshStandardMaterial({color:c,roughness:.55}));m.rotation.x=-Math.PI/2;m.scale.set(rx,rz,1);m.position.set(x,y,z);scene.add(m)}
- oval(-5,105,38,16,.14,0xe0d8c0);oval(-5,105,35,13,.16,0x20b1bb);oval(-5,105,32.8,11.6,.17,0x25bcc5);oval(37,109,10,8,.15,0xdcd6c1);oval(37,109,8.5,6.5,.16,0x39c2cb);
+ const aquaticPark=addAquaticPark(T,scene);
  for(let i=0;i<10;i++){const x=-42+i*8.2,z=84.5;slab(x,.06,z,3.3,.12,2.4,0xb8ae95);const pole=new T.Mesh(new T.CylinderGeometry(.055,.055,2.55,8),new T.MeshStandardMaterial({color:0x847a66}));pole.position.set(x,1.38,z);scene.add(pole);const shade=new T.Mesh(new T.ConeGeometry(1.75,.5,8),new T.MeshStandardMaterial({color:0xa28b65,roughness:1}));shade.position.set(x,2.75,z);scene.add(shade);}
 
  // Low-rise urban blocks beyond the stadium perimeter, separated by clear road corridors.
@@ -50,5 +49,5 @@ export function addSurroundings(T,scene,rng){
  function boxes(items,rough){const mesh=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({color:0xffffff,roughness:rough}),items.length);items.forEach((b,i)=>{dummy.position.set(b.x,b.y,b.z);dummy.rotation.set(0,b.angle||0,0);dummy.scale.set(b.w,b.h,b.d);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,color.set(b.c))});mesh.receiveShadow=true;mesh.computeBoundingSphere();scene.add(mesh);return mesh}
  boxes(buildings,.94);boxes(roofs,.9);const win=boxes(windows,.43);boxes(roadMarks,.96);boxes(curbs,.95);
  function setNight(night,dusk){win.material.emissive.set(night?0x33291c:dusk?0x1c1914:0x000000);win.material.emissiveIntensity=night?.35:dusk?.15:0;}
- return {trees:trees.length,skylineTowers:skylineLots.length,buildings:buildings.length,roadMarkings:roadMarks.length,curbs:curbs.length,setNight};
+ return {trees:trees.length,aquaticPark,skylineTowers:skylineLots.length,buildings:buildings.length,roadMarkings:roadMarks.length,curbs:curbs.length,setNight};
 }

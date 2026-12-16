@@ -57,3 +57,6 @@ test('rear arcade supports avoid exit footprints and preserve front deck',()=>{
 
 import {roofGrid} from '../src/roof-grid.js';
 test('roof grid has two continuous depth bays per module',()=>{const g=roofGrid(-56.5,56.5,44.06,60.16,22);assert.equal(g.bays.length,44);assert.equal(g.boundaries.length,23);assert.equal(g.boundaries[0],-56.5);assert.equal(g.boundaries.at(-1),56.5);for(const b of g.bays)assert.ok(b.a<b.b&&b.v<b.w);for(let i=0;i<22;i++)assert.equal(g.bays[2*i].w,g.bays[2*i+1].v);});
+
+import {poolOutlines,polygonArea} from '../src/aquatic-park.js';
+test('aquatic park pools stay within park footprint',()=>{for(const p of Object.values(poolOutlines)){assert.ok(polygonArea(p)>100);for(const [x,z] of p)assert.ok(x>=-55&&x<=45&&z>=83&&z<=137);}assert.ok(Math.max(...poolOutlines.main.map(p=>p[1]))<Math.min(...poolOutlines.children.map(p=>p[1])));});
