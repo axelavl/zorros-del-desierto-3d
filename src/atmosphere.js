@@ -4,6 +4,7 @@ import { createPlayers } from './players.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {crowdDetail,crowdPose} from './detail-policy.js';
 import {evictDetail} from './spatial-batches.js';
+import {seatedY,fanPlacement} from './seat-contact.js';
 
 export function surfaceTexture(T,renderer,type){
  const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d'),im=x.createImageData(512,512);
@@ -100,7 +101,14 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen}
  }
  #endif`);};material.customProgramCacheKey=()=> 'zdd-crowd-motion-r48';
  const seatedVariants=10,variants=16,geoms=[],v3=(a)=>new T.Vector3(...a),up=new T.Vector3(0,1,0),color=new T.Color();
- function model(k,detail){
+ function groundGeometry(g,standing,vip=false){
+ if(!g)throw Error('Invalid spectator geometry');
+ const p=g.attributes.position;
+ if(standing){g.computeBoundingBox();const bottom=g.boundingBox.min.y;for(let i=0;i<p.count;i++)p.setY(i,p.getY(i)-bottom);}
+ else for(let i=0;i<p.count;i++)p.setY(i,seatedY(p.getY(i),vip));
+ p.needsUpdate=true;g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();return g;
+ }
+ function model(k,detail,vip=false){
  const near=detail===2,far=detail===0,standing=k>=seatedVariants;
  const parts=[],shirt=shirts[k%shirts.length],skin=skins[k%skins.length],pants=trousers[k%4],hair=k%5===0?0x5a4131:0x292423;
  function add(g,p,s,c,q){g.scale(...s);if(q)g.applyQuaternion(q);g.translate(...p);const attr=g.getAttribute('position'),colors=new Float32Array(attr.count*3);color.set(c);for(let i=0;i<attr.count;i++){let f=.94+.06*(attr.getY(i)>0?1:0);colors.set([color.r*f,color.g*f,color.b*f],i*3)}g.setAttribute('color',new T.BufferAttribute(colors,3));parts.push(g)}
@@ -126,12 +134,12 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen}
  const raised=cheer||(oneArm&&sign===1),shoulderP=[sign*shoulder,1.43*h,0],elbow=[sign*.20,(raised?1.62:1.18)*h,.07],hand=[sign*.16,(raised?1.96:1.04)*h,.14];
  limb(shoulderP,elbow,.063,.043,shirt);limb(elbow,hand,.039,.027,skin);if(near)ell(hand,[.031,.043,.031],skin);
  }
- const g=mergeGeometries(parts,false);parts.forEach(p=>p.dispose());return g;
+ const g=mergeGeometries(parts,false);parts.forEach(p=>p.dispose());return groundGeometry(g,true);
  }
  // +Z faces pitch. Legs extend forwards from hips, feet remain on tread.
  ell([0,.66*height,-.025],[shoulder,.235*height,.105],shirt);
  if(!far){ell([0,.83*height,.056],[.068,.030,.028],k%3===0?0x242629:shirt);if(k%3===1)ell([0,.69*height,.079],[.092,.024,.020],0xeee8df);}
- if(!far)ell([0,.43,-.018],[.155,.11,.12],pants);
+ ell([0,.43,-.018],[.155,.11,.12],pants);
  if(!far)ell([0,.86*height,.005],[.056,.075,.055],skin);
  ell([0,.99*height,.015],[.085,.116,.087],skin);
  ell([0,1.035*height,-.005],[.089,.078,.091],hair);
@@ -144,7 +152,7 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen}
  const shoulderP=[s*shoulder,.77*height,-.015],elbow=[s*(shoulder+.025),k%3===1?.79*height:.52,.09],hand=[s*.125,k%3===1?1.02*height:.41,k%3===1?.15:.24];
  limb(shoulderP,elbow,.065,.043,shirt);if(!far)limb(elbow,hand,.038,.027,skin);if(near)ell(hand,[.032,.044,.032],skin);
  }
- const g=mergeGeometries(parts,false);parts.forEach(p=>p.dispose());return g;
+ const g=mergeGeometries(parts,false);parts.forEach(p=>p.dispose());return groundGeometry(g,false,vip);
  }
  // Shared coarse silhouettes: three poses, individual shirt colors via instanceColor.
  // The nearby models retain all 16 original variants and facial details.
@@ -156,7 +164,7 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen}
    vColor=mix(color,instanceColor,zddShirt);
    #endif`);
  };distantMaterial.customProgramCacheKey=()=> 'zdd-crowd-distant-r54';
- function silhouette(pose){
+ function silhouette(pose,vip=false){
   const parts=[],standing=pose!==0;
   function part(g,x,y,z,w,h,d,c,shirt=0){
    g.scale(w,h,d);g.translate(x,y,z);const n=g.attributes.position.count;
@@ -170,28 +178,29 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen}
   part(new T.SphereGeometry(1,5,3),0,standing?1.68:.99,.015,.105,.133,.105,skin);
   for(const sign of [-1,1]){
    if(standing){box(sign*.083,.53,.015,.13,.96,.13,black);box(sign*.20,pose===2?1.52:1.19,.045,.10,pose===2?.42:.32,.12,0xffffff,1);}
-   else{box(sign*.095,.36,.13,.13,.16,.28,black);box(sign*.18,.57,.025,.10,.25,.12,0xffffff,1);}
+   else{box(sign*.095,.36,.13,.13,.16,.28,black);box(sign*.105,.185,.275,.09,.28,.09,black);box(sign*.105,.038,.32,.12,.076,.19,black);box(sign*.18,.57,.025,.10,.25,.12,0xffffff,1);}
   }
-  const g=mergeGeometries(parts,false);parts.forEach(p=>p.dispose());g.computeBoundingSphere();return g;
+  if(!standing)box(0,.43,-.015,.29,.22,.21,black);
+  const g=mergeGeometries(parts,false);parts.forEach(p=>p.dispose());return groundGeometry(g,standing,vip);
  }
- const distant=Array.from({length:3},(_,i)=>silhouette(i));
- const detailGeom=(k,lod)=>{geoms[k]??=[];return geoms[k][lod]??(geoms[k][lod]=model(k,lod));};
+ const distant=Array.from({length:3},(_,i)=>silhouette(i)),vipDistant=silhouette(0,true);
+ const detailGeom=(k,lod,vip=false)=>{const key=k+(vip?16:0);geoms[key]??=[];return geoms[key][lod]??(geoms[key][lod]=model(k,lod,vip));};
  const blocks=new Map();
  for(let i=0;i<fans.length;i++){
-  const s=fans[i],standing=!s.vip&&rng(i+602)<(s.side===-2?.55:s.side===2?.18:.12),k=standing?seatedVariants+Math.floor(rng(i+500)*(variants-seatedVariants)):Math.floor(rng(i+500)*seatedVariants),key=s.side+':'+Math.floor(s.u/20)+':'+Math.floor(s.v/7);
-  if(!blocks.has(key))blocks.set(key,{p:new T.Vector3(),count:0,people:Array.from({length:variants},()=>[]),poses:Array.from({length:3},()=>[]),lod:0,meshes:[],far:[],lastDetail:0});
+  const s=fans[i],standing=!s.vip&&rng(i+602)<(s.side===-2?.55:s.side===2?.18:.12),k=standing?seatedVariants+Math.floor(rng(i+500)*(variants-seatedVariants)):Math.floor(rng(i+500)*seatedVariants),key=s.side+':'+Math.floor(s.u/20)+':'+Math.floor(s.v/7)+':'+!!s.vip;
+  if(!blocks.has(key))blocks.set(key,{p:new T.Vector3(),count:0,people:Array.from({length:variants},()=>[]),poses:Array.from({length:3},()=>[]),lod:0,meshes:[],far:[],lastDetail:0,vip:!!s.vip});
   const b=blocks.get(key),person={s,i,k};b.people[k].push(person);b.poses[crowdPose(k)].push(person);b.p.add(v3(world(s.side,s.u,s.y,s.v)));b.count++;
  }
  const dummy=new T.Object3D();
  function meshFor(people,geometry,mat,coarse){
   const mesh=new T.InstancedMesh(geometry,mat,people.length);mesh.receiveShadow=true;mesh.castShadow=false;
-  people.forEach(({s,i,k},j)=>{const p=world(s.side,s.u+(rng(i+900)-.5)*.045,s.y+(k>=seatedVariants?.025:.19),s.v-(k>=seatedVariants?.30:.02));dummy.position.set(...p);const angle=s.side===1?Math.PI:s.side===-1?0:s.side===2?-Math.PI/2:Math.PI/2;dummy.rotation.set(0,angle+(rng(i+800)-.5)*.18,0);const sz=.88+.19*rng(i+77),build=.88+.22*rng(i+176);dummy.scale.set(sz*build,sz,sz*(.94+.12*rng(i+296)));dummy.updateMatrix();mesh.setMatrixAt(j,dummy.matrix);const tint=.84+.22*rng(i+715);mesh.setColorAt(j,coarse?color.set(shirts[k]).multiplyScalar(tint):color.setRGB(tint,tint,tint));});
+  people.forEach(({s,i,k},j)=>{const standing=k>=seatedVariants,anchor=fanPlacement(s,standing,(rng(i+900)-.5)*.035);const p=world(s.side,anchor.u,anchor.y,anchor.v);dummy.position.set(...p);const angle=s.side===1?Math.PI:s.side===-1?0:s.side===2?-Math.PI/2:Math.PI/2;dummy.rotation.set(0,angle+(rng(i+800)-.5)*.18,0);const sz=.88+.19*rng(i+77),build=.88+.22*rng(i+176);dummy.scale.set(sz*build,standing?sz:1,standing?sz*(.94+.12*rng(i+296)):.96);dummy.updateMatrix();mesh.setMatrixAt(j,dummy.matrix);const tint=.84+.22*rng(i+715);mesh.setColorAt(j,coarse?color.set(shirts[k]).multiplyScalar(tint):color.setRGB(tint,tint,tint));});
   mesh.computeBoundingSphere();group.add(mesh);return mesh;
  }
  let farBatches=0,originalBatches=0;
  for(const b of blocks.values()){
   b.p.divideScalar(b.count);originalBatches+=b.people.filter(p=>p.length).length;
-  for(let k=0;k<3;k++)if(b.poses[k].length){b.far.push(meshFor(b.poses[k],distant[k],distantMaterial,true));farBatches++;}
+  for(let k=0;k<3;k++)if(b.poses[k].length){b.far.push(meshFor(b.poses[k],b.vip?vipDistant:distant[k],distantMaterial,true));farBatches++;}
  }
  let last=-Infinity,quality='auto',mobile=false,detailedFans=0,visibleBatches=farBatches,releasedBatches=0;
  function releaseBlock(b){for(const {mesh} of b.meshes){group.remove(mesh);mesh.dispose();releasedBatches++;}b.meshes=[];b.lod=0;b.far.forEach(m=>m.visible=true);}
@@ -202,9 +211,9 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen}
   for(const b of blocks.values()){
    const lod=crowdDetail(quality,camera.position.distanceTo(b.p),b.lod,mobile);
    if(lod!==b.lod){
-    if(lod>0&&!b.meshes.length)for(let k=0;k<variants;k++)if(b.people[k].length)b.meshes.push({mesh:meshFor(b.people[k],detailGeom(k,lod),material,false),k});
+    if(lod>0&&!b.meshes.length)for(let k=0;k<variants;k++)if(b.people[k].length)b.meshes.push({mesh:meshFor(b.people[k],detailGeom(k,lod,b.vip),material,false),k});
     b.far.forEach(m=>m.visible=lod===0);
-    for(const {mesh,k} of b.meshes){mesh.visible=lod>0;if(lod>0){mesh.geometry=detailGeom(k,lod);mesh.computeBoundingSphere();}}
+    for(const {mesh,k} of b.meshes){mesh.visible=lod>0;if(lod>0){mesh.geometry=detailGeom(k,lod,b.vip);mesh.computeBoundingSphere();}}
     b.lod=lod;
    }
    if(lod>0){b.lastDetail=t;detailedFans+=b.count;visibleBatches+=b.meshes.length;}else{visibleBatches+=b.far.length;if(b.meshes.length&&evictDetail(lod,t-b.lastDetail))releaseBlock(b);}

@@ -205,3 +205,13 @@ test('spatial batches preserve every original instance and index across negative
  assert.equal(evictDetail(0,11999),false);assert.equal(evictDetail(0,12000),true);
  assert.equal(evictDetail(1,20000),false);assert.equal(evictDetail(2,0,false),true);
 });
+
+import {seatedY,fanPlacement,vipIntegration,SEAT_TOP,VIP_TOP} from '../src/seat-contact.js';
+test('spectator feet and pelvis align with standard and VIP seating',()=>{
+ for(const vip of [false,true]){
+  assert.equal(seatedY(0,vip),0);assert.equal(seatedY(.32,vip),vip?VIP_TOP:SEAT_TOP);
+  assert.ok(seatedY(.99,vip)>seatedY(.43,vip));
+ }
+ const s={u:3,y:7.37,v:50};assert.equal(fanPlacement(s,false).y,s.y);assert.ok(fanPlacement(s,true).v<s.v);
+ const g=vipIntegration();assert.equal(g.extension.front,g.back);assert.ok(g.extension.back>g.glassV);assert.ok(g.deckBottom>g.colTop);assert.equal(g.piers.length,4);
+});

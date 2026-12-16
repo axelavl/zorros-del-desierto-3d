@@ -1,4 +1,4 @@
-# Control de fidelidad por zona — R55
+# Control de fidelidad por zona — R56
 Fuentes: fotos reales aportadas, Street View julio 2026 y vídeo de proyecto de 124 s. Prevalece lo construido; cotas estimadas.
 
 | Zona | Aplicado | Por confirmar |
@@ -22,3 +22,6 @@ Fuentes: fotos reales aportadas, Street View julio 2026 y vídeo de proyecto de 
 | Usabilidad | Búsqueda, categorías y pantalla completa R49, minimapa y enlaces a cámara/butaca R50, tres visitas guiadas y fichas de interés R51, modo cine y captura PNG R52 | Pruebas táctiles, enlaces, captura PNG, cine y fullscreen en Android/iOS |
 
 Puntos dependientes de medición real o renderizado siguen abiertos. Navegación R46: modo A pie con suelo, escalones, descenso controlado y obstáculos estáticos. Faltan pruebas integrales en navegador, cobertura exterior completa y ajuste de rutas reales.
+
+
+R56: corrección del apoyo y continuidad de plataforma central de Pacífico, conexión de pilares y vidrio enmarcado, anclaje del público a peldaños y asientos. Pendiente revisar en capturas de navegador y cotejar dimensiones reales.

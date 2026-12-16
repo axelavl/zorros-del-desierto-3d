@@ -42,6 +42,7 @@ import {setupTours,tours} from './guided-tours.js';
 import {setupCinema} from './cinema.js';
 import {auditGroups} from './geometry-audit.js';
 import {seatDetail} from './detail-policy.js';
+import {vipIntegration} from './seat-contact.js';
 const $=id=>document.getElementById(id),canvas=$('view');
 const rng=(n)=>{let f=Math.sin(n*127.1+17.13)*43758.5453;return f-Math.floor(f)};
 const totals=Object.fromEntries(Object.entries(plan).map(([k,v])=>[k,v.reduce((n,s)=>n+s.rows.flat().length,0)]));
@@ -340,6 +341,7 @@ function gate(a,b){for(const y of [.17,1.65])beam([a[0],y,a[1]],[b[0],y,b[1]],.0
 gate([-57,37],[-58.5,38.45]);gate([-54,38],[-55.1,39.8]);
 for(const [x,z] of [[-57,37],[-54,38]])put(steel,x,.91,z,.1,1.82,.1);
 for(const sec of plan.vip)sec.rows.forEach((nums,r)=>nums.forEach(n=>{const rr=16-r;mapped.push({side:-1,u:(n-29)*.49,y:1+rr*.49,v:39+rr*.86,col:0xc4b59b,vip:true})}));
+const suiteGlass=new T.MeshPhysicalMaterial({color:0xa9c4ce,roughness:.15,metalness:.05,transparent:true,opacity:.26,depthWrite:false,clearcoat:.55,clearcoatRoughness:.19,envMapIntensity:1.16});glassFresnel(suiteGlass);
 // Central VIP bridge, open underneath, like the original HTML.
 const bridgeV=39+13*.86-.42,bridgeY=1+13*.49;
 S(-1,0,bridgeY-.28,bridgeV,28.8,.48,.74,concrete);
@@ -385,6 +387,33 @@ for(const sign of [-1,1]){
  S(-1,sign*15.1,1+17*.49-.13,39+17*.86,3.15,.26,.86,concrete);
 }
 for(const u of [-9.7,-5.9,5.9,9.7])S(-1,u,(slabY-.38)/2,slabBack-.25,.40,slabY-.38,.56,concrete);
+// R56: integrate the intermediate landing, glazed recess and stepped VIP
+// deck into a continuous construction without closing the central passage.
+const integration=vipIntegration(),{extension,glassV,colV,colTop,deckBottom}=integration;
+const extensionDepth=extension.back-extension.front,extensionV=(extension.front+extension.back)/2;
+S(-1,0,slabY-.19,extensionV,extension.w,.38,extensionDepth,concrete);
+S(-1,0,slabY+.008,extensionV,extension.w-.04,.016,extensionDepth-.02,slabFinish,false);
+for(const u of [-9.7,9.7]){
+ S(-1,u,(slabY-.38)/2,slabFront+.42,.48,slabY-.38,.60,concrete);
+ S(-1,u,slabY-.49,(slabFront+extension.back)/2,.48,.24,extension.back-slabFront,concrete);
+}
+for(const v of [slabFront+.42,slabBack-.25,glassV+.22])
+ S(-1,0,slabY-.47,v,20.6,.22,.48,concrete);
+for(const u of integration.piers){
+ // Existing column ends at colTop; continue it to the actual tread underside.
+ S(-1,u,(colTop+deckBottom)/2,colV,.52,deckBottom-colTop,.70,concrete);
+}
+S(-1,0,deckBottom-.14,colV,28.8,.28,.62,concrete);
+S(-1,0,bridgeY-.45,bridgeV+.31,28.8,.32,.60,concrete);
+for(const u of integration.piers){
+ // A short transverse raker ties the front bridge beam to the supported deck.
+ beam(world(-1,u,bridgeY-.57,bridgeV+.32),world(-1,u,deckBottom-.14,colV),.32,concrete);
+}
+for(const u of [-8,-4,4,8]){
+ S(-1,u,slabY-.405,slabFront+1.28,.74,.055,.15,steel,false);
+ S(-1,u,slabY-.442,slabFront+1.28,.61,.025,.11,corridorLamp,false);
+ S(-1,u,slabY+.013,extensionV,.014,.009,extensionDepth-.04,joint,false);
+}
 for(let u=-slabW/2;u<slabW/2;u+=1.45){
  const w=Math.min(1.45,slabW/2-u);
  S(-1,u+w/2,slabY+.55,slabFront,w-.04,.87,.022,fenceMesh,false);
@@ -398,16 +427,21 @@ for(const u of [-slabW/2,slabW/2]){
  for(const v of [sideStart,slabBack])beam(world(-1,u,slabY+.05,v),world(-1,u,slabY+1.06,v),.055,steel);
 }
 for(const u of [-8,-4,4,8]){
- S(-1,u,slabY+1.16,bridgeV+2.5,3.75,2.18,.09,glass,false);
- S(-1,u-1.93,slabY+1.16,bridgeV+2.43,.13,2.25,.14,steel,false);
+ for(const dx of [-.91,.91])S(-1,u+dx,slabY+1.16,glassV,1.76,2.08,.025,suiteGlass,false);
+ for(const dx of [-1.88,0,1.88])S(-1,u+dx,slabY+1.13,glassV-.055,.08,2.26,.12,steel,false);
+ S(-1,u,slabY+.065,glassV-.05,3.84,.13,.14,steel,false);
+ S(-1,u,slabY+2.22,glassV-.05,3.84,.11,.14,steel,false);
 }
+// Glazing header joins the structural underside; the middle doorway stays open.
+S(-1,0,slabY+2.39,glassV+.02,20.6,.28,.40,concrete);
+for(const u of [-10.15,10.15])S(-1,u,slabY+1.13,glassV+.02,.30,2.26,.40,concrete);
 // Recessed service doorway with an open centre and grey frame.
 for(const u of [-1.82,1.82])S(-1,u,slabY+1.12,bridgeV+2.52,.12,2.18,.14,steel,false);
 S(-1,0,slabY+2.22,bridgeV+2.52,3.75,.12,.14,steel,false);
 
 // Pacifico: continuous enclosed suite frontage, two mullions per module, balcony and VIP railing.
 const frame=steel,windowDark=mat(0x26383e,.76,.06),upholstery=mat(0xb9ad96,.91);
-const suiteGlass=new T.MeshPhysicalMaterial({color:0xa9c4ce,roughness:.15,metalness:.05,transparent:true,opacity:.26,depthWrite:false,clearcoat:.55,clearcoatRoughness:.19,envMapIntensity:1.16});glassFresnel(suiteGlass);
+
 const suiteCeiling=new T.MeshStandardMaterial({color:0xd0cec4,roughness:.92,emissive:0xffe2b4,emissiveIntensity:0}),suiteDesk=mat(0x6b6a61,.87),fascia=mat(0xd4d2c8,.85);
 const suiteInterior=new T.MeshStandardMaterial({color:0xd0c8ba,roughness:.9,emissive:0xffd8a3,emissiveIntensity:0});
 const sourceBack=39+22*.86,sourceTop=1+22*.49,cv=sourceBack-2.0,cy=sourceTop-1.02,py=sourceTop+1.55;
@@ -644,15 +678,15 @@ function seats(list){
  for(const b of blocks.values()){
  b.center.divideScalar(b.items.length);const shapes=b.vip?vipFar:ultra;
  b.meshes=shapes.map(g=>{const m=new T.InstancedMesh(g,b.vip?surfaces.fabric:surfaces.plastic,b.items.length);m.receiveShadow=true;m.castShadow=true;return m});
- if(!b.vip){b.mounts=new T.InstancedMesh(mountGeometry,mountMaterial,b.items.length*2);b.mounts.visible=false;b.mounts.receiveShadow=true;b.anchors=new T.InstancedMesh(anchorGeometry,mountMaterial,b.items.length*2);b.anchors.visible=false;b.anchors.receiveShadow=true;}
+ if(!b.vip){b.simpleMounts=new T.InstancedMesh(mountGeometry,mountMaterial,b.items.length);b.simpleMounts.receiveShadow=true;b.mounts=new T.InstancedMesh(mountGeometry,mountMaterial,b.items.length*2);b.mounts.visible=false;b.mounts.receiveShadow=true;b.anchors=new T.InstancedMesh(anchorGeometry,mountMaterial,b.items.length*2);b.anchors.visible=false;b.anchors.receiveShadow=true;}
  b.contact=new T.InstancedMesh(surfaces.shadowGeometry,surfaces.shadowMaterial,b.items.length);b.contact.visible=false;b.contact.castShadow=false;b.contact.receiveShadow=false;b.contact.renderOrder=1;
  b.items.forEach(({s,i},j)=>{const rot=s.side===1?0:s.side===-1?Math.PI:s.side===2?Math.PI/2:-Math.PI/2;
  dummy.scale.set(1,1,1);dummy.rotation.set(0,rot,0);dummy.position.set(...world(s.side,s.u,s.y+(s.vip?.18:0),s.v-(s.vip?.055:0)));dummy.updateMatrix();b.meshes[0].setMatrixAt(j,dummy.matrix);
  if(s.vip){dummy.position.set(...world(s.side,s.u,s.y+.405,s.v+.17));dummy.rotation.set(.10,rot,0,'YXZ');dummy.updateMatrix();b.meshes[1].setMatrixAt(j,dummy.matrix);}
- if(b.mounts){for(let k=0;k<2;k++){dummy.rotation.set(0,rot,0);dummy.position.set(...world(s.side,s.u+(k===0?-.123:.123),s.y+.061,s.v+.025));dummy.updateMatrix();b.mounts.setMatrixAt(j*2+k,dummy.matrix);dummy.position.set(...world(s.side,s.u+(k===0?-.123:.123),s.y+.010,s.v+.025));dummy.updateMatrix();b.anchors.setMatrixAt(j*2+k,dummy.matrix);}}
+ if(b.mounts){dummy.rotation.set(0,rot,0);dummy.position.set(...world(s.side,s.u,s.y+.061,s.v+.025));dummy.updateMatrix();b.simpleMounts.setMatrixAt(j,dummy.matrix);for(let k=0;k<2;k++){dummy.rotation.set(0,rot,0);dummy.position.set(...world(s.side,s.u+(k===0?-.123:.123),s.y+.061,s.v+.025));dummy.updateMatrix();b.mounts.setMatrixAt(j*2+k,dummy.matrix);dummy.position.set(...world(s.side,s.u+(k===0?-.123:.123),s.y+.010,s.v+.025));dummy.updateMatrix();b.anchors.setMatrixAt(j*2+k,dummy.matrix);}}
  dummy.rotation.set(0,rot,0);dummy.position.set(...world(s.side,s.u,s.y+.008,s.v-.018));dummy.updateMatrix();b.contact.setMatrixAt(j,dummy.matrix);
  const c=new T.Color(s.col).multiplyScalar(.91+.12*rng(i+9));b.meshes.forEach(mesh=>mesh.setColorAt(j,c))});
- b.meshes.forEach(m=>{m.computeBoundingSphere();scene.add(m)});b.contact.computeBoundingSphere();scene.add(b.contact);if(b.mounts){b.mounts.computeBoundingSphere();scene.add(b.mounts);b.anchors.computeBoundingSphere();scene.add(b.anchors);}
+ b.meshes.forEach(m=>{m.computeBoundingSphere();scene.add(m)});b.contact.computeBoundingSphere();scene.add(b.contact);if(b.mounts){b.simpleMounts.computeBoundingSphere();scene.add(b.simpleMounts);b.mounts.computeBoundingSphere();scene.add(b.mounts);b.anchors.computeBoundingSphere();scene.add(b.anchors);}
  }
  let last=-Infinity,quality='auto',nearSeats=0,mediumSeats=0,coarseSeats=0,mobile=false;
  return {blocks:blocks.size,get nearSeats(){return nearSeats},get mediumSeats(){return mediumSeats},get coarseSeats(){return coarseSeats},
@@ -661,8 +695,8 @@ function seats(list){
  for(const b of blocks.values()){
   const lod=seatDetail(quality,camera.position.distanceTo(b.center),b.lod,mobile);
   if(lod===2)nearSeats+=b.items.length;else if(lod===1)mediumSeats+=b.items.length;else coarseSeats+=b.items.length;
-  if(lod===b.lod)continue;b.lod=lod;const close=lod===2;b.contact.visible=close;
-  if(b.mounts){b.mounts.visible=close;b.anchors.visible=close;}
+  if(lod===b.lod)continue;b.lod=lod;const close=lod===2;b.contact.visible=lod>0;
+  if(b.mounts){b.simpleMounts.visible=!close;b.mounts.visible=close;b.anchors.visible=close;}
   const shapes=b.vip?(close?vipNear:vipFar):(close?near:lod===1?far:ultra);
   b.meshes.forEach((m,i)=>{m.geometry=shapes[i];m.computeBoundingSphere()});
  }
@@ -823,8 +857,8 @@ $('go').onclick=()=>selectSeat($('tribune').value,+$('sector').value,+$('row').v
 const linkedSeat=parseSeatLink(new URLSearchParams(location.search),plan);
 if(linkedSeat){$('tribune').value=linkedSeat.tab;sectors();$('sector').value=String(linkedSeat.sector);rows();$('row').value=String(linkedSeat.row);nums();$('seat').value=String(linkedSeat.seat);selectSeat(linkedSeat.tab,linkedSeat.sector,linkedSeat.row,linkedSeat.seat);}
 let frames=0,t0=performance.now(),nextFrame=-Infinity;
-$('eco').onchange=()=>{applyQuality();nextFrame=-Infinity;frames=0;t0=performance.now();};document.addEventListener('visibilitychange',()=>{frames=0;t0=performance.now();slowWindows=fastWindows=0;nextFrame=-Infinity});renderer.setAnimationLoop(t=>{if(document.hidden)return;if(controls.enabled)controls.update();tourUI.update(t);cinema.update(t);navigation.update(t);miniMap.update(t);if($('eco').checked){const f=frameDeadline(t,nextFrame,1000/30);nextFrame=f.next;if(!f.draw)return;}seatLOD.update(camera,t);match.update(t,camera);renderer.render(scene,camera);renderedFrames++;if(firstFrameMs===null)firstFrameMs=Math.round(performance.now()-startupAt);frames++;if(t-t0>1800){const fps=Math.round(frames*1000/(t-t0));perfSnapshot={fps,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,pixels:canvas.width*canvas.height,width:canvas.width,height:canvas.height,ratio:adaptiveRatio,quality:$('quality').value,eco:$('eco').checked,match:match.active,nearSeats:seatLOD.nearSeats,mediumSeats:seatLOD.mediumSeats,coarseSeats:seatLOD.coarseSeats,crowdBatches:match.active?match.crowd.visibleBatches:0,detailedFans:match.active?match.crowd.detailedFans:0,cachedCrowdBatches:match.crowd.cachedBatches,releasedCrowdBatches:match.crowd.releasedBatches};$('status').textContent='4.0.38 · '+fps+' FPS · '+adaptiveRatio.toFixed(2)+'×';$('perf').textContent='Three.js r'+T.REVISION+' · '+renderer.info.render.calls+' llamadas · '+renderer.info.render.triangles.toLocaleString('es-CL')+' triángulos · '+seatLOD.nearSeats.toLocaleString('es-CL')+' asientos de alta definición · '+canvas.width+' × '+canvas.height+' px · sombras '+(renderer.shadowMap.enabled?sun.shadow.mapSize.x+' px':'off')+' · '+pbrState+' · '+renderer.info.memory.geometries+' geometrías · '+renderer.info.memory.textures+' texturas · material '+(weatherDetail.value?'detallado':'ligero');if($('quality').value==='auto'){const eco=$('eco').checked;slowWindows=fps<(eco?23:29)?slowWindows+1:0;fastWindows=fps>(eco?28:53)?fastWindows+1:0;let next=adaptiveRatio;if(slowWindows>=2)next=Math.max(Math.min(adaptiveRatio,.75),adaptiveRatio-.15);else if(fastWindows>=4)next=renderRatio('auto',canvas.clientWidth,canvas.clientHeight,devicePixelRatio,safeMax,adaptiveRatio+.12,mobileGraphics,eco);if(Math.abs(next-adaptiveRatio)>.001){requestedRatio=next;resize();slowWindows=fastWindows=0}}frames=0;t0=t}});
-window.__zdd={version:'4.0.38',geometryAudit,grassMaterialCount:grassMaterials.length,get firstFrameMs(){return firstFrameMs;},get performance(){return perfSnapshot;},get renderedFrames(){return renderedFrames;},get renderCounts(){return {calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};},crowdFarBatches:match.crowd.farBatches,crowdOriginalBatches:match.crowd.originalBatches,get crowdCache(){return {cached:match.crowd.cachedBatches,released:match.crowd.releasedBatches};},guidedTours:tours.length,guidedStops:tours.reduce((n,t)=>n+t.stops.length,0),viewerFeatures:'camera filters / fullscreen / mobile budget / lazy collision index / minimap / view links / guided tours / cinema / PNG capture',matchSimulation:'procedural passes and crowd sway; optional synthesized audio',materialProfiles:'ligero / detallado',roofBayCount,rearArcade,portalCrowns,mattaFront,sectorSigns:sectorSigns.count,galleryGates,galleryMosaic:{north:galleryMosaics[2].panels,south:galleryMosaics[-2].panels},cornerPanelCount,vipNumberCount,stripeCount,navigation:'walking / free / protected camera · touch / keyboard',get navigationIndexReady(){return !!navIndex},get walkSurfaces(){return walkSurfaces.count},get collisionObjects(){return cameraCollision.count},get collisionCells(){return cameraCollision.cells},mobileGraphics,treadShadowCount,architecture,pitchDetail,seatBlocks:seatLOD.blocks,crowdBlocks:match.crowd.blocks,seatTotal,totals,gallerySeats:gallery.length,matchFans:match.count,matchPlayers:match.players,advertisingBoards:match.details.boards,flags:match.details.flags,heritage,surroundings,southFront,andesAccess,pacificoAccess,openExitCount,andesEdgeRails,mosaic:{letters:andesMosaic.panels.map(p=>p.word).join(''),paintedSeats:andesMosaic.pixels.size},renderer:'Three.js r'+T.REVISION};
+$('eco').onchange=()=>{applyQuality();nextFrame=-Infinity;frames=0;t0=performance.now();};document.addEventListener('visibilitychange',()=>{frames=0;t0=performance.now();slowWindows=fastWindows=0;nextFrame=-Infinity});renderer.setAnimationLoop(t=>{if(document.hidden)return;if(controls.enabled)controls.update();tourUI.update(t);cinema.update(t);navigation.update(t);miniMap.update(t);if($('eco').checked){const f=frameDeadline(t,nextFrame,1000/30);nextFrame=f.next;if(!f.draw)return;}seatLOD.update(camera,t);match.update(t,camera);renderer.render(scene,camera);renderedFrames++;if(firstFrameMs===null)firstFrameMs=Math.round(performance.now()-startupAt);frames++;if(t-t0>1800){const fps=Math.round(frames*1000/(t-t0));perfSnapshot={fps,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,pixels:canvas.width*canvas.height,width:canvas.width,height:canvas.height,ratio:adaptiveRatio,quality:$('quality').value,eco:$('eco').checked,match:match.active,nearSeats:seatLOD.nearSeats,mediumSeats:seatLOD.mediumSeats,coarseSeats:seatLOD.coarseSeats,crowdBatches:match.active?match.crowd.visibleBatches:0,detailedFans:match.active?match.crowd.detailedFans:0,cachedCrowdBatches:match.crowd.cachedBatches,releasedCrowdBatches:match.crowd.releasedBatches};$('status').textContent='4.0.39 · '+fps+' FPS · '+adaptiveRatio.toFixed(2)+'×';$('perf').textContent='Three.js r'+T.REVISION+' · '+renderer.info.render.calls+' llamadas · '+renderer.info.render.triangles.toLocaleString('es-CL')+' triángulos · '+seatLOD.nearSeats.toLocaleString('es-CL')+' asientos de alta definición · '+canvas.width+' × '+canvas.height+' px · sombras '+(renderer.shadowMap.enabled?sun.shadow.mapSize.x+' px':'off')+' · '+pbrState+' · '+renderer.info.memory.geometries+' geometrías · '+renderer.info.memory.textures+' texturas · material '+(weatherDetail.value?'detallado':'ligero');if($('quality').value==='auto'){const eco=$('eco').checked;slowWindows=fps<(eco?23:29)?slowWindows+1:0;fastWindows=fps>(eco?28:53)?fastWindows+1:0;let next=adaptiveRatio;if(slowWindows>=2)next=Math.max(Math.min(adaptiveRatio,.75),adaptiveRatio-.15);else if(fastWindows>=4)next=renderRatio('auto',canvas.clientWidth,canvas.clientHeight,devicePixelRatio,safeMax,adaptiveRatio+.12,mobileGraphics,eco);if(Math.abs(next-adaptiveRatio)>.001){requestedRatio=next;resize();slowWindows=fastWindows=0}}frames=0;t0=t}});
+window.__zdd={version:'4.0.39',vipIntegration:integration,geometryAudit,grassMaterialCount:grassMaterials.length,get firstFrameMs(){return firstFrameMs;},get performance(){return perfSnapshot;},get renderedFrames(){return renderedFrames;},get renderCounts(){return {calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};},crowdFarBatches:match.crowd.farBatches,crowdOriginalBatches:match.crowd.originalBatches,get crowdCache(){return {cached:match.crowd.cachedBatches,released:match.crowd.releasedBatches};},guidedTours:tours.length,guidedStops:tours.reduce((n,t)=>n+t.stops.length,0),viewerFeatures:'camera filters / fullscreen / mobile budget / lazy collision index / minimap / view links / guided tours / cinema / PNG capture',matchSimulation:'procedural passes and crowd sway; optional synthesized audio',materialProfiles:'ligero / detallado',roofBayCount,rearArcade,portalCrowns,mattaFront,sectorSigns:sectorSigns.count,galleryGates,galleryMosaic:{north:galleryMosaics[2].panels,south:galleryMosaics[-2].panels},cornerPanelCount,vipNumberCount,stripeCount,navigation:'walking / free / protected camera · touch / keyboard',get navigationIndexReady(){return !!navIndex},get walkSurfaces(){return walkSurfaces.count},get collisionObjects(){return cameraCollision.count},get collisionCells(){return cameraCollision.cells},mobileGraphics,treadShadowCount,architecture,pitchDetail,seatBlocks:seatLOD.blocks,crowdBlocks:match.crowd.blocks,seatTotal,totals,gallerySeats:gallery.length,matchFans:match.count,matchPlayers:match.players,advertisingBoards:match.details.boards,flags:match.details.flags,heritage,surroundings,southFront,andesAccess,pacificoAccess,openExitCount,andesEdgeRails,mosaic:{letters:andesMosaic.panels.map(p=>p.word).join(''),paintedSeats:andesMosaic.pixels.size},renderer:'Three.js r'+T.REVISION};
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();$('status').textContent='Contexto gráfico perdido · recarga la página';navigation.clear();renderer.setAnimationLoop(null)});
 }
 try{start()}catch(e){$('status').textContent='Error al iniciar: '+e.message;console.error(e)}

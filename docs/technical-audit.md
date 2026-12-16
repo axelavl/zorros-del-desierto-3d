@@ -29,3 +29,6 @@ Run 49722940852: npm install, npm test y compilación Vite aprobados. La instala
 - Lotes exteriores en celdas de 75 m; la esfera real de cada lote incluye la extensión completa de sus instancias. Se conservan todas las transformaciones y materiales. Aumentan lotes potenciales, disminuye geometría enviada cuando hay lotes fuera de frustum; falta medir balance.
 - Caché del público: descarta instancias detalladas tras 12 s lejos o inmediatamente al desactivar partido, sin destruir geometrías compartidas. Contadores cached/released.
 - Pruebas: comparación vacío/lleno en Andes, día y calidad baja, igual resolución, y comprobación de liberación de caché. LOD invalidado al cambiar cámara. No hay todavía benchmark A/B entre versiones ni medición en equipos físicos.
+
+## R56
+Corrección solicitada por captura móvil R53 (63 FPS indicados en el visor, no benchmark). Se elimina el desplazamiento fijo de 19 cm del público sentado, se adapta la pelvis a la carcasa o cojín VIP, se preserva el apoyo de los pies y se cierra el desnivel visual de los soportes de Pacífico sin cerrar el acceso. Se conservan coordenadas y numeración. Apoyo simplificado añade instancias en LOD bajo; comprobar coste real y acabado. La geometría es aproximada, no cálculo estructural. 
