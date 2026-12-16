@@ -21,3 +21,6 @@ Butacas con dos niveles de detalle, agrupadas espacialmente para descarte fuera 
 
 ## Beta 3.4.1
 Cielo procedural día/tarde, terreno desértico con laderas y crestas, público con tres niveles de detalle por distancia y centros de bloque promediados, caras sintéticas más definidas de cerca. Se mantienen el LOD de butacas y diagnóstico gráfico de 3.4. No es un paisaje georreferenciado; pruebas visuales pendientes.
+
+## Beta 3.5.0 · R04
+25 figuras procedurales (22 jugadores y 3 árbitros), articulación de brazos y piernas, equipaciones de portero diferenciadas y mallas instanciadas compartidas. Pelota con textura procedural. Movimiento ambiental, no simulación de juego reglamentaria. Pendiente de pruebas visuales y rendimiento real.
