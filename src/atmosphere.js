@@ -1,3 +1,4 @@
+import { addMatchDetails } from './match-details.js';
 import { createPlayers } from './players.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -48,24 +49,25 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen}
  const group=new T.Group();scene.add(group);
  const fans=mapped.concat(gallery).filter((s,i)=>{const cluster=.10*Math.sin(s.u*.18+s.v*.25);return rng(i+414)<(s.side===-2?.86:s.side===2?.45:s.vip?.49:.64)+cluster;});
  const n=fans.length;
+ const details=addMatchDetails(T,scene,group,renderer,fans,world,rng);
  const crowd=buildCrowd(T,group,fans,world,rng);
  const up=new T.Vector3(0,1,0);
- const banners=[];
+ const banners=[];let lastCloth=-Infinity;
  function banner(side,u,w,words,colors){
  const c=document.createElement('canvas');c.width=1536;c.height=256;const x=c.getContext('2d');x.fillStyle=colors[0];x.fillRect(0,0,c.width,c.height);x.fillStyle=colors[1];x.fillRect(0,0,c.width,22);x.fillRect(0,234,c.width,22);x.fillStyle=colors[2];x.textAlign='center';x.textBaseline='middle';x.font='900 124px Arial';x.fillText(words,768,128,1435);
  for(let j=0;j<48;j++){let a=j*32,g=x.createLinearGradient(a,0,a+32,0);g.addColorStop(0,'rgba(0,0,0,.15)');g.addColorStop(.42,'rgba(255,255,255,.09)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(a,0,32,256)}
  x.strokeStyle='rgba(255,255,255,.40)';x.setLineDash([8,6]);x.strokeRect(13,12,1510,232);x.setLineDash([]);
  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
  const g=new T.PlaneGeometry(w,1.02,Math.ceil(w*2),5),p=g.attributes.position;for(let i=0;i<p.count;i++){let a=p.getX(i),b=p.getY(i);p.setZ(i,.045*Math.sin(a*4.3)+.02*Math.sin(a*9.1+b*6));p.setY(i,b+.025*Math.cos(a*2.4))}g.computeVertexNormals();
- const mesh=new T.Mesh(g,new T.MeshStandardMaterial({map:tex,roughness:1,side:T.DoubleSide}));const v=Math.abs(side)===2?56.57:37.57;mesh.position.set(...world(side,u,1.65,v));mesh.rotation.y=side===1?Math.PI:side===-1?0:side===2?-Math.PI/2:Math.PI/2;group.add(mesh);banners.push(mesh)
+ const mesh=new T.Mesh(g,new T.MeshStandardMaterial({map:tex,roughness:1,side:T.DoubleSide}));const v=Math.abs(side)===2?56.57:37.57;mesh.position.set(...world(side,u,1.65,v));mesh.rotation.y=side===1?Math.PI:side===-1?0:side===2?-Math.PI/2:Math.PI/2;group.add(mesh);banners.push({mesh,phase:banners.length*1.3})
  }
- banner(-2,-20,21,'VAMOS ZORROS',['#161616','#ef771b','#f88b26']);banner(-2,13,30,'TE ALENTARÉ HASTA LA MUERTE',['#e56b13','#161616','#fff4dd']);banner(2,0,28,'ARRIBA COBRELOA',['#171717','#f2a723','#f8b32a']);banner(1,-29,22,'CALAMA ES NARANJA',['#e96c20','#181818','#181818']);banner(1,24,25,'ORGULLO DEL DESIERTO',['#151515','#e87822','#f5e8d1']);banner(-1,31,20,'VAMOS LOÍNOS',['#e7771d','#161616','#161616']);
+ banner(-2,-26,14,'VAMOS ZORROS',['#161616','#ef771b','#f88b26']);banner(-2,0,15,'TE ALENTARÉ HASTA LA MUERTE',['#e56b13','#161616','#fff4dd']);banner(2,0,15,'ARRIBA COBRELOA',['#171717','#f2a723','#f8b32a']);banner(1,-28,13,'CALAMA ES NARANJA',['#e96c20','#181818','#181818']);banner(1,28,13,'ORGULLO DEL DESIERTO',['#151515','#e87822','#f5e8d1']);banner(-1,28,13,'VAMOS LOÍNOS',['#e7771d','#161616','#161616']);
  // GPU-instanced procedural footballers with alternating articulated gait.
  const athletes=createPlayers(T,group,rng);
  const ball=new T.Mesh(new T.SphereGeometry(.11,20,12),new T.MeshStandardMaterial({color:0xf1eee2,roughness:.57}));
  const ballCanvas=document.createElement('canvas');ballCanvas.width=256;ballCanvas.height=128;const bc=ballCanvas.getContext('2d');bc.fillStyle='#eee9de';bc.fillRect(0,0,256,128);bc.fillStyle='#343537';for(let row=0;row<4;row++)for(let j=0;j<7;j++){const cx=j*40+(row%2)*20,cy=row*38;bc.beginPath();for(let i=0;i<5;i++){const a=i*Math.PI*2/5-Math.PI/2,x=cx+9*Math.cos(a),y=cy+9*Math.sin(a);i?bc.lineTo(x,y):bc.moveTo(x,y)}bc.closePath();bc.fill()}const ballTex=new T.CanvasTexture(ballCanvas);ballTex.colorSpace=T.SRGBColorSpace;ball.material.map=ballTex;ball.material.needsUpdate=true;ball.position.set(-1,.28,2);group.add(ball);
  const scoreboard=document.createElement('canvas');scoreboard.width=1024;scoreboard.height=512;const q=scoreboard.getContext('2d');q.fillStyle='#10191b';q.fillRect(0,0,1024,512);q.fillStyle='#e77527';q.font='bold 50px Arial';q.textAlign='center';q.fillText('ZORROS DEL DESIERTO',512,66);q.fillStyle='#ededdf';q.font='bold 80px Arial';q.fillText('COB            VIS',512,179);q.font='bold 162px Arial';q.fillText('2 – 1',512,348);q.font='52px Arial';q.fillText('68′   ·   2° TIEMPO',512,445);q.fillStyle='rgba(0,0,0,.15)';for(let y=0;y<512;y+=4)q.fillRect(0,y,1024,1);const led=new T.CanvasTexture(scoreboard);led.colorSpace=T.SRGBColorSpace;const empty=screen.material.map;
- const match={active:true,count:n,players:athletes.count,crowd,setActive(v){this.active=v;group.visible=v;screen.material.map=v?led:empty;screen.material.needsUpdate=true},update(t,camera){if(!this.active)return;crowd.update(camera,t);athletes.update(t);ball.position.set(-1+2.2*Math.sin(t*.0007),.28,2+1.25*Math.sin(t*.0009));ball.rotation.z=-t*.004;ball.rotation.x=t*.002}};match.setActive(true);return match;
+ const match={active:true,count:n,players:athletes.count,crowd,details,setActive(v){this.active=v;group.visible=v;screen.material.map=v?led:empty;screen.material.needsUpdate=true},update(t,camera){if(!this.active)return;crowd.update(camera,t);athletes.update(t);details.update(t);if(t-lastCloth>80){lastCloth=t;for(const b of banners){const p=b.mesh.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),loose=Math.max(0,Math.min(1,.5-y));p.setZ(i,.045*Math.sin(x*4.3)+.02*Math.sin(x*9.1+y*6)+loose*.032*Math.sin(x*3.1-t*.004+b.phase));}p.needsUpdate=true;b.mesh.geometry.computeVertexNormals();}}ball.position.set(-1+2.2*Math.sin(t*.0007),.28,2+1.25*Math.sin(t*.0009));ball.rotation.z=-t*.004;ball.rotation.x=t*.002}};match.setActive(true);return match;
 }
 
  // Seated synthetic supporters: colored, merged meshes with two geometric LODs.

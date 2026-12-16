@@ -45,3 +45,6 @@ Butaca plástica continua con transición curva entre asiento y respaldo, dos LO
 
 ## Beta 3.8.3 · R11
 Espectadores de pie y con brazos levantados en la galería, accesorios y variaciones de altura, césped con bandas y desgaste en coordenadas del mundo (compatible con PBR), extensión de césped fuera de las líneas, hormigón con manchas y variación superficial, vegetación y volúmenes urbanos aproximados fuera del recinto. Sin cambios al plano numerado ni nuevos controles. El entorno no es un levantamiento geográfico y las figuras siguen siendo procedurales. Pendiente de prueba de compilación, shaders y rendimiento en dispositivo.
+
+## Beta 3.8.4 · R12
+Publicidad perimetral ficticia con atlas único y estructuras instanciadas, banderas naranjas y negras situadas entre espectadores, movimiento de tela limitado en frecuencia, dorsales simulados para los 22 futbolistas en una malla compartida y recepción de sombras. No incluye logos de patrocinadores, fotografías ni identidades de jugadores reales. Plano numerado intacto. Pendiente de prueba visual y rendimiento en dispositivo.

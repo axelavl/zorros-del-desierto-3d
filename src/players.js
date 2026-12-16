@@ -11,7 +11,9 @@ export function createPlayers(T,group,rng){
  function add(team,i,x,z,keeper=false){athletes.push({team,i,x,z,keeper,phase:rng(i+50)*6.283,skin:palette[i%palette.length],height:.94+.12*rng(i+70),shirt:keeper?(team===0?0x407ac3:0x9fae35):[0xe9651c,0xe8e7df,0x263137][team],short:keeper?0x30353b:[0xe9651c,0xe0e1de,0x22272b][team],hair:[0x2a231e,0x3a2b23,0x181719,0x65472d][i%4]})}
  for(let team=0;team<2;team++){const sign=team===0?-1:1;add(team,team*11,sign*49,0,true);for(let i=1;i<=10;i++)add(team,team*11+i,sign*(5+Math.floor((i-1)/4)*13)+(rng(i+team*100)-.5)*7,((i-1)%4-1.5)*14+(rng(i+75)-.5)*4)}
  for(let i=0;i<3;i++)add(2,22+i,i===0?0:i===1?-18:18,i===0?5:i===1?-35:35);
- for(const [k,v] of Object.entries(defs)){v.mesh=new T.InstancedMesh(v.g,k==='shadow'?shadowMat:mat,v.n*athletes.length);v.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);v.mesh.frustumCulled=false;group.add(v.mesh)}
+ for(const [k,v] of Object.entries(defs)){v.mesh=new T.InstancedMesh(v.g,k==='shadow'?shadowMat:mat,v.n*athletes.length);v.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);v.mesh.frustumCulled=false;v.mesh.receiveShadow=k!=='shadow';group.add(v.mesh)}
+ // Shirt numbers on one dynamic mesh, with a shared original decal atlas.
+ const decals=makeNumbers(T,group,athletes);
  const indices={};let person=null,px=0,pz=0,heading=0,H=1;
  function transform(x,y,z,out){const co=Math.cos(heading),si=Math.sin(heading);return out.set(px+x*co+z*si,.17+y*H,pz-x*si+z*co)}
  function write(key,p,q,s,c){const v=defs[key],i=indices[key]++;dummy.position.copy(p);dummy.quaternion.copy(q);dummy.scale.set(...s);dummy.updateMatrix();v.mesh.setMatrixAt(i,dummy.matrix);if(c!==undefined){col.set(c);v.mesh.setColorAt(i,col)}}
@@ -25,6 +27,7 @@ export function createPlayers(T,group,rng){
  const gait=cycle*4.4,bob=.026*Math.abs(Math.sin(gait))*stride;
  transform(0,0,0,a);a.y=.184;write('shadow',a,flat,[.27,.37,1]);
  transform(0,1.29+bob,0,a);q.setFromAxisAngle(up,heading);write('shirt',a,q,[.185,.49*H,.112],p.shirt);
+ if(p.team<2)decals.place(p.i,1.29+bob,transform,heading);
  oval(0,1.015+bob,-.005,[.151,.115,.107],p.short);
  oval(0,1.54+bob,0,[.055,.066,.054],p.skin);
  oval(0,1.665+bob,.008,[.089,.115,.087],p.skin);
@@ -40,7 +43,25 @@ export function createPlayers(T,group,rng){
  oval(sign*.083,1.663+bob,.006,[.014,.025,.019],p.skin)
  }
  }
- function update(t){for(const key in defs)indices[key]=0;for(const p of athletes)pose(p,t);for(const v of Object.values(defs)){v.mesh.count=indices[Object.keys(defs).find(k=>defs[k]===v)];v.mesh.instanceMatrix.needsUpdate=true;if(v.mesh.instanceColor)v.mesh.instanceColor.needsUpdate=true}}
+ function update(t){for(const key in defs)indices[key]=0;for(const p of athletes)pose(p,t);decals.update();for(const v of Object.values(defs)){v.mesh.count=indices[Object.keys(defs).find(k=>defs[k]===v)];v.mesh.instanceMatrix.needsUpdate=true;if(v.mesh.instanceColor)v.mesh.instanceColor.needsUpdate=true}}
  update(0);
  return {count:athletes.length,update};
+}
+
+function makeNumbers(T,group,athletes){
+ const players=athletes.filter(p=>p.team<2),c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d');
+ const cols=8,cell=128,positions=new Float32Array(players.length*12),normals=new Float32Array(players.length*12),uv=[],indices=[],slot=new Map(),v=new T.Vector3();
+ players.forEach((p,i)=>{const xx=i%cols*cell,yy=Math.floor(i/cols)*cell;slot.set(p.i,i);
+ x.fillStyle=p.team===0||p.keeper?'#f7f3e9':'#353b43';x.font='bold 88px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(String(p.i%11+1),xx+64,yy+64,116);
+ const l=(xx+2)/1024,r=(xx+126)/1024,b=1-(yy+126)/512,t=1-(yy+2)/512;
+ uv.push(l,b,r,b,r,t,l,t);const k=i*4;indices.push(k,k+1,k+2,k,k+2,k+3);
+ });
+ const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;
+ const geometry=new T.BufferGeometry(),pa=new T.BufferAttribute(positions,3),na=new T.BufferAttribute(normals,3);pa.setUsage(T.DynamicDrawUsage);na.setUsage(T.DynamicDrawUsage);
+ geometry.setAttribute('position',pa);geometry.setAttribute('normal',na);geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geometry.setIndex(indices);
+ const mesh=new T.Mesh(geometry,new T.MeshStandardMaterial({map:texture,transparent:false,alphaTest:.35,roughness:.88,polygonOffset:true,polygonOffsetFactor:-1}));mesh.frustumCulled=false;mesh.receiveShadow=true;group.add(mesh);
+ return {place(id,y,transform,heading){const i=slot.get(id);if(i===undefined)return;
+ const points=[[.09,y-.08,-.119],[-.09,y-.08,-.119],[-.09,y+.105,-.119],[.09,y+.105,-.119]];
+ points.forEach(([x,y,z],j)=>{transform(x,y,z,v);const k=(i*4+j)*3;positions.set([v.x,v.y,v.z],k);normals.set([-Math.sin(heading),0,-Math.cos(heading)],k)});
+ },update(){pa.needsUpdate=true;na.needsUpdate=true}};
 }
