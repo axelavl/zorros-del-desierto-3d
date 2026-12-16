@@ -58,3 +58,9 @@ Los 18 puntos son tareas pendientes de ajuste o confirmación, no 18 fallos demo
 - F10: identidad exacta de asiento, exclusión reversible del ocupante y sombra en LOD lejano/cercano; cota de ojo y FOV aproximados. Pruebas de 6685 identidades y restauración de matrices; CI añade selección de un asiento ocupado de cada localidad y cambio de vista.
 - F11: sin cambios de catálogo, conserva ocho vistas principales, controles, enlaces y reset. Encuadre de butaca responde al aspecto. Pendiente validación física.
 - F12–F14: siguiente prioridad. F15–F18 continúan abiertos hasta inspección de capturas, pruebas completas y despliegue.
+
+## Seguimiento R66 (4.0.49)
+- F12: distribución de ocupación y personas de pie por sectores/grupos, paleta y constitución variadas. Se conserva LOD y exclusión de asiento seleccionado. Selector de aforo lleno todavía pendiente.
+- F13: ocupación ilustrativa de palcos con suelo, fuera de escritorios y asientos VIP numerados. Solo modo partido.
+- F14: guardias genéricos con chalecos reflectantes y dos personas de apoyo técnico fuera de campo; banderas por galería y paños limitados por accesos; publicidad ficticia solo en partido. No se reproduce el incidente de las fotos.
+- F15–F18: pendientes inspección de capturas y auditoría comparativa, pruebas físicas, despliegue. F12–F14 no se consideran validados visualmente por el mero push.

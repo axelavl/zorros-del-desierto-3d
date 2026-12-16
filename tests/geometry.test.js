@@ -331,3 +331,21 @@ test('instance exclusion swaps one spectator and restores every matrix and color
   restore();restore();assert.equal(m.count,3);assert.deepEqual(m.matrices,[11,22,33]);assert.deepEqual(m.colors,[1,2,3]);
  }
 });
+
+import {occupancy,standingChance,isStanding,bannerSlot,ambienceLayout} from '../src/match-ambience.js';
+test('match ambience stays in supported spaces and banners clear gates',()=>{
+ const gates=[{side:-1,center:-28},{side:-2,center:-9},{side:1,center:36}];
+ const rng=i=>{const f=Math.sin(i*127.1+17.13)*43758.5453;return f-Math.floor(f)};
+ const people=ambienceLayout(55.92,10.76,gates,rng);
+ assert.ok(people.some(p=>p.role==='suite')&&people.some(p=>p.role==='security'));
+ assert.ok(people.length<=86);
+ for(const p of people){
+  if(p.role==='suite'){assert.ok(Math.abs(p.y-(10.76-.88))<1e-9&&p.v>55.92-1.98&&p.v<55.92+.37);}
+  else{assert.ok(p.v>(Math.abs(p.side)===2?52.5:34));assert.ok(p.v<(Math.abs(p.side)===2?55.8:36));assert.ok(!gates.some(a=>a.side===p.side&&p.u>a.center-4&&p.u<a.center+1.6));}
+ }
+ for(const side of [-2,-1,1,2])for(let u=-30;u<=30;u+=3){
+  const s={side,u,v:45};assert.ok(occupancy(s)>=.18&&occupancy(s)<=.97);assert.ok(standingChance(s)>=0&&standingChance(s)<=.84);
+  const b=bannerSlot(side,u,13,gates);if(b){for(const a of gates.filter(a=>a.side===side)){const l=a.center-(side===-2?4:.85),r=a.center+(side===-2?1.55:.85);assert.ok(b.u+b.w/2<=l+1e-8||b.u-b.w/2>=r-1e-8);}}
+ }
+ assert.equal(isStanding({side:-1,vip:true,u:0,v:50},1,()=>0),false);
+});

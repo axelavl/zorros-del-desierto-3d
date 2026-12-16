@@ -53,3 +53,6 @@ R63 run 49811856003: compilación y 34/34 tests aprobados, Firefox completado al
 
 ## R65
 R64 run 49813083972: build y Firefox aprobados al iniciar. Exclusión de una sola instancia por lote con restauración exacta de matriz/color; ninguna geometría adicional ni ocultación de la fila anterior. Pruebas de identidad y restauración más selección de tres localidades en CI. FOV vertical 50–82 grados según aspecto. Refinamiento de shader sin nuevas texturas ni luces. Pendientes resultados CI R65, revisión de capturas y dispositivos físicos.
+
+## R66
+R65 run 49814419346: build, 37 regresiones, Firefox y WebKit aprobados al iniciar; Chromium en ejecución. R66 reutiliza LOD del público, eleva ocupación sintética, añade hasta cinco lotes de personal/palcos sin sombras proyectadas, limita paños por huecos y reparte banderas por galería. Los nuevos lotes pueden elevar coste; falta comparación controlada. No se añade modo de aforo lleno independiente. Pendiente CI R66, capturas y dispositivos físicos.

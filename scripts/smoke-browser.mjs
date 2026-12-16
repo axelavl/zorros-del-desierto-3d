@@ -60,7 +60,9 @@ try{
     return page.evaluate(()=>({...window.__zdd.performance,cache:window.__zdd.crowdCache,urban:window.__zdd.surroundings.urbanStats}));
    };
    const empty=await sampleState(false);assert.equal(empty.cache.cached,0,'hidden match must release detailed instances');
+   assert.equal(await page.evaluate(()=>window.__zdd.matchAmbience.active),false);
    const full=await sampleState(true);
+   const ambience=await page.evaluate(()=>window.__zdd.matchAmbience);assert.equal(ambience.active,true);assert.ok(ambience.suite>0&&ambience.security>0&&ambience.batches<=5&&ambience.flags<=13);
    assert.equal(full.pixels,empty.pixels);assert.ok(full.triangles>=empty.triangles);
    await writeFile('test-results/'+browserName+'-'+name+'-controlled.json',JSON.stringify({empty,full},null,2));
    // Fixed low-quality comparison set; no adaptive pixel changes or cinema transitions.

@@ -1,7 +1,8 @@
 import { andesFrontCenters } from './andes-layout.js';
+import {isStanding} from './match-ambience.js';
 // Original, fictional match-day graphics. No third-party photographs or sponsor logos.
 export function addMatchDetails(T,scene,group,renderer,fans,world,rng){
- const boards=new T.Group();scene.add(boards);
+ const boards=new T.Group();group.add(boards);
  const labels=[['CALAMA','#e7e7e2','#29353a'],['DEPORTE LOCAL','#213b51','#f3f0e6'],['VAMOS ZORROS','#c95723','#fff3e3'],['NORTE GRANDE','#eeeae1','#29363b'],['EL LOA','#264f65','#fff'],['CALAMA DEPORTES','#d4a02b','#262521']];
  const atlas=document.createElement('canvas');atlas.width=1024;atlas.height=512;const ctx=atlas.getContext('2d');
  labels.forEach(([word,bg,fg],i)=>{const y=i*80;ctx.fillStyle=bg;ctx.fillRect(0,y,1024,80);ctx.fillStyle=fg;ctx.font='bold 47px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(word,512,y+40,960);ctx.fillStyle='rgba(0,0,0,.08)';ctx.fillRect(0,y+76,1024,4)});
@@ -29,9 +30,13 @@ export function addMatchDetails(T,scene,group,renderer,fans,world,rng){
  for(let j=0;j<3;j++){const c=document.createElement('canvas');c.width=256;c.height=160;const x=c.getContext('2d');x.fillStyle=j===1?'#202020':'#e86d23';x.fillRect(0,0,256,160);x.fillStyle=j===1?'#ed7824':'#222222';if(j===2){for(let i=0;i<4;i++)x.fillRect(0,i*44,256,20)}else{x.fillRect(0,0,256,22);x.fillRect(0,138,256,22);x.font='bold 42px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(j===0?'ZORROS':'LOÍNOS',128,80,236)}const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;flagTextures.push(t)}
  const poleMaterial=new T.MeshStandardMaterial({color:0x85847b,roughness:.75});
  const flagMaterials=flagTextures.map(map=>new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:1}));
- const candidates=fans.filter(s=>s.side===-2||s.side===2);
  const selected=[];
- for(let i=0;i<candidates.length&&selected.length<12;i++){const s=candidates[i];if(rng(i+672)<.018&&!selected.some(q=>q.side===s.side&&Math.hypot(q.u-s.u,q.v-s.v)<4.5))selected.push(s)}
+ // Allocate independently by gallery so one end cannot consume every flag.
+ for(const side of [-2,2]){
+  const candidates=fans.map((s,i)=>({s,i})).filter(({s,i})=>s.side===side&&isStanding(s,i,rng));
+  const limit=side===-2?9:4;let accepted=0;
+  for(const {s,i} of candidates){if(accepted>=limit)break;if(rng(i+672)<.032&&!selected.some(q=>q.side===s.side&&Math.hypot(q.u-s.u,q.v-s.v)<4.5)){selected.push(s);accepted++;}}
+ }
  for(let i=0;i<selected.length;i++){const s=selected[i],w=.86+rng(i+820)*.42,h=w*.62;
  const pivot=new T.Group();pivot.position.set(...world(s.side,s.u+.16,s.y+.1,s.v-.27));pivot.rotation.y=s.side===-2?Math.PI/2:-Math.PI/2;group.add(pivot);
  const pole=new T.Mesh(new T.CylinderGeometry(.014,.014,2.1,6),poleMaterial);pole.position.y=1.05;pivot.add(pole);

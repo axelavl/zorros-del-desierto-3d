@@ -45,3 +45,5 @@ R63: atardecer direccional según fotos, noche más oscura, focos orientados a c
 R64: continuidad de escaleras y puertas, remate de bancas y acceso despejado, apoyo de corredor bajo VIP y cierres de esquina permeables. F01–F05 ajustados parcialmente; falta inspección visual y recorrido.
 
 R65: identidad y exclusión reversible del ocupante de butaca seleccionada, encuadre adaptado, césped y hormigón refinados. F08–F11 implementados parcialmente, pendiente inspección visual y pruebas físicas.
+
+R66: ambiente de partido agrupado, ocupación de palcos, personal de apoyo, banderas y paños con huecos libres; hasta 5 lotes adicionales. F12–F14 parcialmente implementados; selector de aforo lleno y validación visual pendientes.
