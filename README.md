@@ -72,3 +72,6 @@ Cuatro pasillos por galería con dos peldaños amarillos por fila, accesos hundi
 
 ## 4.0.3 · R20 — frente Sur a nivel de cancha
 Referencia visual 99694.jpg. Reja fija gris oliva con malla rectangular, tres travesaños y remate inclinado de 0.40 m; altura total 3.38 m desde la cota del modelo. Barreras independientes naranjas de 1.32 m con pies y paños de malla; lienzos naranjas con franja clara y letras oscuras, originales. Cuatro accesos libres en planta (validación de intervalos de lienzos). Nueva cámara ?vista=pieSur. Medidas estimadas, inclinación hacia cancha asumida. Sin cambios en plano de 6685 butacas. Pendiente de revisión visual.
+
+## 4.0.4 · R21 — tribuna Andes
+Referencias 99711–99713. Seis accesos en filas 4–11 (índices desde cero), escaleras amarillas divididas a los lados, barandas según los huecos del plano, mosaico CALAMA de tres paneles con inversión cromática, cuatro escaleras frontales alineadas con los pasillos exteriores, fascia y entramado bajo techo, cuatro pares de postes más altos y separados. Vistas ?vista=frenteAndes y ?vista=pieAndes. Se verificaron 216 intervalos de escaleras/huecos contra el plano: 0 solapamientos horizontales; 6685 butacas numeradas intactas. Alturas y posición de las cuatro escaleras exteriores aproximadas. Pendiente de revisión WebGL.
