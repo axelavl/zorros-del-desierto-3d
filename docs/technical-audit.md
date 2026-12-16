@@ -21,3 +21,5 @@ Run 49722940852: npm install, npm test y compilación Vite aprobados. La instala
 - Público: tres poses distantes por bloque en lugar de hasta 16 variantes; paleta de camiseta individual. Construcción de detalle bajo demanda, no se elimina público ni butacas.
 - Pruebas de cámaras: frame posterior a cada selección, resultados por cámara; Firefox con Xvfb.
 - Pendiente: comparar métricas de R54 en las mismas condiciones, revisión visual individual, WebGL de Firefox y Chromium, dispositivos físicos y Cloudflare.
+
+- Corrección preventiva R54: las cabezas lejanas utilizan una esfera indexada de pocos segmentos, compatible con las cajas indexadas que se fusionan. Se evita mezclar geometría indexada y no indexada en mergeGeometries.

@@ -166,7 +166,7 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen}
   const box=(x,y,z,w,h,d,c,shirt=0)=>part(new T.BoxGeometry(1,1,1),x,y,z,w,h,d,c,shirt);
   const skin=0xb68a69,black=0x33383b;
   box(0,standing?1.29:.66,0,.31,standing?.46:.39,.19,0xffffff,1);
-  part(new T.OctahedronGeometry(1,0),0,standing?1.68:.99,.015,.105,.133,.105,skin);
+  part(new T.SphereGeometry(1,5,3),0,standing?1.68:.99,.015,.105,.133,.105,skin);
   for(const sign of [-1,1]){
    if(standing){box(sign*.083,.53,.015,.13,.96,.13,black);box(sign*.20,pose===2?1.52:1.19,.045,.10,pose===2?.42:.32,.12,0xffffff,1);}
    else{box(sign*.095,.36,.13,.13,.16,.28,black);box(sign*.18,.57,.025,.10,.25,.12,0xffffff,1);}
