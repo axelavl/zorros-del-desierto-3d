@@ -137,3 +137,16 @@ test('mobile and eco budgets and frame pacing',()=>{
  assert.ok(renderRatio('auto',390,750,3,4096,Infinity,true)<=1.5);
  for(const hz of [60,75,90,120]){let next=-Infinity,n=0;for(let i=0;i<hz*10;i++){const f=frameDeadline(i*1000/hz,next,1000/30);next=f.next;n+=Number(f.draw);}assert.ok(Math.abs(n-300)<=1);}
 });
+
+import {mapPoint,mapPose} from '../src/minimap.js';
+import {parseSeatLink,viewLink,linkFields} from '../src/view-links.js';
+test('minimap aligns with model sides and tracks heading',()=>{
+ assert.deepEqual(mapPoint(0,0),[83,108]);assert.ok(mapPoint(70,0)[1]<108);assert.ok(mapPoint(0,50)[0]>83);
+ assert.equal(mapPose([0,2,0],[1,0,0]).angle,0);assert.equal(mapPose([0,2,0],[0,0,1]).angle,90);assert.equal(mapPose([300,2,0],[0,1,0],45).angle,45);assert.ok(mapPose([300,2,0],[1,0,0]).off);
+});
+test('all numbered seats round trip through valid share links',()=>{
+ let count=0;for(const [tab,sections] of Object.entries(plan))for(const s of sections)s.rows.forEach((row,r)=>row.forEach(seat=>{
+ const target={tab,sector:s.section,row:r,seat};const url=new URL(viewLink('https://example.test/?old=1',target));assert.deepEqual(parseSeatLink(url.searchParams,plan),target);count++;
+ }));assert.equal(count,6685);assert.equal(parseSeatLink(new URLSearchParams('tribuna=andes&sector=999&fila=0&butaca=1'),plan),null);
+ assert.equal(new URL(viewLink('https://example.test/',{view:'matta'},{match:false,hour:'evening'})).searchParams.get('hora'),'tarde');
+});
