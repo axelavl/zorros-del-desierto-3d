@@ -31,3 +31,13 @@ test('skyline volumes finite and parcels reserved',()=>{
 
 import {sectorLabels} from '../src/sector-signs.js';
 test('virtual sector signs follow numbered first rows',()=>{const labels=sectorLabels(plan);assert.equal(labels.length,14);for(const a of labels){assert.ok(Number.isFinite(a.u)&&Math.abs(a.u)<55);assert.ok(a.sector>=1&&a.sector<=7);}});
+
+import {portalCrown,addPortalCrowns} from '../src/access-rails.js';
+import {rearSupports} from '../src/matta-frontage.js';
+test('every recessed exit has a crown guard on the upper deck edge',()=>{
+ const a=Array.from({length:21},(_,r)=>andesRow(plan.andes,r)),p=pacificAccess(plan.pacifico),all=openPassages(a,p,G);
+ const counts=addPortalCrowns(all,{S:()=>{},beam:()=>{},world:(side,u,y,v)=>[u,y,v],steel:{},fenceMesh:{}});
+ assert.equal(Object.values(counts).reduce((x,y)=>x+y,0),18);
+ for(const list of Object.values(all))for(const p of list){const c=portalCrown(p);assert.ok(c.l<p.l&&c.h>p.h&&c.y>p.floor+2&&c.v>p.front+(p.last+1)*.86-.43);}
+ for(const u of rearSupports(all[-2]))assert.ok(!all[-2].some(p=>u>p.l-.39&&u<p.h+.39));
+});
