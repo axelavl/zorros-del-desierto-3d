@@ -227,3 +227,7 @@ Se añaden carcasas y suspensiones de luminarias en las posiciones existentes ba
 
 ## 4.0.43 · R60 — accesos y bancas según fotos
 Escaleras metálicas con malla, descansos apoyados y puertas amarillas abiertas; dos bancas realmente excavadas bajo las cuatro capas del terreno, asientos gris claro y negro, borde de hormigón, panel naranja con textos de la fotografía y voladizo conectado a la gradería. Pasillo bajo VIP con piso continuo, banda amarilla de vidrio, puertas y vigas. Dos vistas nuevas, 50 en total. Dimensiones y cantidad de asientos técnicos aproximadas, publicidad de referencia no necesariamente vigente. 6.685 butacas numeradas conservadas. Validación matemática; CI y revisión visual pendientes.
+
+
+## 4.0.44 · R61 — visor simplificado
+Ocho localidades principales en selector persistente y 42 vistas de detalle en panel plegable; enlaces previos, mapa y visitas guiadas conservados. Joystick táctil analógico con zona muerta, normalización radial y liberación por cancelación o pérdida de foco; controles verticales y ajustes de movimiento plegables. Arranque en vista general, controles de desplazamiento ocultos inicialmente, información técnica fuera del lienzo y paneles de butaca, detalle, presentación y configuración separados. Sin cambios de geometría ni numeración. R60 CI completa aprobada; R61 pendiente de verificación de interfaz real y despliegue.

@@ -1,3 +1,4 @@
+export const primaryViews=["general","cancha","andes","pacifico","vip","norte","sur","exterior"];
 export const cameraGroups=[
  ['principal','Principales',['general','cancha','andes','pacifico','vip','norte','sur']],
  ['andes','Andes',['frenteAndes','pieAndes','salidaAndes','bordeAndes','butacas','pasilloAndes']],
@@ -17,13 +18,9 @@ export function setupViewerControls({stage,fullscreen,filter,search,views,result
  const buttons=Array.from(views.querySelectorAll('[data-view]'));
  const labels=new Map(buttons.map(b=>[b.dataset.view,b.textContent.trim()]));
  const option=(value,label)=>{const o=document.createElement('option');o.value=value;o.textContent=label;return o;};
- filter.replaceChildren(option('all','Todas las cámaras'),...cameraGroups.map(g=>option(g[0],g[1])));
- for(const [,name,keys] of cameraGroups){
-  const group=document.createElement('optgroup');group.label=name;
-  for(const key of keys)if(labels.has(key))group.append(option(key,labels.get(key)));
-  if(group.children.length)picker.append(group);
- }
- const update=()=>{let n=0;for(const b of buttons){const show=matchesView(b.dataset.view,b.textContent,filter.value,search.value);b.hidden=!show;if(show)n++;}results.textContent=n+' de '+buttons.length+' cámaras';};
+ filter.replaceChildren(option('all','Todos los sectores'),...cameraGroups.map(g=>option(g[0],g[1])));
+ picker.replaceChildren(option('','Elegir localidad'),...primaryViews.filter(k=>labels.has(k)).map(k=>option(k,labels.get(k))));
+ const update=()=>{let n=0;for(const b of buttons){const show=!primaryViews.includes(b.dataset.view)&&matchesView(b.dataset.view,b.textContent,filter.value,search.value);b.hidden=!show;if(show)n++;}results.textContent=n+' vistas de detalle';};
  filter.onchange=update;search.oninput=update;update();
  picker.onchange=()=>{if(picker.value)onSelect(picker.value);};
  let expanded=false,fallback=false,busy=false;
@@ -31,7 +28,7 @@ export function setupViewerControls({stage,fullscreen,filter,search,views,result
   const native=document.fullscreenElement===stage||document.webkitFullscreenElement===stage;
   expanded=!!native||fallback;
   stage.classList.toggle('immersive',expanded);document.body.classList.toggle('viewer-immersive',expanded);
-  fullscreen.textContent=expanded?'↙':'⛶';fullscreen.title=expanded?'Salir de pantalla completa':'Pantalla completa';
+  fullscreen.classList.toggle('is-expanded',expanded);fullscreen.title=expanded?'Salir de pantalla completa':'Pantalla completa';
   fullscreen.setAttribute('aria-label',fullscreen.title);fullscreen.setAttribute('aria-pressed',String(expanded));
  }
  async function leave(){
@@ -53,5 +50,5 @@ export function setupViewerControls({stage,fullscreen,filter,search,views,result
  document.addEventListener('webkitfullscreenchange',()=>{if(!document.webkitFullscreenElement)fallback=false;sync();});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&fallback)leave();});
  sync();
- return {setView(key){picker.value=labels.has(key)?key:'';}};
+ return {setView(key){picker.querySelector('[data-current-detail]')?.remove();if(labels.has(key)&&!primaryViews.includes(key)){const o=option(key,labels.get(key));o.dataset.currentDetail='true';picker.append(o);}picker.value=labels.has(key)?key:'';}};
 }

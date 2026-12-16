@@ -257,3 +257,14 @@ test('bench recesses are open and stairs reach grandstand level',()=>{
  const p=fieldStairLayout();assert.equal(p.steps.length,7);assert.ok(Math.abs(p.steps.at(-1).y-p.top)<1e-9&&p.rise<.20&&p.length>1);
  const f=createWalkSurfaces((x,z)=>!insideBenchPit(x,z));f.addBox(-16,BENCH_FLOOR-.1,-37,10,.2,2);assert.ok(Math.abs(f.near(-16,-37,BENCH_FLOOR)-BENCH_FLOOR)<1e-9);
 });
+
+import {primaryViews} from '../src/viewer-controls.js';
+import {joystickAxes} from '../src/navigation.js';
+test('eight primary views and radial joystick without drift',()=>{
+ assert.equal(primaryViews.length,8);assert.equal(new Set(primaryViews).size,8);
+ assert.ok(primaryViews.every(k=>cameraGroups.some(g=>g[2].includes(k))));
+ assert.deepEqual(joystickAxes(0,0,30),[0,0]);assert.deepEqual(joystickAxes(2,0,30),[0,0]);
+ assert.equal(joystickAxes(0,-30,30)[0],1);assert.equal(joystickAxes(30,0,30)[1],1);
+ assert.ok(Math.abs(Math.hypot(...joystickAxes(100,-100,30))-1)<1e-9);
+ assert.ok(joystickAxes(0,-15,30)[0]>0&&joystickAxes(0,-15,30)[0]<1);
+});

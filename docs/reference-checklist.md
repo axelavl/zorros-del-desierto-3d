@@ -33,3 +33,5 @@ R58: césped con franjas menos contrastadas y pintura apoyada, público lejano d
 R59: soportes de escritorios en palcos, zócalos, luminarias existentes con suspensión y luz indirecta simulada por horario. R58 CI completa aprobada. Pendiente inspección de imágenes reales R59.
 
 R60: accesos de cancha y bancas hundidas, corredor bajo VIP según fotos del usuario. Medidas aproximadas; revisión visual pendiente.
+
+R61: interfaz simplificada, ocho localidades principales y 42 detalles bajo demanda, joystick analógico y paneles plegables. R60 CI aprobada. Pendiente prueba táctil física y revisión visual.

@@ -6,7 +6,7 @@ export function mapPose(position,direction,lastAngle=0){
 }
 export function setupMinimap({T,camera,panel,toggle,marker,readout,onSelect}){
  const dir=new T.Vector3();let last=-Infinity,angle=0;
- toggle.onclick=()=>{panel.hidden=!panel.hidden;toggle.setAttribute('aria-expanded',String(!panel.hidden));toggle.textContent=panel.hidden?'Mapa':'Ocultar mapa';last=-Infinity;};
+ toggle.onclick=()=>{panel.hidden=!panel.hidden;toggle.setAttribute('aria-expanded',String(!panel.hidden));toggle.querySelector('span').textContent=panel.hidden?'Mapa':'Cerrar';last=-Infinity;};
  for(const el of panel.querySelectorAll('[data-map-view]')){
   const select=()=>onSelect(el.dataset.mapView);el.addEventListener('click',select);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select();}});
  }

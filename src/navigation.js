@@ -11,14 +11,26 @@ export function boundedPosition(p,delta){
  const min=[-235,.55,-215],max=[235,175,215];
  return p.map((v,i)=>Math.max(min[i],Math.min(max[i],v+delta[i])));
 }
+// Normalized analog input, radial dead zone and bounded output.
+export function joystickAxes(dx,dy,radius,dead=.14){
+ if(!(radius>0)||![dx,dy,radius].every(Number.isFinite))return [0,0];
+ const length=Math.hypot(dx,dy),n=Math.min(1,length/radius);if(n<=dead||!length)return [0,0];
+ const scale=(n-dead)/(1-dead)/length;return [-dy*scale,dx*scale];
+}
 const bindings={KeyW:'forward',ArrowUp:'forward',KeyS:'back',ArrowDown:'back',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyQ:'up',KeyE:'down',PageUp:'up',PageDown:'down'};
 export function createNavigation({T,camera,controls,canvas,panel,toggle,reset,speed,readout,mode,collision,surfaces,onReset,onMove}){
  const held=new Map(),keys=new Set(),direction=new T.Vector3(),offset=new T.Vector3();
  const buttons=Array.from(panel.querySelectorAll('[data-move]'));
  let last=null,moved=false,heading=[0,-1],lastReadout=-Infinity,blocked=false,walking=null,notice='';
- function clear(){held.clear();keys.clear();last=null;buttons.forEach(b=>b.classList.remove('moving'));}
+ const stick=panel.querySelector('#joystick'),knob=panel.querySelector('#joystick-knob');let stickId=null,stickAxis=[0,0];
+ function releaseStick(){const id=stickId;stickId=null;stickAxis=[0,0];knob.style.transform='translate(0px,0px)';stick.classList.remove('moving');if(id!==null&&stick.hasPointerCapture(id))stick.releasePointerCapture(id);}
+ function moveStick(e){const r=stick.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,limit=Math.min(r.width,r.height)*.30,scale=Math.min(1,limit/(Math.hypot(dx,dy)||1));stickAxis=joystickAxes(dx,dy,limit);knob.style.transform='translate('+dx*scale+'px,'+dy*scale+'px)';}
+ stick.addEventListener('pointerdown',e=>{if(e.button!==0||stickId!==null)return;e.preventDefault();stickId=e.pointerId;stick.setPointerCapture(e.pointerId);stick.classList.add('moving');moveStick(e);translate(axes(),.035);});
+ stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)moveStick(e);});
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])stick.addEventListener(event,e=>{if(e.pointerId===stickId)releaseStick();});
+ function clear(){releaseStick();held.clear();keys.clear();last=null;buttons.forEach(b=>b.classList.remove('moving'));}
  function axes(){const a=new Set([...held.values(),...Array.from(keys,k=>bindings[k]).filter(Boolean)]);
-  return [Number(a.has('forward'))-Number(a.has('back')),Number(a.has('right'))-Number(a.has('left')),Number(a.has('up'))-Number(a.has('down'))];
+  const f=Number(a.has('forward'))-Number(a.has('back'))+stickAxis[0],r=Number(a.has('right'))-Number(a.has('left'))+stickAxis[1],n=Math.max(1,Math.hypot(f,r));return [f/n,r/n,Number(a.has('up'))-Number(a.has('down'))];
  }
  function syncView(){
   walking=null;notice='';
@@ -68,7 +80,7 @@ export function createNavigation({T,camera,controls,canvas,panel,toggle,reset,sp
  });
  window.addEventListener('keyup',e=>keys.delete(e.code));
  window.addEventListener('blur',clear);document.addEventListener('visibilitychange',clear);
- toggle.onclick=()=>{panel.hidden=!panel.hidden;toggle.setAttribute('aria-expanded',String(!panel.hidden));toggle.textContent=panel.hidden?'Moverse':'Ocultar recorrido';clear();};
+ toggle.onclick=()=>{panel.hidden=!panel.hidden;toggle.setAttribute('aria-expanded',String(!panel.hidden));toggle.querySelector('span').textContent=panel.hidden?'Mover':'Cerrar';clear();};
  reset.onclick=()=>{clear();moved=false;blocked=false;onReset();};
  mode.onchange=()=>{clear();blocked=false;syncView();};
  function update(t){

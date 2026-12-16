@@ -28,6 +28,9 @@ try{
    const frame=()=>page.evaluate(()=>window.__zdd.renderedFrames);
    const after=async(before)=>page.waitForFunction(n=>window.__zdd.renderedFrames>n,before,{timeout:120000});
    const samples=[];
+   assert.equal(await page.locator('#view-picker option').count(),9);assert.equal(await page.locator('#advanced-views').getAttribute('open'),null);assert.equal(await page.locator('#nav-panel').isVisible(),false);
+   await click('#nav-toggle');assert.ok(await page.locator('#joystick').isVisible());await click('#nav-toggle');assert.equal(await page.locator('#nav-panel').isVisible(),false);
+   await change('#view-picker','cancha');assert.ok((await page.locator('#location').textContent()).includes('Cancha'));
    // Dispatch controls directly to avoid actionability delays on software GPUs.
    // Require an actual rendered frame following every camera change.
    for(const key of keys){const before=await frame();await click('[data-view="'+key+'"]');await after(before);assert.ok(!(await page.locator('#location').textContent()).includes('undefined'));samples.push({key,...await page.evaluate(()=>window.__zdd.renderCounts)});}
