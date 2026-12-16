@@ -55,8 +55,8 @@ export function addHeritage(T,scene,renderer,{put,beam,concrete,steel,rust,roof,
  for(const sign of [-1,1]){const z=sign*.155;for(const [a,b,c] of [[[-.48,.74,z],[-.57,.37,z],[-.68,.04,z]],[[.48,.73,z],[.67,.40,z],[.48,.04,z]]]){tapered(a,b,.103,.061);tapered(b,c,.059,.032);oval(c[0]-.035,.055,z,[.115,.045,.058]);}}
  const tail=[[[.69,.81,0],[.99,.72,.015],.13,.20],[[.99,.72,.015],[1.31,.56,.025],.20,.18],[[1.31,.56,.025],[1.62,.46,.03],.18,.105],[[1.62,.46,.03],[1.82,.45,.04],.105,.018]];for(const [a,b,r0,r1] of tail)tapered(a,b,r0,r1);
  // Low protective rail around the sculpture, not a solid obstruction.
- for(const z of [pedestalZ-1.08,pedestalZ+1.08]){for(const y of [deck+.08,deck+.64])beam([pedestalX-2.1,y,z],[pedestalX+2.1,y,z],.045,rust);for(let x=pedestalX-2.1;x<=pedestalX+2.11;x+=.26)beam([x,deck+.08,z],[x,deck+.64,z],.026,rust);}
- for(const x of [pedestalX-2.1,pedestalX+2.1]){for(const y of [deck+.08,deck+.64])beam([x,y,pedestalZ-1.08],[x,y,pedestalZ+1.08],.045,rust);for(let z=pedestalZ-1.08;z<=pedestalZ+1.09;z+=.27)beam([x,deck+.08,z],[x,deck+.64,z],.026,rust);}
+ for(const z of [pedestalZ-1.08,pedestalZ+1.08]){for(const y of [deck+.08,deck+.64])beam([pedestalX-2.1,y,z],[pedestalX+2.1,y,z],.045,steel);for(let x=pedestalX-2.1;x<=pedestalX+2.11;x+=.26)beam([x,deck+.08,z],[x,deck+.64,z],.026,steel);}
+ for(const x of [pedestalX-2.1,pedestalX+2.1]){for(const y of [deck+.08,deck+.64])beam([x,y,pedestalZ-1.08],[x,y,pedestalZ+1.08],.045,steel);for(let z=pedestalZ-1.08;z<=pedestalZ+1.09;z+=.27)beam([x,deck+.08,z],[x,deck+.64,z],.026,steel);}
  // The unified gallery corner truss is now built in stadium.js.
  return {mural:true,plaque:true,fox:true,copperRock:true,plaza:true};
 }
