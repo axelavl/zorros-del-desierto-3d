@@ -21,13 +21,18 @@ export function addPacificAccess(layout,{S,beam,world,mat,concrete,steel,dark}){
     L([x,y+.99,v-.31],[x,y+1.23,v+.12],.048);
     L([x,y+.24,v-.31],[x,y+.48,v+.12],.026);
     const b=layout.rows[r+1]?.find(q=>q.i===a.i);
-    if(!b||b.stairs.length!==a.stairs.length)continue;
-    const next=b.stairs.find(q=>Math.abs(q[j]-[l,h][j])<.06);
+    const next=b?.stairs.find(q=>Math.abs(q[j]-[l,h][j])<.09);
     if(next){const xx=next[j]+(j===0?.05:-.05);
      L([x,y+1.23,v+.12],[xx,y+1.48,v+.55],.048);
      L([x,y+.48,v+.12],[xx,y+.73,v+.55],.026);
      for(const t of [.25,.5,.75]){const q=x+(xx-x)*t;L([q,y+.48+.25*t,v+.12+.43*t],[q,y+1.23+.25*t,v+.12+.43*t],.014);}
+    }else{
+     // Terminate with a full grey return panel rather than an isolated post.
+     L([x,y+1.23,v+.12],[x,y+1.23,v+.40],.048);
+     L([x,y+.48,v+.12],[x,y+.48,v+.40],.026);
+     L([x,y+.27,v+.40],[x,y+1.23,v+.40],.045);
     }
+    for(const t of [.33,.66])L([x,y+.24+.24*t,v-.31+.43*t],[x,y+.99+.24*t,v-.31+.43*t],.014);
    }
   }
  }
@@ -45,6 +50,13 @@ export function addPacificAccess(layout,{S,beam,world,mat,concrete,steel,dark}){
   // No opaque rear wall: passage continues underneath the upper deck.
   S(side,u,y1-.19,v1-.08,w,.38,.48,concrete);
   S(side,u,y0+.02,v0-.36,w,.04,.72,paint,false);
+  for(const x of [p.l+.06,p.h-.06]){
+   L([x,y0+.04,v0-.46],[x,y0+1.04,v0-.46],.058);
+   L([x,y0+1.04,v0-.46],[x,y0+1.53,v0+.40],.058);
+   L([x,y0+.19,v0-.46],[x,y0+.68,v0+.40],.035);
+   L([x,y1-.42,v1],[x,y1+.98,v1],.055);
+   L([x,y1+.98,v1],[x,y1+.98,v1+.45],.055);
+  }
  }
  return {portals:layout.portals.length,stairIntervals:layout.rows.flat().reduce((n,a)=>n+a.stairs.length,0)};
 }

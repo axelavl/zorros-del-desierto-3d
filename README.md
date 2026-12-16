@@ -87,3 +87,7 @@ Cuatro accesos exteriores de Pacífico con huecos derivados del plano en filas 5
 
 ## 4.0.8 · R25
 Se eliminan los fondos opacos de 18 vomitorios de Andes, Pacífico y galerías. Las filas superiores conservan losas de asiento, con corredores inferiores abiertos, descansos y escaleras hacia la explanada. Se omiten soportes en la franja de los pasajes. Barandas grises continuas en ambos bordes de Andes. Cámaras de árbol y Sur a pie de reja corregidas, nuevas vistas de inspección salidaAndes y bordeAndes. Sintaxis comprobada y 80 particiones de losas verificadas; 6685 butacas intactas. No es comprobación de visibilidad WebGL ni levantamiento exacto de escaleras exteriores; dimensiones aproximadas.
+
+
+## 4.0.9 · R26 — Pacífico y VIP
+Dos nuevas vistas desde cancha: escaleras centrales amarillas con descansos, barandas grises en bordes y retornos, fachada acristalada retrasada, franja superior cobre/hormigón, pasarela trasera VIP y balcón técnico con malla. Se mantiene el puente VIP abierto por debajo, la losa central y el plano numerado. Nueva cámara detalleVIP. Medidas inferidas de fotografías; pendiente de verificación visual WebGL y compilación.

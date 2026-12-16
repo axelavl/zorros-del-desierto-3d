@@ -260,8 +260,14 @@ const andesAccess=addAndesAccess(T,scene,{S,beam,world,mat,concrete,steel,dark,p
 const pacificoAccess=addPacificAccess(pacLayout,{S,beam,world,mat,concrete,steel,dark});
 const openExitCount=addOpenPassages(throughPassages,{S,beam,world,concrete,steel,mat});
 const andesEdgeRails=addEdgeRails({beam,world,steel});
+// Full grey edge guards on Pacifico, including the final tier.
+for(const u of [-55.65,55.65])for(let r=0;r<17;r++){
+ const y=1+r*.49,v=39+r*.86-.43,rise=r===16?0:.49;
+ for(const h of [.18,1.05])beam(world(-1,u,y+h,v),world(-1,u,y+h+rise,v+.86),h>1?.06:.032,steel);
+ for(let j=0;j<=5;j++){const t=j/5;beam(world(-1,u,y+.04+rise*t,v+.86*t),world(-1,u,y+1.05+rise*t,v+.86*t),j%5===0?.05:.017,steel);}
+}
 // Four lateral front stairways retained from the source; align Andes to four outer aisles.
-const stairXs=[-42,-24,24,42],galleryStairs=G.aisles.map(a=>a-2.45);
+const stairXs=pacLayout.rows[0].map(q=>(q.l+q.h)/2-2.45),galleryStairs=G.aisles.map(a=>a-2.45);
 function frontStair(cx,cz,axis){const P=(u,y,v)=>axis==='x'?[cx+u,y,cz+v]:[cx+v,y,cz+u];const B=(u,y,v,w,h,d,m)=>put(m,...P(u,y,v),axis==='x'?w:d,h,axis==='x'?d:w,0,false);const L=(a,b,r,m=steel)=>beam(P(...a),P(...b),r,m);const n=7,run=.27,rise=1.14/n;
 for(let i=0;i<n;i++){const u=(i+.5)*run,y=(i+1)*rise;B(u,y-.045,0,run-.012,.09,1.22,steel);B(u-run/2+.025,y+.006,0,.048,.018,1.2,yellow);}
 const wallSide=Math.sign(axis==='x'?cz:cx);B(n*run+.49,1.09,0,.98,.10,1.3,steel);B(n*run+.49,1.09,wallSide*.83,.98,.10,.44,steel);
@@ -298,19 +304,40 @@ const slabFinish=mat(0xb8b7ae,.94),joint=mat(0x96958c,.96);
 S(-1,0,slabY-.19,(slabFront+slabBack)/2,slabW,.38,slabBack-slabFront,concrete);
 S(-1,0,slabY+.008,(slabFront+slabBack)/2,slabW-.04,.016,slabBack-slabFront-.04,slabFinish,false);
 for(let u=-7.5;u<=7.5;u+=3.75)S(-1,u,slabY+.018,(slabFront+slabBack)/2,.018,.007,slabBack-slabFront-.05,joint,false);
-// Short access stairs in the vacant central gap, independently checked against the numbered plan.
+// Central Pacifico stair flights follow the vacant seat columns.
+const centralStairs=[];
+function centralRail(x,y,v,run=.86,rise=.49){
+ const L=(a,b,w)=>beam(world(-1,...a),world(-1,...b),w,steel);
+ for(const h of [.19,1.02])L([x,y+h,v],[x,y+h+rise,v+run],h>1?.056:.03);
+ for(let j=0;j<=4;j++){const t=j/4;L([x,y+.04+rise*t,v+run*t],[x,y+1.02+rise*t,v+run*t],j%4===0?.048:.015);}
+}
 for(const sign of [-1,1]){
- const u=sign*11.05;
- for(let j=0;j<4;j++){const yy=3.45+(j+1)*.175,v=43.70+j*.39;
- S(-1,u,yy-.0875,v,1.12,.175,.39,concrete);
- S(-1,u,yy+.006,v,1.12,.014,.39,yellow,false);
+ for(let r=0;r<17;r++){
+  const u=sign*(r<4?(sign<0?9.36:9.60):r<11?11.05:15.65);
+  const w=r<4?(sign<0?1.28:.86):r<11?1.12:1.60;
+  const y=1+r*.49,v=39+r*.86;
+  centralStairs.push({r,u,w});
+  if(r>=4&&r<=10)S(-1,u,y-.14,v,w,.28,.86,concrete);
+  S(-1,u,y+.018,v-.215,w,.036,.43,yellow,false);
+  S(-1,u,y+.1225,v+.215,w,.245,.43,concrete);
+  S(-1,u,y+.257,v+.215,w,.024,.43,yellow,false);
+  for(const d of [-1,1]){
+   if(d===-sign&&(r===13||r===16))continue;
+   centralRail(u+d*(w/2-.055),y,v-.43);
+  }
  }
- for(const x of [u-.54,u+.54]){
- beam(world(-1,x,3.45+.98,43.50),world(-1,x,slabY+.98,45.25),.055,steel);
- beam(world(-1,x,3.45+.24,43.50),world(-1,x,slabY+.24,45.25),.028,steel);
- for(let j=0;j<5;j++){const t=j/4,y=3.45+.70*t,v=43.50+1.75*t;beam(world(-1,x,y+.06,v),world(-1,x,y+.98,v),.035,steel);}
+ // Turning platforms where the seat-free aisle widens.
+ for(const [r,from,to] of [[4,sign<0?9.36:9.60,11.05],[11,11.05,15.65]]){
+  const y=1+r*.49,v=39+r*.86-.32,l=Math.min(from,to)-.42,h=Math.max(from,to)+.42;
+  S(-1,sign*(l+h)/2,y-.13,v,h-l,.26,.64,concrete);
+  S(-1,sign*(l+h)/2,y+.012,v,h-l,.024,.61,yellow,false);
+  // Guard the back edge only between flight openings.
+  const a=Math.min(from,to)+.65,b=Math.max(from,to)-.65;
+  if(b>a){for(const hh of [.19,1.02])beam(world(-1,sign*a,y+hh,v+.30),world(-1,sign*b,y+hh,v+.30),hh>1?.055:.03,steel);
+   for(let x=a;x<=b;x+=.32)beam(world(-1,sign*x,y+.03,v+.30),world(-1,sign*x,y+1.02,v+.30),.023,steel);}
  }
- S(-1,sign*10.65,slabY-.09,45.40,.70,.18,.70,concrete);
+ S(-1,sign*15.1,bridgeY-.13,bridgeV+.08,1.85,.26,1.05,concrete);
+ S(-1,sign*15.1,1+17*.49-.13,39+17*.86,3.15,.26,.86,concrete);
 }
 for(const u of [-9.7,-5.9,5.9,9.7])S(-1,u,(slabY-.38)/2,slabBack-.25,.40,slabY-.38,.56,concrete);
 for(let u=-slabW/2;u<slabW/2;u+=1.45){
@@ -329,13 +356,15 @@ for(const u of [-8,-4,4,8]){
  S(-1,u,slabY+1.16,bridgeV+2.5,3.75,2.18,.09,glass,false);
  S(-1,u-1.93,slabY+1.16,bridgeV+2.43,.13,2.25,.14,steel,false);
 }
-S(-1,0,slabY+1.12,bridgeV+2.52,3.65,2.1,.10,dark,false);
+// Recessed service doorway with an open centre and grey frame.
+for(const u of [-1.82,1.82])S(-1,u,slabY+1.12,bridgeV+2.52,.12,2.18,.14,steel,false);
+S(-1,0,slabY+2.22,bridgeV+2.52,3.75,.12,.14,steel,false);
 
 // Pacifico: continuous enclosed suite frontage, two mullions per module, balcony and VIP railing.
 const frame=steel,windowDark=mat(0x26383e,.76,.06),upholstery=mat(0xb9ad96,.91);
 const suiteGlass=new T.MeshPhysicalMaterial({color:0x91adb4,roughness:.16,metalness:.08,transparent:true,opacity:.29,depthWrite:false,clearcoat:.65,clearcoatRoughness:.16,envMapIntensity:1.1});
 const suiteCeiling=mat(0xb5b4ab,.94),suiteDesk=mat(0x6b6a61,.87),fascia=mat(0xd4d2c8,.85);
-const sourceBack=39+22*.86,sourceTop=1+22*.49,cv=sourceBack-3.6,cy=sourceTop-.65,py=sourceTop+1.9;
+const sourceBack=39+22*.86,sourceTop=1+22*.49,cv=sourceBack-2.0,cy=sourceTop-1.02,py=sourceTop+1.55;
 S(-1,0,cy+.1,cv+1.9,103,2.25,.21,fascia);
 S(-1,0,cy-1.05,cv,103,.34,4.1,concrete);
 S(-1,0,cy+1.45,cv,103,.22,4.2,concrete);
@@ -366,7 +395,19 @@ for(let i=0;i<10;i++){const u=-45+i*10,central=Math.abs(u)<21;
  S(-1,u,py+.08,cv-1.92,9.8,.045,.045,steel,false);
  S(-1,u,py+1.2,cv-1.9,.85,.06,.12,corridorLamp,false);
 }
-const redBand=mat(0xa53b31,.85);for(const u of [-24,-4,16])S(-1,u,sourceTop+.32,sourceBack-5.72,12,.34,.12,redBand,false);
+// Continuous copper and pale concrete header above the glazed suites.
+const redBand=mat(0xb47762,.85),lightBand=mat(0xd5d5ce,.88);
+for(let i=0;i<20;i++)S(-1,-49+i*5.15,cy+1.13,cv-2.10,5.03,.50,.14,i%3===1?lightBand:redBand,false);
+// Raised rear VIP circulation and grey framed mesh rail, separate from suites.
+const foyerY=1+17*.49,foyerV=39+17*.86;
+S(-1,0,foyerY-.14,foyerV,31.6,.28,1.30,concrete);
+fenceSpan(-1,-13.9,13.9,foyerV-.50,foyerY+1.01,foyerY,steel);
+for(const u of [-15.8,15.8]){
+ for(const h of [.20,1.02])beam(world(-1,u,foyerY+h,foyerV-.52),world(-1,u,foyerY+h,foyerV+.64),.05,steel);
+ for(let v=foyerV-.52;v<=foyerV+.64;v+=.28)beam(world(-1,u,foyerY+.04,v),world(-1,u,foyerY+1.02,v),.025,steel);
+}
+// Upper technical balcony: rectangular mesh panels between existing posts.
+fenceSpan(-1,-49.9,49.9,cv-1.92,py+.58,py-.35,steel);
 // VIP armrests and support feet from source v2.11; no extra numbered seats.
 const vipArm=mat(0x71432c,.75),vipEdge=mat(0xa89b86,.88);
 for(const seat of mapped.filter(s=>s.vip)){
@@ -375,13 +416,14 @@ for(const seat of mapped.filter(s=>s.vip)){
  S(-1,seat.u,seat.y+.61,seat.v+.15,.35,.08,.11,upholstery,false);
 }
 const vipFront=bridgeV-.13,vipFloor=bridgeY;
-S(-1,0,vipFloor-.17,vipFront,30.1,.25,.7,concrete);
+S(-1,0,vipFloor-.27,vipFront,30.1,.46,.7,concrete);
+S(-1,0,vipFloor-.49,vipFront+.10,30.1,.10,.76,concrete,false);
 for(let u=-14.3;u<14.4;u+=1.3)S(-1,u,vipFloor+.575,vipFront,.058,.91,.058,frame,false);
 for(const y of [.14,1.02])S(-1,0,vipFloor+y,vipFront,28.7,.066,.066,frame,false);
 for(let u=-14.35;u<14.35;u+=1.3){const w=Math.min(1.3,14.35-u);S(-1,u+w/2,vipFloor+.54,vipFront,w-.035,.76,.018,fenceMesh,false);}
 for(const u of [-14.35,14.35]){
  const vEnd=bridgeV+3.2;
- for(let v=vipFront;v<vEnd-.01;v+=.86){const y=vipFloor+Math.max(0,Math.floor((v-vipFront)/.86))*.49,next=Math.min(v+.86,vEnd),dy=(next-v)/.86*.49;
+ for(let v=vipFront+.86;v<vEnd-.60;v+=.86){const y=vipFloor+Math.max(0,Math.floor((v-vipFront)/.86))*.49,next=Math.min(v+.86,vEnd-.60),dy=(next-v)/.86*.49;
  beam(world(-1,u,y+.98,v),world(-1,u,y+.98+dy,next),.055,steel);
  beam(world(-1,u,y+.22,v),world(-1,u,y+.22+dy,next),.028,steel);
  beam(world(-1,u,y+.06,v),world(-1,u,y+.98,v),.05,steel);
@@ -535,7 +577,7 @@ const match=addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen});
 $('match').onclick=()=>{match.setActive(!match.active);$('match').textContent=match.active?'Partido':'Estadio vacío';$('match').setAttribute('aria-pressed',String(match.active));renderer.shadowMap.needsUpdate=true};
 if(new URLSearchParams(location.search).get('partido')==='0')$('match').onclick();
 else $('match').setAttribute('aria-pressed','true');
-const views={salidaAndes:{name:'Andes · salida abierta',p:[-46.8,2.5,38.1],t:[-46.8,3.0,58]},bordeAndes:{name:'Andes · baranda lateral',p:[-54,4.3,44.1],t:[-55.65,6.4,49.5]},detallePacifico:{name:'Pacífico · escalera y acceso',p:[-32,5.6,-46.9],t:[-28,4.7,-41.1]},bancas:{name:'Bancas y túnel · nivel cancha',p:[0,2.2,-26],t:[0,1.7,-37]},frenteAndes:{name:'Andes · vista frontal',p:[0,7.8,-34],t:[0,7.8,49],fitWidth:122,fitDepth:72,fitHeight:20},frentePacifico:{name:'Pacífico · VIP y palcos',p:[0,7.8,34],t:[0,7.8,-49],fitWidth:122,fitDepth:72,fitHeight:23},pieAndes:{name:'Andes · nivel cancha',p:[42,1.7,30],t:[-8,5.1,48]},pieSur:{name:'Galería Sur · pie de reja',p:[-52,1.72,20],t:[-58,2.6,7]},frontalSur:{name:'Galería Sur · desde cancha',p:[-9,1.65,0],t:[-68,5.5,0]},frontalNorte:{name:'Galería Norte · desde cancha',p:[9,1.65,0],t:[68,5.5,0]},acceso:{name:'Acceso Pacífico · plaza patrimonial',p:[-69,2.5,-56.8],t:[-69.5,3.0,-38.7]},arbol:{name:'Esquina Sur–Andes · árbol',p:[-55.2,2.6,36.3],t:[-63,5.0,44]},vip:{name:'VIP central',p:[0,1+15*.49+1.18,-(39+15*.86)],t:[0,1,0]},general:{name:'Vista general',p:[150,115,145],t:[0,3,0]},cancha:{name:'Cancha',p:[-21,1.9,32],t:[12,2,-22]},andes:{name:'Tribuna Andes',p:[0,8.2,50],t:[0,3,-32]},pacifico:{name:'Tribuna Pacífico',p:[8,8.2,-50],t:[0,3,32]},norte:{name:'Galería Norte',p:[68,8.2,0],t:[-30,3,0]},sur:{name:'Galería Sur',p:[-68,8.2,0],t:[30,3,0]}};
+const views={detalleVIP:{name:'VIP · frente desde cancha',p:[0,1.8,2],t:[0,7.2,-49],fitWidth:42,fitDepth:42,fitHeight:14},salidaAndes:{name:'Andes · salida abierta',p:[-46.8,2.5,38.1],t:[-46.8,3.0,58]},bordeAndes:{name:'Andes · baranda lateral',p:[-54,4.3,44.1],t:[-55.65,6.4,49.5]},detallePacifico:{name:'Pacífico · escalera y acceso',p:[-32,5.6,-46.9],t:[-28,4.7,-41.1]},bancas:{name:'Bancas y túnel · nivel cancha',p:[0,2.2,-26],t:[0,1.7,-37]},frenteAndes:{name:'Andes · vista frontal',p:[0,7.8,-34],t:[0,7.8,49],fitWidth:122,fitDepth:72,fitHeight:20},frentePacifico:{name:'Pacífico · VIP y palcos',p:[0,7.8,34],t:[0,7.8,-49],fitWidth:122,fitDepth:72,fitHeight:23},pieAndes:{name:'Andes · nivel cancha',p:[42,1.7,30],t:[-8,5.1,48]},pieSur:{name:'Galería Sur · pie de reja',p:[-52,1.72,20],t:[-58,2.6,7]},frontalSur:{name:'Galería Sur · desde cancha',p:[-9,1.65,0],t:[-68,5.5,0]},frontalNorte:{name:'Galería Norte · desde cancha',p:[9,1.65,0],t:[68,5.5,0]},acceso:{name:'Acceso Pacífico · plaza patrimonial',p:[-69,2.5,-56.8],t:[-69.5,3.0,-38.7]},arbol:{name:'Esquina Sur–Andes · árbol',p:[-55.2,2.6,36.3],t:[-63,5.0,44]},vip:{name:'VIP central',p:[0,1+15*.49+1.18,-(39+15*.86)],t:[0,1,0]},general:{name:'Vista general',p:[150,115,145],t:[0,3,0]},cancha:{name:'Cancha',p:[-21,1.9,32],t:[12,2,-22]},andes:{name:'Tribuna Andes',p:[0,8.2,50],t:[0,3,-32]},pacifico:{name:'Tribuna Pacífico',p:[8,8.2,-50],t:[0,3,32]},norte:{name:'Galería Norte',p:[68,8.2,0],t:[-30,3,0]},sur:{name:'Galería Sur',p:[-68,8.2,0],t:[30,3,0]}};
 function choose(v){camera.position.set(...v.p);controls.target.set(...v.t);if(controls.enabled)controls.update();else camera.lookAt(...v.t);$('location').textContent=v.name}
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-view]').forEach(n=>n.classList.toggle('active',n===b));choose(views[b.dataset.view])});
 choose(views.andes);
@@ -574,7 +616,7 @@ function nums(){let s=plan[$('tribune').value][+$('sector').value-1];fill($('sea
 $('tribune').onchange=sectors;$('sector').onchange=rows;$('row').onchange=nums;sectors();
 $('go').onclick=()=>{const tab=$('tribune').value,sector=+$('sector').value,r=+$('row').value,n=+$('seat').value,a=seatAnchor(tab,sector,r,n,plan);if(!a)return;enter({name:(tab==='vip'?'VIP':tab==='andes'?'Andes':'Pacífico')+' · sector '+sector+' · fila '+a.label+' · '+n,p:a.eye,t:[0,1,0]});document.querySelectorAll('[data-view]').forEach(b=>b.classList.remove('active'));canvas.scrollIntoView({block:'nearest'})};
 let frames=0,t0=performance.now();document.addEventListener('visibilitychange',()=>{frames=0;t0=performance.now();slowWindows=fastWindows=0});renderer.setAnimationLoop(t=>{if(document.hidden)return;if(controls.enabled)controls.update();seatLOD.update(camera,t);match.update(t,camera);renderer.render(scene,camera);frames++;if(t-t0>1800){const fps=Math.round(frames*1000/(t-t0));$('status').textContent='4.0.8 · '+fps+' FPS · '+adaptiveRatio.toFixed(2)+'×';$('perf').textContent='Three.js r'+T.REVISION+' · '+renderer.info.render.calls+' llamadas · '+renderer.info.render.triangles.toLocaleString('es-CL')+' triángulos · '+seatLOD.nearSeats.toLocaleString('es-CL')+' asientos de alta definición · '+canvas.width+' × '+canvas.height+' px · '+pbrState;if($('quality').value==='auto'){slowWindows=fps<29?slowWindows+1:0;fastWindows=fps>53?fastWindows+1:0;let next=adaptiveRatio;if(slowWindows>=2)next=Math.max(Math.min(devicePixelRatio,1),adaptiveRatio-.15);else if(fastWindows>=4)next=Math.min(devicePixelRatio,1.65,adaptiveRatio+.10);if(Math.abs(next-adaptiveRatio)>.001){adaptiveRatio=next;renderer.setPixelRatio(next);resize();slowWindows=fastWindows=0}}frames=0;t0=t}});
-window.__zdd={version:'4.0.8',seatBlocks:seatLOD.blocks,crowdBlocks:match.crowd.blocks,seatTotal,totals,gallerySeats:gallery.length,matchFans:match.count,matchPlayers:match.players,advertisingBoards:match.details.boards,flags:match.details.flags,heritage,surroundings,southFront,andesAccess,pacificoAccess,openExitCount,andesEdgeRails,mosaic:{letters:andesMosaic.panels.map(p=>p.word).join(''),paintedSeats:andesMosaic.pixels.size},renderer:'Three.js r'+T.REVISION};
+window.__zdd={version:'4.0.9',seatBlocks:seatLOD.blocks,crowdBlocks:match.crowd.blocks,seatTotal,totals,gallerySeats:gallery.length,matchFans:match.count,matchPlayers:match.players,advertisingBoards:match.details.boards,flags:match.details.flags,heritage,surroundings,southFront,andesAccess,pacificoAccess,openExitCount,andesEdgeRails,mosaic:{letters:andesMosaic.panels.map(p=>p.word).join(''),paintedSeats:andesMosaic.pixels.size},renderer:'Three.js r'+T.REVISION};
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();$('status').textContent='Contexto gráfico perdido · recarga la página';renderer.setAnimationLoop(null)});
 }
 try{start()}catch(e){$('status').textContent='Error al iniciar: '+e.message;console.error(e)}

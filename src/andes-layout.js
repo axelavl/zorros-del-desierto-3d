@@ -24,12 +24,18 @@ export function addAndesAccess(T,scene,{S,beam,world,mat,concrete,steel,dark,pla
   }
  }
  // Rails on the outside edges of actual stair spans; no rail goes through a seat.
- for(let r=0;r<rows.length-1;r++){const y=1+r*.49,v=front+r*.86;
-  for(const a of rows[r]){const next=rows[r+1].find(b=>b.i===a.i);
+ for(let r=0;r<rows.length;r++){const y=1+r*.49,v=front+r*.86;
+  for(const a of rows[r]){const next=rows[r+1]?.find(b=>b.i===a.i);
    for(const [l,h] of a.stairs)for(const [j,x] of [l+.055,h-.055].entries()){
     L([x,y+.06,v-.32],[x,y+1.00,v-.32],.045);
-    if(!next||next.stairs.length!==a.stairs.length)continue;
-    const span=next.stairs.find(z=>Math.abs(z[j]-[l,h][j])<.05);if(!span)continue;
+    const span=next?.stairs.find(z=>Math.abs(z[j]-[l,h][j])<.09);
+    if(!span){
+     L([x,y+1.00,v-.32],[x,y+1.25,v+.40],.05);
+     L([x,y+.24,v-.32],[x,y+.49,v+.40],.026);
+     L([x,y+.27,v+.40],[x,y+1.25,v+.40],.045);
+     for(const t of [.25,.5,.75])L([x,y+.24+.25*t,v-.32+.72*t],[x,y+1+.25*t,v-.32+.72*t],.014);
+     continue;
+    }
     const xx=span[j]+(j===0?.055:-.055);
     L([x,y+.99,v],[xx,y+1.48,v+.86],.046);
     L([x,y+.24,v],[xx,y+.73,v+.86],.026);
