@@ -165,3 +165,12 @@ test('guided tour stops refer to existing cameras and progress safely',()=>{
  }
  assert.equal(newTour('invalid'),null);
 });
+
+import {fadeFrame,panoramaOffset,FADE_MS,PAN_MS} from '../src/cinema.js';
+test('cinema fade covers camera cut and panorama remains bounded',()=>{
+ assert.deepEqual(fadeFrame(0),{opacity:0,switchView:false,done:false});
+ assert.deepEqual(fadeFrame(FADE_MS/2),{opacity:1,switchView:true,done:false});
+ assert.deepEqual(fadeFrame(FADE_MS),{opacity:0,switchView:true,done:true});
+ assert.equal(panoramaOffset(0),0);assert.ok(Math.abs(panoramaOffset(PAN_MS/2)-.12)<1e-8);assert.ok(Math.abs(panoramaOffset(PAN_MS))<1e-8);
+ for(let t=0;t<=FADE_MS;t++){const f=fadeFrame(t);assert.ok(f.opacity>=0&&f.opacity<=1);}
+});

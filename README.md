@@ -191,3 +191,7 @@ Minimapa esquemático opcional orientado al modelo (Norte arriba, Andes derecha)
 
 ## 4.0.34 · R51 — visitas guiadas
 Tres recorridos temáticos con 22 paradas sobre cámaras existentes: estadio general (8), arquitectura (7) y entorno (7). Fichas breves sobre el modelo, avance/retroceso manual, reproducción opcional de 12 s por parada, pausa al manipular cámara o cambiar de pestaña y cierre al elegir otra vista o butaca. Los cambios de cámara son directos: no se simula un itinerario peatonal continuo ni se certifica el acceso a áreas técnicas. No modifica arquitectura ni asientos. Comprobaciones de estado y destinos; WebGL, interacción móvil y despliegue pendientes.
+
+
+## 4.0.35 · R52 — modo cine y captura PNG
+Presentación limpia que oculta controles, minimapa y fichas durante el modo cine, con salida visible y Escape. Fundidos de 760 ms entre perspectivas sin interpolar la posición a través de muros; barrido angular suave de hasta 0,12 rad en cámaras no orbitales, cancelable al tomar control. Respeta reducción de movimiento. Compatible con visitas guiadas ya iniciadas; la visita puede seguir avanzando mientras sus fichas están ocultas. Captura PNG del canvas a su resolución de render actual mediante render explícito y toBlob; no usa preserveDrawingBuffer ni aumenta el presupuesto de píxeles. Enlace de descarga alternativo. Pruebas matemáticas y estáticas; captura, transiciones y funcionamiento WebGL en navegador pendientes de verificación.
