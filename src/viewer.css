@@ -23,3 +23,5 @@
 #location{bottom:10px;max-width:calc(100% - 76px);font-size:12px;white-space:normal}
 canvas:focus-visible{outline:2px solid #ef792d;outline-offset:-2px}
 @media(max-width:360px){.nav-pad{grid-template-columns:repeat(3,38px);grid-template-rows:repeat(2,38px)}.nav-panel{left:8px;gap:4px}.nav-height{grid-template-columns:repeat(2,34px)}}
+
+.reference-map{color:#f6a46b;text-underline-offset:3px}
