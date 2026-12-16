@@ -32,7 +32,7 @@ try{
    assert.ok(page.url().includes('/3d.html?calidad=low&partido=0'));
    const initial=await page.evaluate(()=>({version:window.__zdd.version,seatTotal:window.__zdd.seatTotal,geometry:window.__zdd.geometryAudit,performance:window.__zdd.performance,firstFrameMs:window.__zdd.firstFrameMs}));
    assert.equal(initial.seatTotal,6685);assert.equal(initial.geometry.invalid,0,'invalid architecture primitives');
-   const keys=await page.locator('[data-view]').evaluateAll(es=>es.map(e=>e.dataset.view));assert.equal(keys.length,53);
+   const keys=await page.locator('[data-view]').evaluateAll(es=>es.map(e=>e.dataset.view));assert.equal(keys.length,56);
    const click=selector=>page.locator(selector).evaluate(el=>el.click());
    const change=(selector,value)=>page.locator(selector).evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}));},value);
    const frame=()=>page.evaluate(()=>window.__zdd.renderedFrames);
@@ -67,7 +67,7 @@ try{
    await writeFile('test-results/'+browserName+'-'+name+'-controlled.json',JSON.stringify({empty,full},null,2));
    // Fixed low-quality comparison set; no adaptive pixel changes or cinema transitions.
    // These are actual browser captures, not photographic references or a fidelity score.
-   const referenceViews=[['andes','day'],['andes','evening'],['andes','night'],['frentePacifico','day'],['detalleVIP','day'],['escaleraCancha','day'],['bancaLocal','day'],['pasilloVIP','day'],['posteriorPacifico','day'],['pasilloPacifico','day'],['escaleraPosteriorPacifico','day']];
+   const referenceViews=[['andes','day'],['andes','evening'],['andes','night'],['frentePacifico','day'],['detalleVIP','day'],['escaleraCancha','day'],['bancaLocal','day'],['pasilloVIP','day'],['posteriorPacifico','day'],['pasilloPacifico','day'],['escaleraPosteriorPacifico','day'],['ascensoresPacifico','day'],['bajoPacifico','day'],['escaleraNortePacifico','day']];
    const captures=[];
    const saveCapture=async(file)=>{const {png,state}=await page.evaluate(()=>window.__zdd.captureFrame());assert.ok(png.startsWith('data:image/png;base64,'));const bytes=Buffer.from(png.split(',')[1],'base64');assert.ok(bytes.length>1024);assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');await writeFile('test-results/'+file,bytes);return state;};
    for(const [key,hour] of referenceViews){
@@ -113,4 +113,3 @@ try{
   finally{await context.close();}
  }
 }finally{await writeFile('test-results/'+browserName+'.json',JSON.stringify(results,null,2));console.log(JSON.stringify(results,null,2));if(browser)await browser.close();server.kill();}
-

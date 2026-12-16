@@ -1,5 +1,5 @@
 // Visual approximation from project video and photographs, not structural engineering.
-export const arcadeSpecs={1:{edge:54.82,front:39,first:12,rows:21},2:{edge:38.30,front:58,first:12,rows:21}};
+export const arcadeSpecs={'-1':{edge:54.82,front:39,first:13,rows:17},1:{edge:54.82,front:39,first:12,rows:21},2:{edge:38.30,front:58,first:12,rows:21}};
 export function openRearDeck(side,row){return !!arcadeSpecs[side]&&row>=arcadeSpecs[side].first;}
 export function arcadeSupports(side,passages){
  const spec=arcadeSpecs[side];if(!spec)return [];
@@ -17,13 +17,14 @@ export function arcadeSupports(side,passages){
 }
 export function addRearArcade(passages,{S,beam,world,concrete,mat}){
  const plinth=mat(0xb2afa5,.96),joint=mat(0x8f8c83,.97),counts={};
- for(const side of [1,2]){
+ for(const side of [-1,1,2]){
   const {edge,front,first,rows}=arcadeSpecs[side];
   const v0=front+first*.86-.43,v1=front+(rows-1)*.86+.43;
   const yAt=v=>1+first*.49-.44+(v-(front+first*.86))*.49/.86;
   const us=arcadeSupports(side,passages[side]);
   const L=(u,y,v,U,Y,V,w,m=concrete)=>beam(world(side,u,y,v),world(side,U,Y,V),w,m);
-  for(const u of us){
+  const active=side===-1?us.filter(u=>Math.abs(u)>14.5):us;
+  for(const u of active){
    L(u,yAt(v0),v0,u,yAt(v1),v1,.45);
    for(const v of [v0+.85,v1-.72]){
     const h=yAt(v)-.12;
@@ -35,8 +36,11 @@ export function addRearArcade(passages,{S,beam,world,concrete,mat}){
    }
   }
   const v=v1-.72,y=yAt(v)-.10;
-  L(-edge+.36,y,v,edge-.36,y,v,.38);
-  counts[side]=us.length;
+  // The central VIP bay has its own columns, ceiling and glazing.
+  if(side===-1){
+   for(const sign of [-1,1])L(sign*14.5,y,v,sign*(edge-.36),y,v,.38);
+  }else L(-edge+.36,y,v,edge-.36,y,v,.38);
+  counts[side]=active.length;
  }
  return counts;
 }

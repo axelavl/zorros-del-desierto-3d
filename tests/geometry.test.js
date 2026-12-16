@@ -45,14 +45,14 @@ test('every recessed exit has a crown guard on the upper deck edge',()=>{
 import {arcadeSpecs,openRearDeck,arcadeSupports} from '../src/rear-arcade.js';
 test('rear arcade supports avoid exit footprints and preserve front deck',()=>{
  const a=Array.from({length:21},(_,r)=>andesRow(plan.andes,r)),p=pacificAccess(plan.pacifico),all=openPassages(a,p,G);
- for(const side of [1,2]){
+ for(const side of [-1,1,2]){
   const spec=arcadeSpecs[side],us=arcadeSupports(side,all[side]);
   assert.ok(us.length>5);
   assert.equal(openRearDeck(side,spec.first-1),false);
   assert.equal(openRearDeck(side,spec.first),true);
   for(const u of us)assert.ok(!all[side].some(p=>u>p.l-.429&&u<p.h+.429));
  }
- assert.equal(openRearDeck(-1,16),false);
+ assert.equal(openRearDeck(-1,12),false);assert.equal(openRearDeck(-1,13),true);
 });
 
 import {roofGrid} from '../src/roof-grid.js';
@@ -398,7 +398,7 @@ test('deployment diagnostics identify legacy HTML without marking it as current'
 import {pacificoRearLayout,addPacificoRear,pacificoRearViews} from '../src/pacifico-rear.js';
 test('Pacifico posterior: continuous raised aisle and preserved four openings',()=>{
  const rows=Array.from({length:21},(_,r)=>andesRow(plan.andes,r)),p=pacificAccess(plan.pacifico),passages=openPassages(rows,p,G)[-1],q=pacificoRearLayout(passages);
- assert.equal(q.stairs.length,4);assert.ok(q.piers.length>=15);
+ assert.equal(q.portals.length,4);assert.ok(q.piers.length>=15);
  assert.ok(q.inner<passages[0].front+passages[0].rows*.86-.43+.75);
  assert.ok(q.outer-q.inner>=5);assert.ok(q.rise<=.16);
  assert.ok(Math.abs(q.floor-q.n*q.rise-q.base)<1e-9);
@@ -408,10 +408,39 @@ test('Pacifico posterior: continuous raised aisle and preserved four openings',(
  }
  const boxes=[],bars=[],m={},world=(side,u,y,v)=>[u,y,-v];
  const result=addPacificoRear(null,null,passages,{S:(side,u,y,v,w,h,d)=>boxes.push({u,y,v,w,h,d}),beam:(a,b,w)=>bars.push({a,b,w}),world,mat:()=>m,concrete:m,steel:m,rust:m,windscreen:m,fenceMesh:m,corridorLamp:m});
- assert.equal(result.portalFlights,4);assert.equal(result.endFlights,2);
+ assert.equal(result.portalFlights,0);assert.equal(result.lifts,2);assert.equal(result.passageCount,4);assert.equal(result.endFlights,2);
  assert.ok(result.meshPanels>40&&result.clearWidth>3&&result.headroom>3);
  for(const {u,y,v,w,h,d} of boxes)assert.ok([u,y,v,w,h,d].every(Number.isFinite)&&w>0&&h>0&&d>0);
  for(const {a,b,w} of bars)assert.ok([...a,...b,w].every(Number.isFinite)&&w>0&&Math.hypot(...a.map((x,i)=>x-b[i]))>.001);
- assert.equal(Object.keys(pacificoRearViews).length,3);
+ assert.equal(Object.keys(pacificoRearViews).length,6);
  for(const name of Object.keys(pacificoRearViews))assert.equal(cameraCategory(name),'pacifico');
+});
+test('Pacifico: two walkable side flights, continuous outer guards and open lower arcade',()=>{
+ const rows=Array.from({length:21},(_,r)=>andesRow(plan.andes,r));
+ const passages=openPassages(rows,pacificAccess(plan.pacifico),G)[-1],q=pacificoRearLayout(passages);
+ const surfaces=createWalkSurfaces(()=>false),c=createCollisionIndex(),boxes=[];
+ const world=(side,u,y,v)=>[u,y,-v];
+ const S=(side,x,y,v,w,h,d,m)=>{
+  boxes.push({x,y,v,w,h,d,m});
+  if(m==='concrete'&&Math.min(w,d)>=.18)surfaces.addBox(x,y,-v,w,h,d);
+  if(y+h/2>=.35&&h>=.035)c.addBox(x,y,-v,w,h,d);
+ };
+ const beam=(a,b,w)=>c.addBeam(a,b,w);
+ S(-1,0,-.12,56,150,.20,30,'concrete');
+ addPacificoRear(null,null,passages,{S,beam,world,mat:()=>0,concrete:'concrete',steel:'steel',rust:'rust',windscreen:'copper',fenceMesh:'mesh',corridorLamp:'light'});
+ for(const {u} of q.portals){
+  assert.ok(boxes.some(b=>b.m==='mesh'&&b.v>59&&Math.abs(b.x-u)<b.w/2));
+  assert.ok(!boxes.some(b=>b.v>q.outer&&Math.abs(b.x-u)<b.w/2&&b.y<q.floor));
+  const walk=auditWalkRoute([u,q.floor+EYE,-57.25],[[u,0,-53.92]],surfaces,c.canWalk);
+  assert.ok(walk.passed,JSON.stringify(walk));
+ }
+ for(const dir of [-1,1]){
+  const start=[dir*61,1.60,-57.25],goal=[dir*51,0,-57.25];
+  const walk=auditWalkRoute(start,[goal,start],surfaces,c.canWalk);
+  assert.ok(walk.passed&&Math.abs(walk.maxY-q.floor)<.01,JSON.stringify(walk));
+  for(const height of [q.base,q.floor]){
+   const route=auditWalkRoute([dir*51,height+EYE,-57.25],[38,25,12,0].map(x=>[x*dir,0,-57.25]),surfaces,c.canWalk);
+   assert.ok(route.passed,JSON.stringify(route));
+  }
+ }
 });
