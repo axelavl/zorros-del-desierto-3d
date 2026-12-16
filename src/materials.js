@@ -10,7 +10,10 @@ export function loadPBR(T,renderer,targets,onResult){
  try{const maps=await Promise.allSettled(['color','normalgl','roughness'].map((m,i)=>load('/materials/'+key+'-'+m+'.jpg',i===0,config.repeat).then(t=>{loaded.push(t);return t})));
  if(maps.some(m=>m.status!=='fulfilled'))throw Error('Incomplete maps');
  const [color,normal,rough]=maps.map(m=>m.value);
- for(const m of config.materials){m.map=color;m.normalMap=normal;m.normalScale.set(config.normal,config.normal);m.bumpMap=null;m.roughnessMap=rough;m.roughness=1;m.needsUpdate=true;}
+ for(const m of config.materials){
+ const repeat=config.materialRepeats?.get(m);const textureFor=t=>{if(!repeat)return t;const clone=t.clone();clone.repeat.set(...repeat);clone.needsUpdate=true;return clone;};
+ m.map=textureFor(color);m.normalMap=textureFor(normal);m.normalScale.set(config.normal,config.normal);m.bumpMap=null;m.roughnessMap=textureFor(rough);m.roughness=1;m.needsUpdate=true;
+ }
  result[key]=true;
  }catch(e){for(const t of loaded)t.dispose();console.warn('PBR fallback',key,e)}
  }));

@@ -1,6 +1,7 @@
 // Context inspired by Calama: approximate vegetation and urban volumes,
 // not a geographically surveyed reconstruction.
 import { addCornerTree } from './corner-tree.js';
+import {skylineGeometry,reservedUrbanLot,skylineLots} from './urban-context.js';
 export function addSurroundings(T,scene,rng){
  const dummy=new T.Object3D(),up=new T.Vector3(0,1,0),color=new T.Color();
  // Explicit trees from v2.11 (including planter, Matta/Bilbao, recreation area).
@@ -41,11 +42,13 @@ export function addSurroundings(T,scene,rng){
  const x=ix*30,z=iz*30;if(Math.abs(x)<102&&Math.abs(z)<145||x>-160&&x<-105&&z>0&&z<96||z<-78&&z>-155&&x>-90&&x<110)continue;if(ix%4===0||iz%4===0)continue;
  const id=(ix+7)*20+iz+6;if(rng(id+1600)<.2)continue;
  const w=9+rng(id+800)*10,depth=8+rng(id+900)*11,h=2.8+rng(id+700)*4.5,xx=x+(rng(id+1300)-.5)*5,zz=z+(rng(id+1400)-.5)*5;
+ if(reservedUrbanLot(xx,zz,w,depth))continue;
  buildings.push({x:xx,y:h/2-.1,z:zz,w,h,d:depth,c:[0xc7c3b8,0xb5b3ac,0xe0d7c4,0xa9a69d][id%4]});roofs.push({x:xx,y:h-.01,z:zz,w:w+.25,h:.14,d:depth+.25,c:0xa4a29a});
  for(let k=0;k<Math.floor(w/2.1);k++){const wx=xx-w/2+1.1+k*2.1;for(let level=1.6;level<h-.45;level+=2.5)for(const sign of [-1,1])windows.push({x:wx,y:level,z:zz+sign*(depth/2+.012),w:1.03,h:.76,d:.035,c:0x5d6d70});}
  }
- function boxes(items,rough){const mesh=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({color:0xffffff,roughness:rough}),items.length);items.forEach((b,i)=>{dummy.position.set(b.x,b.y,b.z);dummy.rotation.set(0,b.angle||0,0);dummy.scale.set(b.w,b.h,b.d);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,color.set(b.c))});scene.add(mesh);return mesh}
+ const skyline=skylineGeometry();buildings.push(...skyline.buildings);windows.push(...skyline.windows);roofs.push(...skyline.roofs);
+ function boxes(items,rough){const mesh=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({color:0xffffff,roughness:rough}),items.length);items.forEach((b,i)=>{dummy.position.set(b.x,b.y,b.z);dummy.rotation.set(0,b.angle||0,0);dummy.scale.set(b.w,b.h,b.d);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,color.set(b.c))});mesh.receiveShadow=true;mesh.computeBoundingSphere();scene.add(mesh);return mesh}
  boxes(buildings,.94);boxes(roofs,.9);const win=boxes(windows,.43);boxes(roadMarks,.96);boxes(curbs,.95);
  function setNight(night,dusk){win.material.emissive.set(night?0x33291c:dusk?0x1c1914:0x000000);win.material.emissiveIntensity=night?.35:dusk?.15:0;}
- return {trees:trees.length,buildings:buildings.length,roadMarkings:roadMarks.length,curbs:curbs.length,setNight};
+ return {trees:trees.length,skylineTowers:skylineLots.length,buildings:buildings.length,roadMarkings:roadMarks.length,curbs:curbs.length,setNight};
 }

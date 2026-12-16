@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {galleryLayout as G,galleryClear} from '../src/gallery-layout.js';
+import {buildGalleryMosaic} from '../src/gallery-mosaic.js';
+import {andesRow} from '../src/andes-layout.js';
+import {pacificAccess} from '../src/pacifico-layout.js';
+import {openPassages,splitDeck} from '../src/open-passages.js';
+import {skylineLots,skylineGeometry,reservedUrbanLot} from '../src/urban-context.js';
+const plan=JSON.parse(readFileSync(new URL('../src/seat-plan.json',import.meta.url),'utf8'));
+test('6685 numbered seats preserved',()=>assert.equal(Object.values(plan).flat().reduce((n,s)=>n+s.rows.flat().length,0),6685));
+test('gallery mosaics stay in seat columns',()=>{
+ for(const side of [2,-2]){
+  const m=buildGalleryMosaic(G,galleryClear,side);
+  assert.equal(m.panels.map(p=>p.word).join(''),side===2?'IMC':'ZDELD');
+  for(const key of m.pixels){const [r,j]=key.split(':').map(Number);assert.equal(galleryClear(m.columns[j],r),false);}
+ }
+});
+test('passages retain positive width and headroom',()=>{
+ const rows=Array.from({length:21},(_,r)=>andesRow(plan.andes,r)),p=pacificAccess(plan.pacifico),all=openPassages(rows,p,G);
+ for(const list of Object.values(all))for(const v of list){
+  assert.ok(v.h>v.l&&1+(v.last+1)*.49-.40-v.floor>2);
+  assert.ok(splitDeck(v.l,v.h,v.last+1,list).every(k=>k.bridge));
+ }
+});
+test('skyline volumes finite and parcels reserved',()=>{
+ const g=skylineGeometry();assert.equal(g.buildings.length,skylineLots.length);
+ for(const a of [...g.buildings,...g.roofs,...g.windows])assert.ok([a.x,a.y,a.z,a.w,a.h,a.d].every(Number.isFinite)&&a.w>0&&a.h>0&&a.d>0);
+ for(const p of skylineLots)assert.ok(reservedUrbanLot(p.x,p.z,p.w,p.d));
+});
