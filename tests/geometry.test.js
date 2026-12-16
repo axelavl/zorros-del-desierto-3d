@@ -42,7 +42,7 @@ test('every recessed exit has a crown guard on the upper deck edge',()=>{
  for(const u of rearSupports(all[-2]))assert.ok(!all[-2].some(p=>u>p.l-.39&&u<p.h+.39));
 });
 
-import {arcadeSpecs,openRearDeck,arcadeSupports} from '../src/rear-arcade.js';
+import {arcadeSpecs,openRearDeck,arcadeSupports,addRearArcade} from '../src/rear-arcade.js';
 test('rear arcade supports avoid exit footprints and preserve front deck',()=>{
  const a=Array.from({length:21},(_,r)=>andesRow(plan.andes,r)),p=pacificAccess(plan.pacifico),all=openPassages(a,p,G);
  for(const side of [-1,1,2]){
@@ -513,4 +513,32 @@ test('Both galleries can be walked from apron up the single flight and back',()=
    assert.ok(result.passed&&Math.abs(result.maxY-p.floor)<.01,JSON.stringify(result));
   }
  }
+});
+
+test('Andes: all six rear access flights ascend directly within the stand, with clear apron',()=>{
+ const rows=Array.from({length:21},(_,r)=>andesRow(plan.andes,r)),all=openPassages(rows,pacificAccess(plan.pacifico),G);
+ const surface=createWalkSurfaces(()=>false),collision=createCollisionIndex(),boxes=[];
+ const world=(s,u,y,v)=>[u,y,v];
+ const S=(s,u,y,v,w,h,d,m)=>{
+  if(s!==1)return;
+  boxes.push({u,y,v,w,h,d,m});
+  if(m==='concrete'&&Math.min(w,d)>=.18)surface.addBox(u,y,v,w,h,d);
+  if(y+h/2>=.35&&h>=.035)collision.addBox(u,y,v,w,h,d);
+ };
+ const beam=(a,b,w)=>collision.addBeam(a,b,w);
+ const deps={S,beam,world,mat:()=>0,concrete:'concrete',steel:'steel'};
+ const only={[-1]:[],1:all[1],[-2]:[],2:[]};
+ addOpenPassages(only,deps);
+ addRearArcade(only,{...deps,beam:()=>{}}); // structural piers outside the tracks
+ addExteriorDetails(null,null,all,{...deps,mat:()=>0,corridorLamp:0,put:()=>{},beam:()=>{}});
+ assert.equal(all[1].length,6);
+ for(const p of all[1]){
+  const f=galleryAccessFlight(p),u=(p.l+p.h)/2;
+  assert.equal(f.levels,1);assert.equal(f.steps,11);assert.ok(f.length<3.2&&f.outer<f.back+.3);
+  assert.ok(!boxes.some(b=>b.m==='concrete'&&Math.abs(b.u-u)<.001&&b.v>f.outer+.001&&b.y+b.h/2>.15));
+  const start=[u,EYE+.065,61],goal=[u,0,f.inner-.7];
+  const result=auditWalkRoute(start,[goal,start],surface,collision.canWalk);
+  assert.ok(result.passed&&Math.abs(result.maxY-p.floor)<.01,JSON.stringify(result));
+ }
+ assert.equal(cameraCategory('escalerasAndes'),'exterior');
 });

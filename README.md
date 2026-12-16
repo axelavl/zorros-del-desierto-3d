@@ -267,3 +267,6 @@ Reconstrucción del corredor elevado, pórticos de hormigón, intradós escalona
 
 ## Beta 4.0.55 · R72
 Ocho escaleras de galerías Norte y Sur reconstruidas como vuelos directos de un solo nivel, retranqueadas bajo la gradería; recorrido de subida y bajada comprobado con el mismo motor de colisiones. Entorno interpretado de la fotografía 99358, dron 99383 y tomas de Matta: parcelas áridas abiertas, concentración irregular de árboles maduros, barrios bajos adosados, cubiertas variadas, instalaciones recreativas y vía local aproximada. Pavimento con textura procedural, juntas de acera y continuidad de cruces. Dos vistas nuevas de las escaleras. Se mantienen las 6.685 butacas numeradas. La disposición de parcelas y los elementos urbanos es orientativa, no un levantamiento georreferenciado ni plano de obra.
+
+## Beta 4.0.56 · R73
+Andes adopta el mismo acceso directo de Norte y Sur: seis vuelos rectos de un nivel, retranqueados bajo la tribuna, con umbral bajo en la explanada y pasamanos grises. Se conservan las salidas y escaleras interiores, Pacífico y las 6.685 butacas numeradas. Pruebas de subida y bajada en los seis accesos y nueva cámara de detalle. Dimensiones interpretativas.

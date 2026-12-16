@@ -2,7 +2,7 @@
 // the supplied aerial footage and the built Sur frontage. The full boundary
 // and service assignments are illustrative where photographs do not show them.
 import {arcadeSupports} from './rear-arcade.js';
-import {galleryAccessFlight} from './open-passages.js';
+import {directAccessFlight} from './open-passages.js';
 import {rearSupports} from './matta-frontage.js';
 export const exteriorBoundary=[
  [[-85.8,-38.1],[-85.8,-56]], [[-85.8,-56],[-73.5,-68]],
@@ -106,23 +106,16 @@ export function addExteriorDetails(T,scene,passages,{S,put,beam,world,mat,concre
   }
   C(u,base+.065,face+.08,w-.04,.13,.03,dark,false);
  }
- // Floor expansion joints and fixtures in the rear arcades, retaining clear
- // circulation space. Sur and Norte repeated stair bays keep the original access
- // layout; add concrete landing nosings to distinguish their approaches.
+ // Floor expansion joints and clear approaches to the direct flights.
  for(const side of [1,2,-2]){
   const gallery=Math.abs(side)===2,limit=gallery?38.05:54.4;
   const near=gallery?75.5:57.4,far=gallery?81.3:64.5;
   S(side,0,.005,(near+far)/2,limit*2,.12,far-near,concrete,false);
   for(let u=-limit+2.8;u<limit;u+=3.45)S(side,u,.069,(near+far)/2,.014,.008,far-near-.04,joint,false);
   for(const p of passages[side]){
-   const u=(p.l+p.h)/2,w=p.h-p.l;
-   const back=p.front+p.rows*.86-.43,n=Math.ceil((p.floor-.21)/.17),end=gallery?galleryAccessFlight(p).outer:back+1.85+n*.29;
-   if(gallery){
-    S(side,u,.059,end+.69,w+.12,.122,1.38,concrete,false);
-    continue;
-   }
-   S(side,u,.095,end+.53,w+.12,.21,1.06,concrete);
-   for(const x of [p.l-.09,p.h+.09])S(side,x,.28,end+.37,.14,.35,.76,concrete);
+   const u=(p.l+p.h)/2,w=p.h-p.l,end=directAccessFlight(p).outer;
+   // A low, flush threshold only; no raised landing or second stair.
+   S(side,u,.059,end+.69,w+.12,.122,1.38,concrete,false);
   }
  }
  // Simple restroom pictograms on the orange door; approximate distribution
@@ -139,6 +132,7 @@ export function addExteriorDetails(T,scene,passages,{S,put,beam,world,mat,concre
  return {fencePanels:panels,serviceBays:bays.length,restroomFronts:signs.length,commercialFronts:bays.length-signs.length};
 }
 export const exteriorDetailViews={
+ escalerasAndes:{name:'Andes · escalera directa a tribuna',p:[-9.36,1.73,62.1],t:[-9.36,2.5,53.7]},
  escalerasSur:{name:'Sur · escalera directa a galería',p:[-81.5,1.65,-9],t:[-70,2.7,-9]},
  escalerasNorte:{name:'Norte · escalera directa a galería',p:[81.7,1.65,9],t:[70,2.7,9]},
  exterioresMatta:{name:'Sur · rejas y explanada Matta',p:[-91.2,1.68,6],t:[-76,2.7,-9]},
