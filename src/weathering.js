@@ -33,9 +33,13 @@ export function weatherMaterial(material,kind){
  diffuseColor.rgb*=1.-.08*streak;
  float form=zddNoise(vec2((p.x+p.z*.83)*.6,p.y*.13));
  diffuseColor.rgb*=.97+.06*form;
+ // Very subtle horizontal formwork banding on exposed vertical concrete.
+ float vertical=1.-abs(normalize(cross(dFdx(p),dFdy(p))+vec3(0.,.000001,0.)).y);
+ float seam=1.-smoothstep(.008,.032,abs(fract(p.y/1.25)-.5));
+ diffuseColor.rgb*=1.-.035*seam*vertical;
  `;
  shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+effect);
  };
- material.customProgramCacheKey=()=> 'zdd-weather-r34-'+kind;
+ material.customProgramCacheKey=()=> 'zdd-weather-r35-'+kind;
  material.needsUpdate=true;
 }

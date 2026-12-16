@@ -11,13 +11,13 @@ export function createStadiumLights(T,scene){
  function pair(side,u,y,v){
   // One broad beam per pair, not one costly light per individual lamp.
   const sign=Math.sign(side),light=new T.SpotLight(0xeef3ff,9500,165,.78,.68,2);
-  light.position.set(u,y-.45,sign*(v-.9));light.target.position.set(u*.84,.1,-sign*5);
+  light.position.set(u,y-.45,sign*(v-.9));light.target.position.set(u*.78,.12,-sign*9);
   light.castShadow=false;group.add(light,light.target);lights.push(light);
  }
  function glow(p){const sprite=new T.Sprite(glowMat);sprite.position.set(...p);sprite.scale.set(3.3,3.3,1);group.add(sprite);emitters.push(sprite)}
  function refresh(){
   const night=mode==='night';glowMat.opacity=night?.75:.46;
-  for(const light of lights){light.intensity=night?10500:3600;light.castShadow=false;}
+  for(const light of lights){light.intensity=night?11800:3600;light.castShadow=false;}
   // Two representative banks supply cached architectural shadow maps at HD.
   // Avoid rendering eight independent shadow maps on a phone.
   if(quality==='high'&&night)for(const light of [lights[1],lights[5]])if(light){
