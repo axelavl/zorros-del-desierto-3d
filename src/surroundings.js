@@ -4,9 +4,9 @@ import { addCornerTree } from './corner-tree.js';
 export function addSurroundings(T,scene,rng){
  const dummy=new T.Object3D(),up=new T.Vector3(0,1,0),color=new T.Color();
  // Explicit trees from v2.11 (including planter, Matta/Bilbao, recreation area).
- const trees=[[-63,44,10.5],[-80,67,10.8],[-78,73,9.6],[-80,30,9.2],[-82,23,8],[-93,74,5.4],[-93,24,5],[-51,124,5.6],[-34,125,5.5],[-15,125,6],[3,126,4.8],[20,126,5.3],[50,126,6],[-58,95,7],[-74,92,6],[63,98,6],[140,57,5],[128,107,5]];
+ const trees=[[-63,44,10.5],[-80,67,10.8],[-78,73,9.6],[-80,30,9.2],[-82,23,8],[-90.5,74,5.4],[-90.5,24,5],[-51,124,5.6],[-34,125,5.5],[-15,125,6],[3,126,4.8],[20,126,5.3],[50,126,6],[-58,95,7],[-74,92,6],[63,98,6],[140,57,5],[128,107,5]];
  // The original perimeter trees are procedural; retain 24 in the same coordinate bands.
- for(let i=0;i<24;i++){const sign=rng(i+201)>.5?1:-1;trees.push([-83+rng(i+303)*166,sign*(67+rng(i+404)*7),3.3+rng(i+505)*2.4]);}
+ for(let i=0;i<24;i++){const sign=rng(i+201)>.5?1:-1;const x=-83+rng(i+303)*166,z=sign*(67+rng(i+404)*7);if(sign<0&&z<-70)continue;trees.push([x,z,3.3+rng(i+505)*2.4]);}
  const crowns=[],branches=[];
  addCornerTree(T,scene,rng,trees[0]);
  for(let i=1;i<trees.length;i++){const [x,z,h]=trees[i];branches.push({a:[x,-.12,z],b:[x+.12,h*.69,z],r:h*.025});
@@ -19,12 +19,14 @@ export function addSurroundings(T,scene,rng){
  const trunk=new T.InstancedMesh(new T.CylinderGeometry(.64,1,1,7),new T.MeshStandardMaterial({color:0x74604b,roughness:1}),branches.length);
  branches.forEach((v,i)=>{const a=new T.Vector3(...v.a),b=new T.Vector3(...v.b),dir=b.clone().sub(a);dummy.position.copy(a.add(b).multiplyScalar(.5));dummy.quaternion.setFromUnitVectors(up,dir.clone().normalize());dummy.scale.set(v.r,dir.length(),v.r);dummy.updateMatrix();trunk.setMatrixAt(i,dummy.matrix)});trunk.castShadow=true;scene.add(trunk);
  const buildings=[],windows=[],roofs=[],roadMarks=[],curbs=[];
- // Source road alignments, deck and schematic municipal pool.
+ // Existing source road alignments, approximate in model space. Public references confirm Av. Matta / Bilbao and adjoining municipal aquatic park; no Street View verification.
  function slab(x,y,z,w,h,d,c,angle=0){const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color:c,roughness:.92}));mesh.position.set(x,y,z);mesh.rotation.y=angle;mesh.receiveShadow=true;scene.add(mesh);}
+ const junctions=[[-98,-78],[-98,-123],[-98,145],[130,145]];
+ function nearJunction(x,z){return junctions.some(([a,b])=>Math.hypot(x-a,z-b)<8.2)}
  function street(points,half){for(let i=0;i<points.length-1;i++){const [x,z]=points[i],[X,Z]=points[i+1],dx=X-x,dz=Z-z,len=Math.hypot(dx,dz),angle=-Math.atan2(dz,dx);slab((x+X)/2,-.095,(z+Z)/2,len,.12,2*(half+2.3),0xc3b9a7,angle);slab((x+X)/2,-.015,(z+Z)/2,len+.03,.06,2*half,0x656662,angle);
  const ux=dx/len,uz=dz/len;
- for(let t=5;t<len-5;t+=7){roadMarks.push({x:x+ux*t,y:.025,z:z+uz*t,w:2.8,h:.012,d:.12,c:0xdad8ca,angle});}
- for(const sign of [-1,1])curbs.push({x:(x+X)/2-sign*uz*(half+.16),y:.065,z:(z+Z)/2+sign*ux*(half+.16),w:Math.max(.1,len-.6),h:.13,d:.22,c:0xb9b2a5,angle});}}
+ for(let t=5;t<len-5;t+=7){const mx=x+ux*t,mz=z+uz*t;if(!nearJunction(mx,mz))roadMarks.push({x:mx,y:.025,z:mz,w:2.8,h:.012,d:.12,c:0xdad8ca,angle});}
+ for(const sign of [-1,1])for(let t=0;t<len;t+=2.5){const w=Math.min(2.5,len-t),mid=t+w/2,cx=x+ux*mid-sign*uz*(half+.16),cz=z+uz*mid+sign*ux*(half+.16);if(!nearJunction(cx,cz))curbs.push({x:cx,y:.065,z:cz,w,h:.13,d:.22,c:0xb9b2a5,angle});}}}
  street([[-175,-78],[-80,-78],[15,-78],[62,-78],[79,-72],[92,-56],[105,-31],[114,0],[120,37],[125,90],[130,145]],5.8);
  street([[-98,-123],[-98,-78],[-98,0],[-98,94],[-98,145]],5.8);
  street([[-220,145],[-98,145],[35,145],[130,145],[220,145]],5.4);
