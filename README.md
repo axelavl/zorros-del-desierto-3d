@@ -15,3 +15,6 @@ Materiales procedurales, entorno desértico aproximado, reflejos, estructuras ag
 
 ## Beta 3.3
 Público sintético sentado con ocho variantes, mallas fusionadas y dos niveles de detalle por bloque. Resolución adaptativa automática. Ajustes aproximados en VIP, ventanales y túnel. No se incluyen fotografías ni modelos humanos escaneados.
+
+## Beta 3.4
+Butacas con dos niveles de detalle, agrupadas espacialmente para descarte fuera de cámara; asientos VIP más gruesos y redondeados. Diagnóstico de triángulos, llamadas de render y asientos detallados. Se conserva íntegro el plano numerado. Pruebas visuales y medición de FPS pendientes.
