@@ -12,7 +12,7 @@ export function andesRow(plan,r){
 export const andesFrontCenters=[17.5,56.5,173.5,212.5].map(n=>(n-114.5)*.48);
 export const andesMasts={centers:[-40.5,-13.5,13.5,40.5],offset:1.65,height:10.65,tiers:4};
 export function addAndesAccess(T,scene,{S,beam,world,mat,concrete,steel,dark,plan,rows}){
- const side=1,front=39,paint=mat(0xe4b72d,.88),edge=mat(0xcaa02b,.91);
+ const side=1,front=39,paint=mat(0xe1b83a,.91),edge=mat(0xcaa533,.93);
  const L=(a,b,w,m=steel)=>beam(world(side,...a),world(side,...b),w,m);
  // Full yellow half-step treads, including the intermediate split stairs.
  for(let r=0;r<rows.length;r++){const y=1+r*.49,v=front+r*.86;
@@ -28,6 +28,8 @@ export function addAndesAccess(T,scene,{S,beam,world,mat,concrete,steel,dark,pla
   for(const a of rows[r]){const next=rows[r+1]?.find(b=>b.i===a.i);
    for(const [l,h] of a.stairs)for(const [j,x] of [l+.055,h-.055].entries()){
     L([x,y+.06,v-.32],[x,y+1.00,v-.32],.045);
+    L([x,y+1.00,v-.32],[x,y+.99,v],.046);
+    L([x,y+.24,v-.32],[x,y+.24,v],.026);
     const span=next?.stairs.find(z=>Math.abs(z[j]-[l,h][j])<.09);
     if(!span){
      L([x,y+1.00,v-.32],[x,y+1.25,v+.40],.05);

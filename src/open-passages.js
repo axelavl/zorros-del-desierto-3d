@@ -12,7 +12,7 @@ export function splitDeck(l,h,r,passages){
 }
 export function passageAt(passages,u,pad=0){return passages.some(p=>u>p.l-pad&&u<p.h+pad);}
 export function addOpenPassages(passages,{S,beam,world,concrete,steel,mat}){
- const nosing=mat(0x95958e,.93);
+ const nosing=mat(0x95958e,.93),ceilingLight=mat(0xe1ded4,.65),fixture=mat(0x83898a,.77,.15);
  for(const side of [-1,1,-2,2])for(const p of passages[side]){
   const u=(p.l+p.h)/2,w=p.h-p.l,v0=p.front+(p.last+1)*.86-.43,back=p.front+p.rows*.86-.43;
   // Continuous, unobstructed floor, no opaque plane across the mouth.
@@ -22,6 +22,11 @@ export function addOpenPassages(passages,{S,beam,world,concrete,steel,mat}){
     const y=1+r*.49,v=p.front+r*.86,h=y-.32-p.floor;
     if(h>0)S(side,x,p.floor+h/2,v,.14,h,.86,concrete);
    }
+  }
+  // Flush-mounted fixtures under the existing bridge, not on the open mouth.
+  for(let r=p.last+2;r<p.rows;r+=3){
+   const y=1+r*.49-.36,v=p.front+r*.86;
+   if(y>p.floor+2.1){S(side,u,y,v,.60,.055,.13,fixture,false);S(side,u,y-.035,v,.50,.018,.10,ceilingLight,false);}
   }
   // Rear landing and short stair down to the exterior concourse.
   S(side,u,p.floor-.12,back+1.10,w,.24,1.55,concrete);
@@ -33,7 +38,12 @@ export function addOpenPassages(passages,{S,beam,world,concrete,steel,mat}){
   for(const x of [p.l+.08,p.h-.08]){
    beam(world(side,x,p.floor+1.02,back+.3),world(side,x,p.floor+1.02,back+1.85),.052,steel);
    for(const k of [0,1])beam(world(side,x,p.floor+.24+.78*k,back+1.85),world(side,x,base+.24+.78*k,back+1.85+n*run),.05,steel);
-   for(let j=0;j<=n;j+=2)beam(world(side,x,p.floor-j*rise,back+1.85+j*run),world(side,x,p.floor-j*rise+1.02,back+1.85+j*run),.045,steel);
+   for(let j=0;j<=n;j++){
+    const y=p.floor-j*rise,v=back+1.85+j*run;
+    beam(world(side,x,y+.06,v),world(side,x,y+1.02,v),j%2===0?.045:.018,steel);
+   }
+   beam(world(side,x,p.floor+.24,back+.3),world(side,x,p.floor+.24,back+1.85),.029,steel);
+   for(let v=back+.3;v<=back+1.85;v+=.25)beam(world(side,x,p.floor+.06,v),world(side,x,p.floor+1.02,v),.022,steel);
   }
  }
  return Object.values(passages).reduce((n,p)=>n+p.length,0);

@@ -6,7 +6,7 @@ export function pacificAccess(plan){
  return {first,last,portals,rows:rows.map((row,r)=>row.filter(a=>a.h-a.l>=.55).map(a=>{const p=portals[a.i],cut=r>=first&&r<=last?[p.l,p.h]:null;return {...a,cut,stairs:cut?[[a.l,p.l],[p.h,a.h]]:[[a.l,a.h]]};}))};
 }
 export function addPacificAccess(layout,{S,beam,world,mat,concrete,steel,dark}){
- const side=-1,front=39,paint=mat(0xe4b72d,.88),edge=mat(0xcaa02b,.91);
+ const side=-1,front=39,paint=mat(0xe1b83a,.91),edge=mat(0xcaa533,.93);
  const L=(a,b,w)=>beam(world(side,...a),world(side,...b),w,steel);
  for(let r=0;r<layout.rows.length;r++){
   const y=1+r*.49,v=front+r*.86;

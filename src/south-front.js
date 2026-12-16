@@ -2,7 +2,7 @@
 export const southFront={"v":57.6,"base":1.14,"vertical":1.84,"topRise":0.4,"topLean":0.28,"barrierV":56.94,"barrierHeight":1.32,"aisles":[-26,-9,9,26]};
 export const southBanners=[{"u":-18.35,"w":10.8,"words":"VAMOS ZORROS"},{"u":-0.85,"w":12,"words":"TE ALENTARÉ HASTA LA MUERTE"},{"u":16.65,"w":10.8,"words":"ARRIBA COBRELOA"}];
 export function addSouthFront(T,scene,{S,beam,world,mat,renderer}){
- const f=southFront,frame=mat(0xb2b8b9,.70,.32),foot=mat(0xbc4c27,.84,.18);
+ const f=southFront,frame=mat(0xb0b7b8,.76,.26),foot=mat(0xbc4c27,.84,.18);
  const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
  x.fillStyle='#000';x.fillRect(0,0,256,256);x.fillStyle='#fff';
  for(let i=0;i<256;i+=16)x.fillRect(i,0,2,256);for(let i=0;i<256;i+=64)x.fillRect(0,i,256,2);

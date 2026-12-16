@@ -27,10 +27,12 @@ export function weatherMaterial(material,kind){
  float grain=zddNoise(vec2(p.x+p.z*.63,p.y+p.z*.37)*21.);
  float streak=smoothstep(.66,.94,zddNoise(vec2((p.x+p.z)*2.4,p.y*.24)));
  diffuseColor.rgb*=.88+.18*broad+.08*grain;
- diffuseColor.rgb*=1.-.12*streak;
+ diffuseColor.rgb*=1.-.08*streak;
+ float form=zddNoise(vec2((p.x+p.z*.83)*.6,p.y*.13));
+ diffuseColor.rgb*=.97+.06*form;
  `;
  shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+effect);
  };
- material.customProgramCacheKey=()=> 'zdd-weather-r27-'+kind;
+ material.customProgramCacheKey=()=> 'zdd-weather-r28-'+kind;
  material.needsUpdate=true;
 }

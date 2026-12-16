@@ -95,3 +95,7 @@ Dos nuevas vistas desde cancha: escaleras centrales amarillas con descansos, bar
 
 ## 4.0.10 · R27 — Calidad gráfica
 Portería cilíndrica y red fina tensada, más detalle del césped y acabado de butacas, reflejos de palcos, malla metálica de mayor resolución. Presupuestos de píxeles por perfil (auto 2,4 M; HD 5 M), sombras de hasta 4096 según GPU, adaptación automática y diagnóstico. Inicio 3D por defecto con enlace a Vista simple; las panorámicas antiguas no fueron regeneradas. Plano numerado intacto. Comprobación estática y del presupuesto de píxeles; compilación y render reales pendientes.
+
+
+## 4.0.11 · R28 — detalles constructivos
+Acabados de referencia: cantos y juntas de hormigón por tramo, narices de peldaños amarillos, placas y pernos de anclaje de barandas, perfiles y dinteles de accesos, remates de cubierta y estructura inferior en ambos laterales, marcos de palcos más finos, extremos abiertos de galería técnica, barandas traseras y luminarias de paso. Cámaras palcos y cubiertaAndes. Las posiciones y medidas son aproximadas; se conserva el plano numerado. Validación estática y prueba de generación de acabados, no render WebGL ni compilación.
