@@ -150,3 +150,18 @@ test('all numbered seats round trip through valid share links',()=>{
  }));assert.equal(count,6685);assert.equal(parseSeatLink(new URLSearchParams('tribuna=andes&sector=999&fila=0&butaca=1'),plan),null);
  assert.equal(new URL(viewLink('https://example.test/',{view:'matta'},{match:false,hour:'evening'})).searchParams.get('hora'),'tarde');
 });
+
+import {tours,newTour,tourStep,STOP_MS} from '../src/guided-tours.js';
+test('guided tour stops refer to existing cameras and progress safely',()=>{
+ const h=readFileSync(new URL('../index.html',import.meta.url),'utf8'),keys=new Set([...h.matchAll(/data-view="([^"]+)"/g)].map(m=>m[1]));
+ assert.equal(tours.length,3);assert.equal(tours.reduce((n,t)=>n+t.stops.length,0),22);
+ for(const t of tours){for(const s of t.stops)assert.ok(keys.has(s[0])&&s[1]&&s[2]);
+ let q=newTour(t.id);assert.equal(q.playing,false);assert.equal(tourStep(q,'prev').index,0);
+ q=tourStep(q,'play');for(let i=0;i<STOP_MS/250;i++)q=tourStep(q,'tick',250);
+ assert.equal(q.index,1);q=tourStep(q,'pause');assert.deepEqual(tourStep(q,'tick',250),q);
+ for(let i=0;i<t.stops.length;i++)q=tourStep(q,'next');assert.equal(q.index,t.stops.length-1);
+ q=tourStep(q,'play');for(let i=0;i<STOP_MS/250;i++)q=tourStep(q,'tick',250);
+ assert.equal(q.playing,false);assert.equal(q.elapsed,STOP_MS);assert.equal(tourStep(q,'stop'),null);
+ }
+ assert.equal(newTour('invalid'),null);
+});

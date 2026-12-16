@@ -187,3 +187,7 @@ Se organizan las cámaras existentes en seis categorías con búsqueda sin tilde
 
 ## 4.0.33 · R50 — minimapa y enlaces compartibles
 Minimapa esquemático opcional orientado al modelo (Norte arriba, Andes derecha), posición y rumbo a 10 Hz, indicador fuera del plano y siete destinos interactivos. Enlaces directos a 48 cámaras y 6.685 butacas numeradas, validados contra el plano de asientos; conservan calidad, horario y estado del partido. Copia por Clipboard API o campo seleccionable. No guardan posiciones arbitrarias ni son coordenadas geográficas. Sin cambios geométricos. Comprobaciones de campos y proyección; interacción, URL de navegador, WebGL y Cloudflare pendientes de prueba integral.
+
+
+## 4.0.34 · R51 — visitas guiadas
+Tres recorridos temáticos con 22 paradas sobre cámaras existentes: estadio general (8), arquitectura (7) y entorno (7). Fichas breves sobre el modelo, avance/retroceso manual, reproducción opcional de 12 s por parada, pausa al manipular cámara o cambiar de pestaña y cierre al elegir otra vista o butaca. Los cambios de cámara son directos: no se simula un itinerario peatonal continuo ni se certifica el acceso a áreas técnicas. No modifica arquitectura ni asientos. Comprobaciones de estado y destinos; WebGL, interacción móvil y despliegue pendientes.
