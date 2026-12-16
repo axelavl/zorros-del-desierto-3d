@@ -35,3 +35,7 @@ R59: soportes de escritorios en palcos, zócalos, luminarias existentes con susp
 R60: accesos de cancha y bancas hundidas, corredor bajo VIP según fotos del usuario. Medidas aproximadas; revisión visual pendiente.
 
 R61: interfaz simplificada, ocho localidades principales y 42 detalles bajo demanda, joystick analógico y paneles plegables. R60 CI aprobada. Pendiente prueba táctil física y revisión visual.
+
+
+## Auditoría posterior a R62
+[Plan de fidelidad visual y criterios de aceptación](fidelity-roadmap-r62.md): 18 tareas contrastadas con fotos 8044/8045/8057/8062 y video 10017; diferencia entre ajustes pendientes y elementos ya implementados.
