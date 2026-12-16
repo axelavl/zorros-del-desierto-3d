@@ -21,15 +21,22 @@ export function weatherMaterial(material,kind,detail={value:1}){
  grass:`
  vec2 p=vZddWorld.xz;
  float broad=zddNoise(p*.31);
- diffuseColor.rgb*=mix(vec3(.86,.91,.84),vec3(1.11,1.07,.97),broad);
+ diffuseColor.rgb*=mix(vec3(.89,.94,.87),vec3(1.09,1.06,1.00),broad);
  if(uZddDetail>.5){
   float fine=zddGrain(p,9.),micro=zddGrain(p,43.);
-  diffuseColor.rgb*=(.96+.08*fine)*(.975+.05*micro);
+  // Stretched blade pattern in world metres, filtered at grazing angles.
+  float blade=zddGrain(vec2(p.x*.28,p.y),56.);
+  diffuseColor.rgb*=(.95+.10*fine)*(.97+.06*micro)*(.965+.07*blade);
   float dry=smoothstep(.58,.91,broad*.65+zddNoise(p*1.23)*.35);
   diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.10,1.02,.83),dry*.21);
  }
  float radius=length(p),ring=sin(radius*2.5)*.5+.5;
  diffuseColor.rgb*=1.+.055*(ring-.5)*(1.-smoothstep(11.,15.,radius));
+ `,
+ chalk:`
+ vec2 q=vZddWorld.xz;
+ float chalk=zddGrain(q,48.);
+ diffuseColor.rgb*=.94+.06*chalk;
  `,
  concrete:`
  vec3 p=vZddWorld;
@@ -62,6 +69,6 @@ export function weatherMaterial(material,kind,detail={value:1}){
  };
  shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+(effects[kind]||effects.concrete));
  };
- material.customProgramCacheKey=()=> 'zdd-weather-r57-'+kind;
+ material.customProgramCacheKey=()=> 'zdd-weather-r58-'+kind;
  material.needsUpdate=true;
 }

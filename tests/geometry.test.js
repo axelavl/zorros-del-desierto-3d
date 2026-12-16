@@ -224,3 +224,12 @@ test('visual finish profiles and riser shadows preserve openings and face orient
  assert.ok(glassGroupKey([0,5,50])!==glassGroupKey([0,12,50]));
  assert.ok(glassGroupKey([0,5,50])!==glassGroupKey([0,5,55]));
 });
+
+import {TURF_TOP,PAINT_TOP,PAINT_CENTER,PAINT_DEPTH,STRIPE_COLORS,marking,fanFootprint} from '../src/pitch-finish.js';
+test('pitch markings contact turf and crowd footprints stay within treads',()=>{
+ assert.ok(PAINT_TOP-TURF_TOP<.005&&PAINT_CENTER-PAINT_DEPTH/2<TURF_TOP);
+ const p=marking(-52.5,-34,52.5,-34);assert.equal(p.length,105);assert.equal(p.z,-34);assert.equal(p.y,PAINT_CENTER);
+ assert.equal(STRIPE_COLORS.length,2);
+ for(const standing of [true,false]){const s={u:4,y:5,v:50};const f=fanFootprint(s,standing);
+ assert.ok(f.v-f.d/2>=s.v-.43&&f.v+f.d/2<=s.v+.43&&f.y>s.y&&f.w<.48);}
+});

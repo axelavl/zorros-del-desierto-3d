@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {crowdDetail,crowdPose} from './detail-policy.js';
 import {evictDetail} from './spatial-batches.js';
 import {seatedY,fanPlacement} from './seat-contact.js';
+import {fanFootprint} from './pitch-finish.js';
 
 export function surfaceTexture(T,renderer,type){
  const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d'),im=x.createImageData(512,512);
@@ -161,9 +162,11 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen}
   shader.vertexShader='attribute float zddShirt;\n'+shader.vertexShader;
   shader.vertexShader=shader.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
    #if defined(USE_COLOR) && defined(USE_INSTANCING_COLOR) && !defined(USE_COLOR_ALPHA)
-   vColor=mix(color,instanceColor,zddShirt);
+   float skinVariation=fract(sin(dot(instanceMatrix[3].xz,vec2(12.9898,78.233)))*43758.5453);
+   vec3 skinTone=mix(color*vec3(.65,.62,.59),min(color*vec3(1.28,1.22,1.17),vec3(1.)),skinVariation);
+   vColor=zddShirt<-.5?skinTone:mix(color,instanceColor,zddShirt);
    #endif`);
- };distantMaterial.customProgramCacheKey=()=> 'zdd-crowd-distant-r54';
+ };distantMaterial.customProgramCacheKey=()=> 'zdd-crowd-distant-r58';
  function silhouette(pose,vip=false){
   const parts=[],standing=pose!==0;
   function part(g,x,y,z,w,h,d,c,shirt=0){
@@ -174,8 +177,10 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen}
   }
   const box=(x,y,z,w,h,d,c,shirt=0)=>part(new T.BoxGeometry(1,1,1),x,y,z,w,h,d,c,shirt);
   const skin=0xb68a69,black=0x33383b;
-  box(0,standing?1.29:.66,0,.31,standing?.46:.39,.19,0xffffff,1);
-  part(new T.SphereGeometry(1,5,3),0,standing?1.68:.99,.015,.105,.133,.105,skin);
+  // Rounded low-poly torso and a hair cap replace the rectangular mannequin chest.
+  part(new T.SphereGeometry(1,6,3),0,standing?1.29:.66,0,.185,standing?.28:.23,.112,0xffffff,1);
+  part(new T.SphereGeometry(1,5,3),0,standing?1.68:.99,.015,.090,.116,.090,skin,-1);
+  part(new T.SphereGeometry(1,5,3),0,standing?1.735:1.045,-.016,.093,.058,.092,0x302822);
   for(const sign of [-1,1]){
    if(standing){box(sign*.083,.53,.015,.13,.96,.13,black);box(sign*.20,pose===2?1.52:1.19,.045,.10,pose===2?.42:.32,.12,0xffffff,1);}
    else{box(sign*.095,.36,.13,.13,.16,.28,black);box(sign*.105,.185,.275,.09,.28,.09,black);box(sign*.105,.038,.32,.12,.076,.19,black);box(sign*.18,.57,.025,.10,.25,.12,0xffffff,1);}
@@ -192,6 +197,18 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen}
   const b=blocks.get(key),person={s,i,k};b.people[k].push(person);b.poses[crowdPose(k)].push(person);b.p.add(v3(world(s.side,s.u,s.y,s.v)));b.count++;
  }
  const dummy=new T.Object3D();
+ // One two-triangle footprint per occupied seat; stays inside the tread.
+ const shadeCanvas=document.createElement('canvas');shadeCanvas.width=shadeCanvas.height=64;
+ const shadeCtx=shadeCanvas.getContext('2d'),shadeGradient=shadeCtx.createRadialGradient(32,32,2,32,32,32);
+ shadeGradient.addColorStop(0,'rgba(27,24,21,.32)');shadeGradient.addColorStop(.45,'rgba(27,24,21,.18)');shadeGradient.addColorStop(1,'rgba(27,24,21,0)');shadeCtx.fillStyle=shadeGradient;shadeCtx.fillRect(0,0,64,64);
+ const shadeMap=new T.CanvasTexture(shadeCanvas);shadeMap.colorSpace=T.SRGBColorSpace;
+ const shadeMat=new T.MeshBasicMaterial({map:shadeMap,transparent:true,depthWrite:false,alphaTest:.016,polygonOffset:true,polygonOffsetFactor:-1,toneMapped:false});
+ const shadeGeometry=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),contact=new T.InstancedMesh(shadeGeometry,shadeMat,fans.length);
+ let contactIndex=0;
+ for(const b of blocks.values())for(const people of b.people)for(const {s,k} of people){
+  const fp=fanFootprint(s,k>=seatedVariants);dummy.position.set(...world(s.side,fp.u,fp.y,fp.v));dummy.rotation.set(0,Math.abs(s.side)===2?Math.PI/2:0,0);dummy.scale.set(fp.w,1,fp.d);dummy.updateMatrix();contact.setMatrixAt(contactIndex++,dummy.matrix);
+ }
+ contact.computeBoundingSphere();contact.renderOrder=1;group.add(contact);
  function meshFor(people,geometry,mat,coarse){
   const mesh=new T.InstancedMesh(geometry,mat,people.length);mesh.receiveShadow=true;mesh.castShadow=false;
   people.forEach(({s,i,k},j)=>{const standing=k>=seatedVariants,anchor=fanPlacement(s,standing,(rng(i+900)-.5)*.035);const p=world(s.side,anchor.u,anchor.y,anchor.v);dummy.position.set(...p);const angle=s.side===1?Math.PI:s.side===-1?0:s.side===2?-Math.PI/2:Math.PI/2;dummy.rotation.set(0,angle+(rng(i+800)-.5)*.18,0);const sz=.88+.19*rng(i+77),build=.88+.22*rng(i+176);dummy.scale.set(sz*build,standing?sz:1,standing?sz*(.94+.12*rng(i+296)):.96);dummy.updateMatrix();mesh.setMatrixAt(j,dummy.matrix);const tint=.84+.22*rng(i+715);mesh.setColorAt(j,coarse?color.set(shirts[k]).multiplyScalar(tint):color.setRGB(tint,tint,tint));});
@@ -205,8 +222,8 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen}
  let last=-Infinity,quality='auto',mobile=false,detailedFans=0,visibleBatches=farBatches,releasedBatches=0;
  function releaseBlock(b){for(const {mesh} of b.meshes){group.remove(mesh);mesh.dispose();releasedBatches++;}b.meshes=[];b.lod=0;b.far.forEach(m=>m.visible=true);}
  function release(){for(const b of blocks.values())releaseBlock(b);detailedFans=0;visibleBatches=farBatches;last=-Infinity;}
- return {blocks:blocks.size,farBatches,originalBatches,get detailedFans(){return detailedFans},get visibleBatches(){return visibleBatches},get cachedBatches(){let n=0;for(const b of blocks.values())n+=b.meshes.length;return n;},get releasedBatches(){return releasedBatches},release,invalidate(){last=-Infinity;},
- setQuality(q,m=false){quality=q;mobile=m;crowdMotion.value=q==='low'?0:1;last=-Infinity},
+ return {blocks:blocks.size,farBatches,originalBatches,contactCount:contactIndex,setHour(mode){shadeMat.opacity=mode==='night'?.65:mode==='evening'?.85:1;},get detailedFans(){return detailedFans},get visibleBatches(){return visibleBatches},get cachedBatches(){let n=0;for(const b of blocks.values())n+=b.meshes.length;return n;},get releasedBatches(){return releasedBatches},release,invalidate(){last=-Infinity;},
+ setQuality(q,m=false){quality=q;mobile=m;crowdMotion.value=q==='low'?0:1;contact.visible=q!=='low';last=-Infinity},
  update(camera,t){crowdTime.value=t*.001;if(t-last<250)return;last=t;detailedFans=0;visibleBatches=0;
   for(const b of blocks.values()){
    const lod=crowdDetail(quality,camera.position.distanceTo(b.p),b.lod,mobile);
