@@ -60,3 +60,6 @@ test('roof grid has two continuous depth bays per module',()=>{const g=roofGrid(
 
 import {poolOutlines,polygonArea} from '../src/aquatic-park.js';
 test('aquatic park pools stay within park footprint',()=>{for(const p of Object.values(poolOutlines)){assert.ok(polygonArea(p)>100);for(const [x,z] of p)assert.ok(x>=-55&&x<=45&&z>=83&&z<=137);}assert.ok(Math.max(...poolOutlines.main.map(p=>p[1]))<Math.min(...poolOutlines.children.map(p=>p[1])));});
+
+import {roads,streetRibbon,ribbonEdges,overlapsRoad,exteriorLights} from '../src/street-layout.js';
+test('street ribbons are continuous and finite at curves',()=>{for(const r of roads){const g=streetRibbon(r.points,-r.half,r.half);assert.equal(g.vertices.length,r.points.length*4);assert.equal(g.indices.length,(r.points.length-1)*6);assert.ok(g.vertices.every(Number.isFinite));for(const v of g.indices)assert.ok(v>=0&&v<g.vertices.length/2);}assert.ok(overlapsRoad(-98,0));assert.equal(overlapsRoad(0,0),false);assert.ok(exteriorLights().length>0);});

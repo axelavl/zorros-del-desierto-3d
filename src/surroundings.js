@@ -3,12 +3,13 @@
 import { addCornerTree } from './corner-tree.js';
 import {skylineGeometry,reservedUrbanLot,skylineLots} from './urban-context.js';
 import {addAquaticPark} from './aquatic-park.js';
+import {roads,segments,nearJunction,overlapsRoad,streetRibbon,exteriorLights} from './street-layout.js';
 export function addSurroundings(T,scene,rng){
  const dummy=new T.Object3D(),up=new T.Vector3(0,1,0),color=new T.Color();
  // Explicit trees from v2.11 (including planter, Matta/Bilbao, recreation area).
  const trees=[[-63,44,10.5],[-80,67,10.8],[-78,73,9.6],[-80,30,9.2],[-82,23,8],[-90.5,74,5.4],[-90.5,24,5],[-51,124,5.6],[-34,128,5.5],[-15,136,6],[3,136,4.8],[20,136,5.3],[50,126,6],[-58,95,7],[-74,92,6],[63,98,6],[140,57,5],[128,107,5]];
  // The original perimeter trees are procedural; retain 24 in the same coordinate bands.
- for(let i=0;i<24;i++){const sign=rng(i+201)>.5?1:-1;const x=-83+rng(i+303)*166,z=sign*(67+rng(i+404)*7);if(sign<0&&z<-70)continue;trees.push([x,z,3.3+rng(i+505)*2.4]);}
+ for(let i=0;i<24;i++){const sign=rng(i+201)>.5?1:-1;const x=-83+rng(i+303)*166,z=sign*(67+rng(i+404)*7);if(sign<0&&z<-70||overlapsRoad(x,z,0,0,.7))continue;trees.push([x,z,3.3+rng(i+505)*2.4]);}
  const crowns=[],branches=[];
  addCornerTree(T,scene,rng,trees[0]);
  for(let i=1;i<trees.length;i++){const [x,z,h]=trees[i];branches.push({a:[x,-.12,z],b:[x+.12,h*.69,z],r:h*.025});
@@ -23,16 +24,38 @@ export function addSurroundings(T,scene,rng){
  const buildings=[],windows=[],roofs=[],roadMarks=[],curbs=[];
  // Existing source road alignments, approximate in model space. Public references confirm Av. Matta / Bilbao and adjoining municipal aquatic park; no Street View verification.
  function slab(x,y,z,w,h,d,c,angle=0){const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color:c,roughness:.92}));mesh.position.set(x,y,z);mesh.rotation.y=angle;mesh.receiveShadow=true;scene.add(mesh);}
- const junctions=[[-98,-78],[-98,-123],[-98,145],[130,145]];
- function nearJunction(x,z){return junctions.some(([a,b])=>Math.hypot(x-a,z-b)<8.2)}
- function street(points,half){for(let i=0;i<points.length-1;i++){const [x,z]=points[i],[X,Z]=points[i+1],dx=X-x,dz=Z-z,len=Math.hypot(dx,dz),angle=-Math.atan2(dz,dx);slab((x+X)/2,-.095,(z+Z)/2,len,.12,2*(half+2.3),0xc3b9a7,angle);slab((x+X)/2,-.015,(z+Z)/2,len+.03,.06,2*half,0x656662,angle);
- const ux=dx/len,uz=dz/len;
- for(let t=5;t<len-5;t+=7){const mx=x+ux*t,mz=z+uz*t;if(!nearJunction(mx,mz))roadMarks.push({x:mx,y:.025,z:mz,w:2.8,h:.012,d:.12,c:0xdad8ca,angle});}
- for(const sign of [-1,1])for(let t=0;t<len;t+=2.5){const w=Math.min(2.5,len-t),mid=t+w/2,cx=x+ux*mid-sign*uz*(half+.16),cz=z+uz*mid+sign*ux*(half+.16);if(!nearJunction(cx,cz))curbs.push({x:cx,y:.065,z:cz,w,h:.13,d:.22,c:0xb9b2a5,angle});}}}
- street([[-175,-78],[-80,-78],[15,-78],[62,-78],[79,-72],[92,-56],[105,-31],[114,0],[120,37],[125,90],[130,145]],5.8);
- street([[-98,-123],[-98,-78],[-98,0],[-98,94],[-98,145]],5.8);
- street([[-220,145],[-98,145],[35,145],[130,145],[220,145]],5.4);
- street([[-220,-123],[-98,-123]],5.5);street([[-210,94],[-104,94]],4.5);
+ // Continuous joined meshes rather than overlapping rotated road boxes.
+ const asphalt=new T.MeshStandardMaterial({color:0x656662,roughness:.96,side:T.DoubleSide});
+ const sidewalk=new T.MeshStandardMaterial({color:0xb4b0a5,roughness:.96,side:T.DoubleSide});
+ const sidewalkJoints=[];
+ function ribbon(points,lo,hi,y,material){
+  const {vertices,indices}=streetRibbon(points,lo,hi),positions=[];
+  for(let i=0;i<vertices.length;i+=2)positions.push(vertices[i],y,vertices[i+1]);
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setIndex(indices);geo.computeVertexNormals();
+  const mesh=new T.Mesh(geo,material);mesh.receiveShadow=true;scene.add(mesh);
+ }
+ for(const {points,half} of roads){
+  ribbon(points,-half,half,.016,asphalt);
+  for(const sign of [-1,1])ribbon(points,Math.min(sign*half,sign*(half+2.3)),Math.max(sign*half,sign*(half+2.3)),.095,sidewalk);
+  for(const {x,z,len,ux,uz} of segments(points)){
+   const angle=-Math.atan2(uz,ux);
+   for(let t=5;t<len-5;t+=7){const mx=x+ux*t,mz=z+uz*t;if(!nearJunction(mx,mz))roadMarks.push({x:mx,y:.028,z:mz,w:2.8,h:.012,d:.12,c:0xdad8ca,angle});}
+   for(const sign of [-1,1])for(let t=0;t<len;t+=2.5){
+    const w=Math.min(2.5,len-t),mid=t+w/2,cx=x+ux*mid-sign*uz*(half+.16),cz=z+uz*mid+sign*ux*(half+.16);
+    if(!nearJunction(cx,cz)){curbs.push({x:cx,y:.065,z:cz,w,h:.13,d:.22,c:0xb9b2a5,angle});sidewalkJoints.push({x:x+ux*mid-sign*uz*(half+1.27),y:.101,z:z+uz*mid+sign*ux*(half+1.27),w:.015,h:.006,d:1.9,c:0x8d8a80,angle});}
+   }
+  }
+ }
+ // Remove sidewalk surfaces at road crossings by drawing the junction in asphalt above them.
+ for(const [x,z] of [[-98,-78],[-98,-123],[-98,94],[-98,145],[130,145]])slab(x,.065,z,11.2,.064,11.2,0x656662);
+ // Sparse exterior street furniture. Emissive heads are instanced, without extra dynamic lights.
+ const poles=[],heads=[];
+ const lights=exteriorLights();
+ for(const {x,z,dx,dz} of lights){
+  poles.push({x,y:2.8,z,w:.13,h:5.6,d:.13,c:0x91948e},{x,y:.64,z,w:.15,h:1.28,d:.15,c:0xc56539});
+  const angle=-Math.atan2(dz,dx);poles.push({x:x+dx*.66,y:5.55,z:z+dz*.66,w:1.35,h:.075,d:.075,c:0x91948e,angle});
+  heads.push({x:x+dx*1.3,y:5.48,z:z+dz*1.3,w:.46,h:.10,d:.23,c:0xe6ded0,angle});
+ }
  const aquaticPark=addAquaticPark(T,scene);
  for(let i=0;i<10;i++){const x=-42+i*8.2,z=84.5;slab(x,.06,z,3.3,.12,2.4,0xb8ae95);const pole=new T.Mesh(new T.CylinderGeometry(.055,.055,2.55,8),new T.MeshStandardMaterial({color:0x847a66}));pole.position.set(x,1.38,z);scene.add(pole);const shade=new T.Mesh(new T.ConeGeometry(1.75,.5,8),new T.MeshStandardMaterial({color:0xa28b65,roughness:1}));shade.position.set(x,2.75,z);scene.add(shade);}
 
@@ -41,13 +64,13 @@ export function addSurroundings(T,scene,rng){
  const x=ix*30,z=iz*30;if(Math.abs(x)<102&&Math.abs(z)<145||x>-160&&x<-105&&z>0&&z<96||z<-78&&z>-155&&x>-90&&x<110)continue;if(ix%4===0||iz%4===0)continue;
  const id=(ix+7)*20+iz+6;if(rng(id+1600)<.2)continue;
  const w=9+rng(id+800)*10,depth=8+rng(id+900)*11,h=2.8+rng(id+700)*4.5,xx=x+(rng(id+1300)-.5)*5,zz=z+(rng(id+1400)-.5)*5;
- if(reservedUrbanLot(xx,zz,w,depth))continue;
+ if(reservedUrbanLot(xx,zz,w,depth)||overlapsRoad(xx,zz,w,depth))continue;
  buildings.push({x:xx,y:h/2-.1,z:zz,w,h,d:depth,c:[0xc7c3b8,0xb5b3ac,0xe0d7c4,0xa9a69d][id%4]});roofs.push({x:xx,y:h-.01,z:zz,w:w+.25,h:.14,d:depth+.25,c:0xa4a29a});
  for(let k=0;k<Math.floor(w/2.1);k++){const wx=xx-w/2+1.1+k*2.1;for(let level=1.6;level<h-.45;level+=2.5)for(const sign of [-1,1])windows.push({x:wx,y:level,z:zz+sign*(depth/2+.012),w:1.03,h:.76,d:.035,c:0x5d6d70});}
  }
  const skyline=skylineGeometry();buildings.push(...skyline.buildings);windows.push(...skyline.windows);roofs.push(...skyline.roofs);
  function boxes(items,rough){const mesh=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({color:0xffffff,roughness:rough}),items.length);items.forEach((b,i)=>{dummy.position.set(b.x,b.y,b.z);dummy.rotation.set(0,b.angle||0,0);dummy.scale.set(b.w,b.h,b.d);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,color.set(b.c))});mesh.receiveShadow=true;mesh.computeBoundingSphere();scene.add(mesh);return mesh}
- boxes(buildings,.94);boxes(roofs,.9);const win=boxes(windows,.43);boxes(roadMarks,.96);boxes(curbs,.95);
- function setNight(night,dusk){win.material.emissive.set(night?0x33291c:dusk?0x1c1914:0x000000);win.material.emissiveIntensity=night?.35:dusk?.15:0;}
- return {trees:trees.length,aquaticPark,skylineTowers:skylineLots.length,buildings:buildings.length,roadMarkings:roadMarks.length,curbs:curbs.length,setNight};
+ boxes(buildings,.94);boxes(roofs,.9);const win=boxes(windows,.43);boxes(roadMarks,.96);boxes(curbs,.95);boxes(sidewalkJoints,.97);boxes(poles,.85);const streetHeads=boxes(heads,.65);
+ function setNight(night,dusk){streetHeads.material.emissive.set(0xffdfaa);streetHeads.material.emissiveIntensity=night?2.3:dusk?.65:0;win.material.emissive.set(night?0x33291c:dusk?0x1c1914:0x000000);win.material.emissiveIntensity=night?.35:dusk?.15:0;}
+ return {trees:trees.length,aquaticPark,streetLights:lights.length,sidewalkJoints:sidewalkJoints.length,skylineTowers:skylineLots.length,buildings:buildings.length,roadMarkings:roadMarks.length,curbs:curbs.length,setNight};
 }
