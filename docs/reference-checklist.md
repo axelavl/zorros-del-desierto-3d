@@ -51,3 +51,5 @@ R66: ambiente de partido agrupado, ocupación de palcos, personal de apoyo, band
 R67: revisión visual de capturas reales R65, ajuste de césped/luz/pasillo, PNG directo, optimización de extras y ciclos de memoria, manifest y verificación HTTP del despliegue. F15–F18 intervenidos; faltan resultados R67 y verificación física/pública.
 
 R68: pruebas aisladas de subida y bajada de escaleras y banca, ajuste de marco y voladizo, auditoría de colisiones del modelo completo en CI. R67 CI aprobada; comprobación pública 404 en manifiesto, diagnóstico ampliado.
+
+R69: corredor posterior elevado de Pacífico, pórticos, nervios de hormigón, reja permeable, paneles naranjos, conductos, escalinatas y faldón cobrizo siguiendo las referencias 99869/99871/99872/99873. Cuatro accesos existentes conservados; medidas aproximadas. Pendiente cotejar capturas WebGL.

@@ -32,6 +32,8 @@ export function addOpenPassages(passages,{S,beam,world,concrete,steel,mat,corrid
    const y=1+r*.49-.36,v=p.front+r*.86;
    if(y>p.floor+2.1){S(side,u,y,v,.60,.055,.13,fixture,false);S(side,u,y-.035,v,.50,.018,.10,ceilingLight,false);}
   }
+  // Pacifico connects to its continuous rear concourse in pacifico-rear.js.
+  if(side===-1)continue;
   // Rear landing and short stair down to the exterior concourse.
   S(side,u,p.floor-.12,back+1.10,w,.24,1.55,concrete);
   const base=.21,n=Math.ceil((p.floor-base)/.17),rise=(p.floor-base)/n,run=.29;
@@ -69,3 +71,4 @@ export function addEdgeRails({beam,world,steel}){
  }
  return 2;
 }
+

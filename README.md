@@ -259,3 +259,7 @@ Se inspeccionaron ocho capturas reales de WebKit escritorio R65 (run 49814419346
 
 ## 4.0.51 · R68 — continuidad peatonal y diagnóstico de publicación
 R67 aprobó 39 tests, build y Chromium/Firefox/WebKit (run 49818782674). Se detectó en la simulación aislada de escaleras un roce del volumen de protección de cámara con el dintel alto de galerías; se mantiene el marco de puerta y se ajusta su sección a 50 mm en el modelo. El voladizo técnico retrocede 26 cm para liberar la llegada inferior de la escalera. La prueba aislada recorre las cuatro orientaciones y vuelve al suelo sin omitir colisiones; también baja y sube al foso de banca. El smoke registra por separado los recorridos del estadio completo, con obstáculos y alturas; no los declara aprobados antes de ejecutar CI. El workflow público R67 recibió HTTP 404 en /version.json. El nuevo diagnóstico continúa por las rutas y lee la versión visible del HTML, sin tratar la ausencia de manifiesto como éxito. No despliega Cloudflare ni modifica credenciales. Se conservan 6685 butacas y 50 cámaras.
+
+## 4.0.52 · R69 — estructura posterior de Pacífico
+
+Reconstrucción del corredor elevado, pórticos de hormigón, intradós escalonado, cerramiento naranja, malla metálica gris y escalinatas de extremo según las referencias 99869/99871/99872/99873. Se mantienen los cuatro ejes de acceso y 6.685 butacas; se añaden cámaras posteriorPacifico, pasilloPacifico y escaleraPosteriorPacifico. Cotas aproximadas. Pruebas locales focalizadas de geometría y navegación de cámaras; revisión WebGL y despliegue pendientes.

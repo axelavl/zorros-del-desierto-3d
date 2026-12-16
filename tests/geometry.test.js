@@ -393,3 +393,25 @@ test('deployment diagnostics identify legacy HTML without marking it as current'
  assert.ok(deploymentIssues('4.0.51',null,'Versión 4.0.51').issues.length>0);
  assert.deepEqual(deploymentIssues('4.0.51',{version:'4.0.51',seats:6685},'Versión 4.0.51').issues,[]);
 });
+
+
+import {pacificoRearLayout,addPacificoRear,pacificoRearViews} from '../src/pacifico-rear.js';
+test('Pacifico posterior: continuous raised aisle and preserved four openings',()=>{
+ const rows=Array.from({length:21},(_,r)=>andesRow(plan.andes,r)),p=pacificAccess(plan.pacifico),passages=openPassages(rows,p,G)[-1],q=pacificoRearLayout(passages);
+ assert.equal(q.stairs.length,4);assert.ok(q.piers.length>=15);
+ assert.ok(q.inner<passages[0].front+passages[0].rows*.86-.43+.75);
+ assert.ok(q.outer-q.inner>=5);assert.ok(q.rise<=.16);
+ assert.ok(Math.abs(q.floor-q.n*q.rise-q.base)<1e-9);
+ for(const p of passages){
+  assert.ok(q.piers.every(u=>u<=p.l-.55||u>=p.h+.55));
+  assert.ok(q.solid.every(([a,b])=>b<=p.l-.12||a>=p.h+.12));
+ }
+ const boxes=[],bars=[],m={},world=(side,u,y,v)=>[u,y,-v];
+ const result=addPacificoRear(null,null,passages,{S:(side,u,y,v,w,h,d)=>boxes.push({u,y,v,w,h,d}),beam:(a,b,w)=>bars.push({a,b,w}),world,mat:()=>m,concrete:m,steel:m,rust:m,windscreen:m,fenceMesh:m,corridorLamp:m});
+ assert.equal(result.portalFlights,4);assert.equal(result.endFlights,2);
+ assert.ok(result.meshPanels>40&&result.clearWidth>3&&result.headroom>3);
+ for(const {u,y,v,w,h,d} of boxes)assert.ok([u,y,v,w,h,d].every(Number.isFinite)&&w>0&&h>0&&d>0);
+ for(const {a,b,w} of bars)assert.ok([...a,...b,w].every(Number.isFinite)&&w>0&&Math.hypot(...a.map((x,i)=>x-b[i]))>.001);
+ assert.equal(Object.keys(pacificoRearViews).length,3);
+ for(const name of Object.keys(pacificoRearViews))assert.equal(cameraCategory(name),'pacifico');
+});
