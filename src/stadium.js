@@ -1,3 +1,4 @@
+import { openPassages, splitDeck, passageAt, addOpenPassages, addEdgeRails } from './open-passages.js';
 import { pacificAccess, addPacificAccess } from './pacifico-layout.js';
 import { andesColor, buildAndesMosaic } from './andes-mosaic.js';
 import { andesRow, andesFrontCenters, andesMasts, addAndesAccess } from './andes-layout.js';
@@ -93,6 +94,7 @@ function color(side,u,r,section){
 }
 const andesRows=Array.from({length:21},(_,r)=>andesRow(plan.andes,r));
 const pacLayout=pacificAccess(plan.pacifico);
+const throughPassages=openPassages(andesRows,pacLayout,G);
 const aislesAndes=[17.5,56.5,95.5,134.5,173.5,212.5].map(n=>(n-114.5)*.48),aislesPac=[16.5,56,95,134.5,173.5,212].map(n=>(n-114.5)*.48);
 for(const side of [-1,1,-2,2]){
 const end=Math.abs(side)===2,len=end?77:112,front=end?58:39,rows=side===-1?22:21,aisles=end?G.aisles:side===1?aislesAndes:aislesPac;
@@ -110,11 +112,18 @@ if(side===-1)for(const a of pacLayout.rows[r])if(a.cut)cuts.push(a.cut);
 if(side===-1&&r<=4)cuts.push([-1.25,1.25]);
 if(side===-1&&r>=5&&r<=12){const a=occupied.filter(x=>x<0).sort((a,b)=>a-b).at(-1)??-14,b=occupied.filter(x=>x>0).sort((a,b)=>a-b)[0]??14;if(b-a>6)cuts.push([Math.max(-14,a+.32),Math.min(14,b-.32)]);}
 cuts.sort((a,b)=>a[0]-b[0]);let cursor=-len/2;
-function tread(l,h){if(h<=l)return;const boundaries=side===-1&&r>=13&&r<=16?[l,...[-14.5,14.5].filter(k=>k>l&&k<h),h]:[l,h];for(let j=1;j<boundaries.length;j++){const a=boundaries[j-1],b=boundaries[j],c=(a+b)/2,elevated=side===-1&&r>=13&&r<=16&&Math.abs(c)<14.5;if(side===-2){
- // Thin reinforced terrace and riser instead of a solid block below the south gallery.
- S(side,c,y-.16,v,b-a,.32,.87,concrete);
- if(r>0)S(side,c,y-.245,v-.43,b-a,.49,.14,concrete);
- }else S(side,c,elevated?y-.17:y/2,v,b-a,elevated?.34:y,.87,concrete);}}
+function tread(l,h){
+ if(h<=l)return;
+ for(const deck of splitDeck(l,h,r,throughPassages[side])){
+  const limits=side===-1&&r>=13&&r<=16?[deck.a,...[-14.5,14.5].filter(k=>k>deck.a&&k<deck.b),deck.b]:[deck.a,deck.b];
+  for(let j=1;j<limits.length;j++){const a=limits[j-1],b=limits[j],c=(a+b)/2,elevated=deck.bridge||(side===-1&&r>=13&&r<=16&&Math.abs(c)<14.5);
+   if(side===-2||elevated){
+    S(side,c,y-.16,v,b-a,.32,.87,concrete);
+    if(r>0)S(side,c,y-.245,v-.43,b-a,.49,.14,concrete);
+   }else S(side,c,y/2,v,b-a,y,.87,concrete);
+  }
+ }
+}
 for(const [a,b] of cuts){tread(cursor,a);cursor=Math.max(cursor,b)}tread(cursor,len/2);
 // Match the source's empty-column stair rule. Galleries retain continuous treads.
 if(!end){
@@ -171,7 +180,7 @@ for(const u of aisles){
    S(side,u+dx,(passageY+y1-.25)/2,(v0+v1)/2,.18,y1-.25-passageY,v1-v0,concrete);
    beam(world(side,u+dx,y0+.96,v0),world(side,u+dx,y0+.96,v0+.45),.052,steel);
   }
-  S(side,u,(passageY+y1-.38)/2,v1-.07,2*G.halfPortal-.20,y1-.38-passageY,.12,dark,false);
+  // The gallery exit is open to daylight, with the upper rows supported by a deck.
   S(side,u,y1-.22,v1-.06,2*G.halfPortal+.32,.38,.48,concrete);
   S(side,u,y0+.025,v0-.42,2*G.halfPortal,.05,.78,stairPaint,false);
   continue;
@@ -249,6 +258,8 @@ for(let u=-len/2+4;u<len/2;u+=8){S(side,u,h-.29,r1-2,1.0,.09,.18,corridorLamp,fa
 }
 const andesAccess=addAndesAccess(T,scene,{S,beam,world,mat,concrete,steel,dark,plan:plan.andes,rows:andesRows});
 const pacificoAccess=addPacificAccess(pacLayout,{S,beam,world,mat,concrete,steel,dark});
+const openExitCount=addOpenPassages(throughPassages,{S,beam,world,concrete,steel,mat});
+const andesEdgeRails=addEdgeRails({beam,world,steel});
 // Four lateral front stairways retained from the source; align Andes to four outer aisles.
 const stairXs=[-42,-24,24,42],galleryStairs=G.aisles.map(a=>a-2.45);
 function frontStair(cx,cz,axis){const P=(u,y,v)=>axis==='x'?[cx+u,y,cz+v]:[cx+v,y,cz+u];const B=(u,y,v,w,h,d,m)=>put(m,...P(u,y,v),axis==='x'?w:d,h,axis==='x'?d:w,0,false);const L=(a,b,r,m=steel)=>beam(P(...a),P(...b),r,m);const n=7,run=.27,rise=1.14/n;
@@ -453,8 +464,10 @@ for(const side of [-1,1]){
   S(side,u,top+.63,v+.12,4.94,1.5,.085,roof,false);
   beam(world(side,u-2.43,top-.15,v+.17),world(side,u-2.43,top+1.42,v+.17),.055,rust);
   beam(world(side,u-2.4,top-.12,v+.20),world(side,u+2.4,top+1.35,v+.20),.04,rust);
-  beam(world(side,u,0,v+2.8),world(side,u,top-.10,v+.4),.38,concrete);
-  beam(world(side,u,top-.1,v+.4),world(side,u,.3,v-.6),.24,concrete);
+  if(!passageAt(throughPassages[side],u,.45)){
+   beam(world(side,u,0,v+2.8),world(side,u,top-.10,v+.4),.38,concrete);
+   beam(world(side,u,top-.1,v+.4),world(side,u,.3,v-.6),.24,concrete);
+  }
  }
  S(side,0,top+1.45,v+.16,len,.10,.14,rust,false);
 }
@@ -462,12 +475,13 @@ function labelTexture(){const c=document.createElement('canvas');c.width=1024;c.
 const screen=new T.Mesh(new T.PlaneGeometry(score.w-.17,score.h-.17),new T.MeshBasicMaterial({map:labelTexture()}));screen.position.set(-score.v+.161,score.y,score.u);screen.rotation.y=Math.PI/2;scene.add(screen);
 // Open structural arcade beneath Sur: inclined rakers follow the seats; clear service bays.
 for(let z=-35;z<=35;z+=7){
+ if(passageAt(throughPassages[-2],z,.45))continue;
  beam([-58.25,.52,z],[-75.4,10.3,z],.65,concrete);
  for(const x of [-63.6,-70.3,-75.4]){const y=1+(-x-58)*.49/.86-.22;put(concrete,x,y/2,z,.53,y,.62);}
 }
-for(const x of [-63.6,-70.3,-75.4]){const y=1+(-x-58)*.49/.86-.44;beam([x,y,-38.1],[x,y,38.1],.34,concrete);}
+for(const x of [-63.6,-70.3,-75.4]){const y=1+(-x-58)*.49/.86-.44;if(y>5.4)beam([x,y,-38.1],[x,y,38.1],.34,concrete);}
 // Exterior corner concourses and gallery rakers from v2.11.
-for(const sign of [-1,1])for(let z=-35;z<=35;z+=7){beam([sign*67,2.1,z],[sign*76.1,11.1,z],.66,concrete);put(concrete,sign*76.1,3,z,.56,6,.66);beam([sign*76.1,5.5,z],[sign*79,9.9,z],.48,concrete);}
+for(const sign of [-1,1])for(let z=-35;z<=35;z+=7){if(passageAt(throughPassages[sign*2],z,.45))continue;beam([sign*67,2.1,z],[sign*76.1,11.1,z],.66,concrete);put(concrete,sign*76.1,3,z,.56,6,.66);beam([sign*76.1,5.5,z],[sign*79,9.9,z],.48,concrete);}
 for(const sx of [-1,1])for(const sz of [-1,1]){
  put(concrete,sx*69,.2,sz*51,18,.4,19,0,false);
  for(let j=0;j<4;j++){const h=.16*(j+1),x=sx*(81-j*.53);put(concrete,x,.4+h/2,sz*55,.54,h,9.2);put(rust,x+sx*.25,.4+h+.008,sz*55,.055,.018,9.2,0,false);}
@@ -521,8 +535,8 @@ const match=addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen});
 $('match').onclick=()=>{match.setActive(!match.active);$('match').textContent=match.active?'Partido':'Estadio vacío';$('match').setAttribute('aria-pressed',String(match.active));renderer.shadowMap.needsUpdate=true};
 if(new URLSearchParams(location.search).get('partido')==='0')$('match').onclick();
 else $('match').setAttribute('aria-pressed','true');
-const views={detallePacifico:{name:'Pacífico · escalera y acceso',p:[-32,5.6,-46.9],t:[-28,4.7,-41.1]},bancas:{name:'Bancas y túnel · nivel cancha',p:[0,2.2,-26],t:[0,1.7,-37]},frenteAndes:{name:'Andes · vista frontal',p:[0,7.8,-34],t:[0,7.8,49],fitWidth:122,fitDepth:72,fitHeight:20},frentePacifico:{name:'Pacífico · VIP y palcos',p:[0,7.8,34],t:[0,7.8,-49],fitWidth:122,fitDepth:72,fitHeight:23},pieAndes:{name:'Andes · nivel cancha',p:[42,1.7,30],t:[-8,5.1,48]},pieSur:{name:'Galería Sur · pie de reja',p:[-54.2,1.72,29.8],t:[-58,2.0,18]},frontalSur:{name:'Galería Sur · desde cancha',p:[-9,1.65,0],t:[-68,5.5,0]},frontalNorte:{name:'Galería Norte · desde cancha',p:[9,1.65,0],t:[68,5.5,0]},acceso:{name:'Acceso Pacífico · plaza patrimonial',p:[-69,2.5,-56.8],t:[-69.5,3.0,-38.7]},arbol:{name:'Esquina Sur–Andes · árbol',p:[-49,3.0,31],t:[-63,5,44]},vip:{name:'VIP central',p:[0,1+15*.49+1.18,-(39+15*.86)],t:[0,1,0]},general:{name:'Vista general',p:[150,115,145],t:[0,3,0]},cancha:{name:'Cancha',p:[-21,1.9,32],t:[12,2,-22]},andes:{name:'Tribuna Andes',p:[0,8.2,50],t:[0,3,-32]},pacifico:{name:'Tribuna Pacífico',p:[8,8.2,-50],t:[0,3,32]},norte:{name:'Galería Norte',p:[68,8.2,0],t:[-30,3,0]},sur:{name:'Galería Sur',p:[-68,8.2,0],t:[30,3,0]}};
-function choose(v){camera.position.set(...v.p);controls.target.set(...v.t);controls.update();$('location').textContent=v.name}
+const views={salidaAndes:{name:'Andes · salida abierta',p:[-46.8,2.5,38.1],t:[-46.8,3.0,58]},bordeAndes:{name:'Andes · baranda lateral',p:[-54,4.3,44.1],t:[-55.65,6.4,49.5]},detallePacifico:{name:'Pacífico · escalera y acceso',p:[-32,5.6,-46.9],t:[-28,4.7,-41.1]},bancas:{name:'Bancas y túnel · nivel cancha',p:[0,2.2,-26],t:[0,1.7,-37]},frenteAndes:{name:'Andes · vista frontal',p:[0,7.8,-34],t:[0,7.8,49],fitWidth:122,fitDepth:72,fitHeight:20},frentePacifico:{name:'Pacífico · VIP y palcos',p:[0,7.8,34],t:[0,7.8,-49],fitWidth:122,fitDepth:72,fitHeight:23},pieAndes:{name:'Andes · nivel cancha',p:[42,1.7,30],t:[-8,5.1,48]},pieSur:{name:'Galería Sur · pie de reja',p:[-52,1.72,20],t:[-58,2.6,7]},frontalSur:{name:'Galería Sur · desde cancha',p:[-9,1.65,0],t:[-68,5.5,0]},frontalNorte:{name:'Galería Norte · desde cancha',p:[9,1.65,0],t:[68,5.5,0]},acceso:{name:'Acceso Pacífico · plaza patrimonial',p:[-69,2.5,-56.8],t:[-69.5,3.0,-38.7]},arbol:{name:'Esquina Sur–Andes · árbol',p:[-55.2,2.6,36.3],t:[-63,5.0,44]},vip:{name:'VIP central',p:[0,1+15*.49+1.18,-(39+15*.86)],t:[0,1,0]},general:{name:'Vista general',p:[150,115,145],t:[0,3,0]},cancha:{name:'Cancha',p:[-21,1.9,32],t:[12,2,-22]},andes:{name:'Tribuna Andes',p:[0,8.2,50],t:[0,3,-32]},pacifico:{name:'Tribuna Pacífico',p:[8,8.2,-50],t:[0,3,32]},norte:{name:'Galería Norte',p:[68,8.2,0],t:[-30,3,0]},sur:{name:'Galería Sur',p:[-68,8.2,0],t:[30,3,0]}};
+function choose(v){camera.position.set(...v.p);controls.target.set(...v.t);if(controls.enabled)controls.update();else camera.lookAt(...v.t);$('location').textContent=v.name}
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-view]').forEach(n=>n.classList.toggle('active',n===b));choose(views[b.dataset.view])});
 choose(views.andes);
 let inside=false;let yaw=0,pitch=0,pointer=null;const dir=new T.Vector3();
@@ -559,8 +573,8 @@ function rows(){let s=plan[$('tribune').value][+$('sector').value-1];fill($('row
 function nums(){let s=plan[$('tribune').value][+$('sector').value-1];fill($('seat'),s.rows[+$('row').value].map(n=>[n,n]))}
 $('tribune').onchange=sectors;$('sector').onchange=rows;$('row').onchange=nums;sectors();
 $('go').onclick=()=>{const tab=$('tribune').value,sector=+$('sector').value,r=+$('row').value,n=+$('seat').value,a=seatAnchor(tab,sector,r,n,plan);if(!a)return;enter({name:(tab==='vip'?'VIP':tab==='andes'?'Andes':'Pacífico')+' · sector '+sector+' · fila '+a.label+' · '+n,p:a.eye,t:[0,1,0]});document.querySelectorAll('[data-view]').forEach(b=>b.classList.remove('active'));canvas.scrollIntoView({block:'nearest'})};
-let frames=0,t0=performance.now();document.addEventListener('visibilitychange',()=>{frames=0;t0=performance.now();slowWindows=fastWindows=0});renderer.setAnimationLoop(t=>{if(document.hidden)return;if(controls.enabled)controls.update();seatLOD.update(camera,t);match.update(t,camera);renderer.render(scene,camera);frames++;if(t-t0>1800){const fps=Math.round(frames*1000/(t-t0));$('status').textContent='4.0.7 · '+fps+' FPS · '+adaptiveRatio.toFixed(2)+'×';$('perf').textContent='Three.js r'+T.REVISION+' · '+renderer.info.render.calls+' llamadas · '+renderer.info.render.triangles.toLocaleString('es-CL')+' triángulos · '+seatLOD.nearSeats.toLocaleString('es-CL')+' asientos de alta definición · '+canvas.width+' × '+canvas.height+' px · '+pbrState;if($('quality').value==='auto'){slowWindows=fps<29?slowWindows+1:0;fastWindows=fps>53?fastWindows+1:0;let next=adaptiveRatio;if(slowWindows>=2)next=Math.max(Math.min(devicePixelRatio,1),adaptiveRatio-.15);else if(fastWindows>=4)next=Math.min(devicePixelRatio,1.65,adaptiveRatio+.10);if(Math.abs(next-adaptiveRatio)>.001){adaptiveRatio=next;renderer.setPixelRatio(next);resize();slowWindows=fastWindows=0}}frames=0;t0=t}});
-window.__zdd={version:'4.0.7',seatBlocks:seatLOD.blocks,crowdBlocks:match.crowd.blocks,seatTotal,totals,gallerySeats:gallery.length,matchFans:match.count,matchPlayers:match.players,advertisingBoards:match.details.boards,flags:match.details.flags,heritage,surroundings,southFront,andesAccess,pacificoAccess,mosaic:{letters:andesMosaic.panels.map(p=>p.word).join(''),paintedSeats:andesMosaic.pixels.size},renderer:'Three.js r'+T.REVISION};
+let frames=0,t0=performance.now();document.addEventListener('visibilitychange',()=>{frames=0;t0=performance.now();slowWindows=fastWindows=0});renderer.setAnimationLoop(t=>{if(document.hidden)return;if(controls.enabled)controls.update();seatLOD.update(camera,t);match.update(t,camera);renderer.render(scene,camera);frames++;if(t-t0>1800){const fps=Math.round(frames*1000/(t-t0));$('status').textContent='4.0.8 · '+fps+' FPS · '+adaptiveRatio.toFixed(2)+'×';$('perf').textContent='Three.js r'+T.REVISION+' · '+renderer.info.render.calls+' llamadas · '+renderer.info.render.triangles.toLocaleString('es-CL')+' triángulos · '+seatLOD.nearSeats.toLocaleString('es-CL')+' asientos de alta definición · '+canvas.width+' × '+canvas.height+' px · '+pbrState;if($('quality').value==='auto'){slowWindows=fps<29?slowWindows+1:0;fastWindows=fps>53?fastWindows+1:0;let next=adaptiveRatio;if(slowWindows>=2)next=Math.max(Math.min(devicePixelRatio,1),adaptiveRatio-.15);else if(fastWindows>=4)next=Math.min(devicePixelRatio,1.65,adaptiveRatio+.10);if(Math.abs(next-adaptiveRatio)>.001){adaptiveRatio=next;renderer.setPixelRatio(next);resize();slowWindows=fastWindows=0}}frames=0;t0=t}});
+window.__zdd={version:'4.0.8',seatBlocks:seatLOD.blocks,crowdBlocks:match.crowd.blocks,seatTotal,totals,gallerySeats:gallery.length,matchFans:match.count,matchPlayers:match.players,advertisingBoards:match.details.boards,flags:match.details.flags,heritage,surroundings,southFront,andesAccess,pacificoAccess,openExitCount,andesEdgeRails,mosaic:{letters:andesMosaic.panels.map(p=>p.word).join(''),paintedSeats:andesMosaic.pixels.size},renderer:'Three.js r'+T.REVISION};
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();$('status').textContent='Contexto gráfico perdido · recarga la página';renderer.setAnimationLoop(null)});
 }
 try{start()}catch(e){$('status').textContent='Error al iniciar: '+e.message;console.error(e)}

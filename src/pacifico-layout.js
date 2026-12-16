@@ -42,7 +42,7 @@ export function addPacificAccess(layout,{S,beam,world,mat,concrete,steel,dark}){
    L([x,y+.22,v-.43],[x,y+.71,v+.43],.026);
    for(const t of [.25,.5,.75])L([x,y+.22+t*.49,v-.43+t*.86],[x,y+1+t*.49,v-.43+t*.86],.014);
   }
-  S(side,u,(floor+y1-.4)/2,v1-.05,w-.24,y1-.4-floor,.09,dark,false);
+  // No opaque rear wall: passage continues underneath the upper deck.
   S(side,u,y1-.19,v1-.08,w,.38,.48,concrete);
   S(side,u,y0+.02,v0-.36,w,.04,.72,paint,false);
  }

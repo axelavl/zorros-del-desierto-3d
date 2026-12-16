@@ -84,3 +84,6 @@ CALAMA se genera desde la intersección de columnas existentes en las 14 filas d
 
 ## 4.0.7 · R24
 Cuatro accesos exteriores de Pacífico con huecos derivados del plano en filas 5–10, escaleras amarillas y barandas grises. Se omiten tramos superiores sin ancho suficiente. 114 intervalos comprobados, 0 cruces con butacas en planta. Zona central VIP/losa y 6685 butacas numeradas intactas. Bancas con cubierta curva cobriza, costillas y laterales translúcidos. Fijaciones de asientos instanciadas en LOD cercano. Nuevas vistas ?vista=detallePacifico y ?vista=bancas. Medidas estimadas; pendiente de verificación visual y rendimiento WebGL.
+
+## 4.0.8 · R25
+Se eliminan los fondos opacos de 18 vomitorios de Andes, Pacífico y galerías. Las filas superiores conservan losas de asiento, con corredores inferiores abiertos, descansos y escaleras hacia la explanada. Se omiten soportes en la franja de los pasajes. Barandas grises continuas en ambos bordes de Andes. Cámaras de árbol y Sur a pie de reja corregidas, nuevas vistas de inspección salidaAndes y bordeAndes. Sintaxis comprobada y 80 particiones de losas verificadas; 6685 butacas intactas. No es comprobación de visibilidad WebGL ni levantamiento exacto de escaleras exteriores; dimensiones aproximadas.

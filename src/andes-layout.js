@@ -49,7 +49,7 @@ export function addAndesAccess(T,scene,{S,beam,world,mat,concrete,steel,dark,pla
    }
   }
   // Recessed dark rear surface and concrete lintel (visual tunnel, not a surveyed passage).
-  S(side,u,(floor+y1-.40)/2,v1-.09,w-.26,y1-.40-floor,.09,dark,false);
+  // No opaque rear wall: passage continues underneath the upper deck.
   S(side,u,y1-.20,v1-.07,w,.40,.52,concrete);
   S(side,u,y0+.018,v0-.39,w,.036,.78,paint,false);
  }
