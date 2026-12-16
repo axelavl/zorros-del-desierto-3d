@@ -12,3 +12,6 @@ Visor Three.js con arquitectura preliminar, plano numerado recuperado (3.948 And
 
 ## Beta 3.2
 Materiales procedurales, entorno desértico aproximado, reflejos, estructuras agrupadas, sombras estáticas, partido opcional con espectadores y jugadores sintéticos, lienzos y marcador simulado. Los personajes son prototipos geométricos, no modelos fotorrealistas. Sin imágenes de terceros.
+
+## Beta 3.3
+Público sintético sentado con ocho variantes, mallas fusionadas y dos niveles de detalle por bloque. Resolución adaptativa automática. Ajustes aproximados en VIP, ventanales y túnel. No se incluyen fotografías ni modelos humanos escaneados.

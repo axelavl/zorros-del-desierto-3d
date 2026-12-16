@@ -62,16 +62,21 @@ if(!end){let h=top+(side===-1?5:3.1),r0=front+1.5,r1=back+2;S(side,0,h+.27,(r0+r
 for(let v=r0;v<=r1;v+=2.3)beam(world(side,-len/2,h-.1,v),world(side,len/2,h-.1,v),.10,rust);
 for(let u=-len/2+2;u<len/2-5.1;u+=5.1){beam(world(side,u,h-.28,r0),world(side,u+5.1,h-.28,r0+4),.075,rust);beam(world(side,u+5.1,h-.28,r0+4),world(side,u,h-.28,r0+8),.075,rust);}for(let u=-len/2+2;u<len/2;u+=5.1){let a=world(side,u,h-.25,r0),b=world(side,u,h-.25,r1);beam(a,b,.13,rust);beam(world(side,u,h-1.4,r1),a,.09,rust);beam(world(side,u,top+.4,r1),world(side,u,h+.25,r1),.16,rust)}for(let u=-42;u<=42;u+=28){beam(world(side,u,h+.3,r1),world(side,u,h+4.2,r1),.25,steel);S(side,u,h+4.2,r1,4.4,1.2,.5,dark);for(let j=0;j<5;j++)S(side,u-1.7+j*.85,h+4.2,r1-.34,.68,.76,.12,white,false)}}
 }
-for(const sec of plan.vip)sec.rows.forEach((nums,r)=>nums.forEach(n=>{const rr=16-r;mapped.push({side:-1,u:(n-29)*.49,y:1+rr*.49,v:39+rr*.86,col:0xc4b59b,vip:true})}));
-for(let i=0;i<20;i++){const u=-49+i*5.15;S(-1,u,11.2,55,4.95,1.95,.15,glass);S(-1,u,10.1,55,5.05,.27,.3,concrete);S(-1,u-2.5,11.2,54.9,.11,2.05,.24,steel);S(-1,u,12.35,55,5.15,.25,3.5,concrete)}
-S(-1,0,10.2,55.9,112,3.8,1.4,concrete);
+for(const sec of plan.vip)sec.rows.forEach((nums,r)=>nums.forEach(n=>{const rr=20-r;mapped.push({side:-1,u:(n-29)*.49,y:1+rr*.49,v:39+rr*.86,col:0xc4b59b,vip:true})}));
+for(let r=17;r<=20;r++){const y=1+r*.49,v=39+r*.86;S(-1,0,y/2,v,30,y,.87,concrete)}
+for(let i=0;i<20;i++){const u=-49+i*5.15;S(-1,u,13.1,58,4.95,1.95,.15,glass);S(-1,u,12.0,58,5.05,.27,.3,concrete);S(-1,u-2.5,13.1,57.9,.11,2.05,.24,steel);S(-1,u,14.25,58,5.15,.25,3.5,concrete)}
+S(-1,0,11.8,58.5,112,3.3,.8,concrete);
 for(const side of [-1,1,-2,2]){
 const len=Math.abs(side)===2?77:112,front=Math.abs(side)===2?58:39;
 for(let u=-len/2;u<=len/2;u+=.32)S(side,u,1.69,front-1.30,.018,.94,.018,steel,false);
 for(let h=1.25;h<2.14;h+=.18)S(side,0,h,front-1.30,len,.015,.015,steel,false);
 }
 for(const u of [-12,12]){S(-1,u,.68,35.9,12,1.22,1.8,glass);S(-1,u,2.05,35.9,12.3,.12,2.05,rust);for(let x=u-5.4;x<u+6;x+=.8)S(-1,x,.65,36.4,.55,.55,.42,dark);}
-S(-1,0,2.0,40.2,2.55,3.95,2.5,dark);S(-1,-2.0,2.0,38.5,.48,4,1.2,rust);S(-1,2.0,2.0,38.5,.48,4,1.2,rust);
+S(-1,0,1.42,40.2,2.8,2.8,2.5,dark);
+const portalMat=mat(0xe87529,.72,.08);
+for(const x of [-1.65,1.65]){beam([x,.17,-38.2],[x,2.4,-38.2],.22,portalMat);beam([x,.17,-40.4],[x,2.4,-40.4],.22,portalMat)}
+for(let j=0;j<20;j++){const a=j*Math.PI/20,b=(j+1)*Math.PI/20;for(const z of [-38.2,-40.4])beam([1.65*Math.cos(a),2.4+.8*Math.sin(a),z],[1.65*Math.cos(b),2.4+.8*Math.sin(b),z],.22,portalMat)}
+for(let j=0;j<=20;j++){const a=j*Math.PI/20;beam([1.65*Math.cos(a),2.4+.8*Math.sin(a),-38.2],[1.65*Math.cos(a),2.4+.8*Math.sin(a),-40.4],.13,portalMat)}
 S(-2,0,13.8,77,9.8,5.7,.7,dark);
 function labelTexture(){const c=document.createElement('canvas');c.width=1024;c.height=512;let x=c.getContext('2d');x.fillStyle='#192024';x.fillRect(0,0,1024,512);x.fillStyle='#ed792d';x.font='bold 78px Arial';x.textAlign='center';x.fillText('ZORROS DEL DESIERTO',512,120);x.fillStyle='#eee';x.font='bold 110px Arial';x.fillText('COBRELOA',512,300);x.font='40px Arial';x.fillText('CALAMA',512,400);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;return tex}
 const screen=new T.Mesh(new T.PlaneGeometry(9.3,5.1),new T.MeshBasicMaterial({map:labelTexture()}));screen.position.set(-76.61,13.8,0);screen.rotation.y=Math.PI/2;scene.add(screen);
@@ -96,17 +101,18 @@ canvas.addEventListener('pointermove',e=>{if(!inside||!touches.has(e.pointerId))
 for(const evt of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(evt,e=>{touches.delete(e.pointerId);lastPinch=0});canvas.addEventListener('wheel',e=>{if(inside){e.preventDefault();zoom(e.deltaY>0?1.08:.92)}},{passive:false});
 $('plus').onclick=()=>zoom(.86);$('minus').onclick=()=>zoom(1.16);
 $('hour').onchange=()=>{const dusk=$('hour').value==='evening';sun.position.set(dusk?-95:-72,dusk?28:95,40);sun.color.set(dusk?0xffc181:0xffedda);scene.background.set(dusk?0xc99c83:0x85b9e4);scene.fog.color.copy(scene.background);sun.shadow.needsUpdate=true;renderer.shadowMap.needsUpdate=true};
+let adaptiveRatio=Math.min(devicePixelRatio,1.65),slowWindows=0,fastWindows=0;
 function resize(){const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
-$('quality').onchange=()=>{const q=$('quality').value;renderer.setPixelRatio(Math.min(devicePixelRatio,q==='high'?2:q==='low'?1:1.65));renderer.shadowMap.enabled=q!=='low';renderer.shadowMap.needsUpdate=true;resize()};
+$('quality').onchange=()=>{const q=$('quality').value;adaptiveRatio=Math.min(devicePixelRatio,q==='high'?2:q==='low'?1:1.65);renderer.setPixelRatio(adaptiveRatio);match.crowd.setQuality(q);slowWindows=fastWindows=0;renderer.shadowMap.enabled=q!=='low';renderer.shadowMap.needsUpdate=true;resize()};
 new ResizeObserver(resize).observe(canvas);resize();
 function fill(el,items){el.replaceChildren(...items.map(([value,label])=>{let o=document.createElement('option');o.value=value;o.textContent=label;return o}))}
 function sectors(){fill($('sector'),plan[$('tribune').value].map(s=>[s.section,'Sector '+s.section]));rows()}
 function rows(){let s=plan[$('tribune').value][+$('sector').value-1];fill($('row'),s.rows.flatMap((r,i)=>r.length?[[i,'Fila '+String.fromCharCode(65+i+s.first)]]:[]));nums()}
 function nums(){let s=plan[$('tribune').value][+$('sector').value-1];fill($('seat'),s.rows[+$('row').value].map(n=>[n,n]))}
 $('tribune').onchange=sectors;$('sector').onchange=rows;$('row').onchange=nums;sectors();
-$('go').onclick=()=>{let tab=$('tribune').value,r=+$('row').value,n=+$('seat').value,side=tab==='andes'?1:-1,rr=tab==='vip'?16-r:r,u=tab==='vip'?(n-29)*.49:(n-114.5)*.48;enter({name:tab.toUpperCase()+' · sector '+$('sector').value+' · '+$('row').selectedOptions[0].text+' · '+n,p:world(side,u,1+rr*.49+1.45,39+rr*.86),t:[0,1,0]});document.querySelectorAll('[data-view]').forEach(b=>b.classList.remove('active'));canvas.scrollIntoView({block:'nearest'})};
-let frames=0,t0=performance.now();renderer.setAnimationLoop(t=>{if(document.hidden)return;if(controls.enabled)controls.update();match.update(t,camera);renderer.render(scene,camera);frames++;if(t-t0>1800){$('status').textContent='Three.js r'+T.REVISION+' · '+Math.round(frames*1000/(t-t0))+' FPS';frames=0;t0=t}});
-window.__zdd={version:'3.2.0-beta',seatTotal,totals,gallerySeats:gallery.length,matchFans:match.count,renderer:'Three.js r'+T.REVISION};
+$('go').onclick=()=>{let tab=$('tribune').value,r=+$('row').value,n=+$('seat').value,side=tab==='andes'?1:-1,rr=tab==='vip'?20-r:r,u=tab==='vip'?(n-29)*.49:(n-114.5)*.48;enter({name:tab.toUpperCase()+' · sector '+$('sector').value+' · '+$('row').selectedOptions[0].text+' · '+n,p:world(side,u,1+rr*.49+1.45,39+rr*.86),t:[0,1,0]});document.querySelectorAll('[data-view]').forEach(b=>b.classList.remove('active'));canvas.scrollIntoView({block:'nearest'})};
+let frames=0,t0=performance.now();renderer.setAnimationLoop(t=>{if(document.hidden)return;if(controls.enabled)controls.update();match.update(t,camera);renderer.render(scene,camera);frames++;if(t-t0>1800){const fps=Math.round(frames*1000/(t-t0));$('status').textContent='Beta 3.3 · '+fps+' FPS · '+adaptiveRatio.toFixed(2)+'×';if($('quality').value==='auto'){slowWindows=fps<29?slowWindows+1:0;fastWindows=fps>53?fastWindows+1:0;let next=adaptiveRatio;if(slowWindows>=2)next=Math.max(Math.min(devicePixelRatio,1),adaptiveRatio-.15);else if(fastWindows>=4)next=Math.min(devicePixelRatio,1.65,adaptiveRatio+.10);if(Math.abs(next-adaptiveRatio)>.001){adaptiveRatio=next;renderer.setPixelRatio(next);resize();slowWindows=fastWindows=0}}frames=0;t0=t}});
+window.__zdd={version:'3.3.0-beta',crowdBlocks:match.crowd.blocks,seatTotal,totals,gallerySeats:gallery.length,matchFans:match.count,renderer:'Three.js r'+T.REVISION};
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();$('status').textContent='Contexto gráfico perdido · recarga la página';renderer.setAnimationLoop(null)});
 }
 try{start()}catch(e){$('status').textContent='Error al iniciar: '+e.message;console.error(e)}
