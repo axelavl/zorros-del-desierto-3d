@@ -21,5 +21,5 @@ pic.addEventListener('pointermove',e=>{if(!fingers.has(e.pointerId))return;const
 for(const event of ['pointerup','pointercancel','lostpointercapture'])pic.addEventListener(event,e=>{fingers.delete(e.pointerId);prevPinch=0});
 stage.addEventListener('wheel',e=>{if(!ready)return;e.preventDefault();const r=stage.getBoundingClientRect();zoom(scale*(e.deltaY<0?1.12:1/1.12),e.clientX-r.left,e.clientY-r.top)},{passive:false});
 $('import').onclick=$('import2').onclick=()=>$('files').click();
-$('files').onchange=()=>{for(const f of $('files').files){const id=f.name.replace(/\.[^.]+$/,'');if(!allowed.has(id)||!/^image\/(jpeg|png|webp)$/.test(f.type))continue;if(local.has(id))URL.revokeObjectURL(local.get(id));local.set(id,URL.createObjectURL(f))}choose(local.has(current.id)?current.id:local.keys().next().value||current.id)};
+$('files').onchange=()=>{for(const f of $('files').files){const id=f.name.replace(/\.[^.]+$/,'');if(!allowed.has(id)||!( /^image\/(jpeg|png|webp)$/.test(f.type)||(!f.type&&/\.(jpg|jpeg|png|webp)$/i.test(f.name))))continue;if(local.has(id))URL.revokeObjectURL(local.get(id));local.set(id,URL.createObjectURL(f))}choose(local.has(current.id)?current.id:local.keys().next().value||current.id)};
 new ResizeObserver(fit).observe(stage);choose(params.get('escena')||'general',false);

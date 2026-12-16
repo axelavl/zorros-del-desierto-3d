@@ -1,0 +1,1 @@
+Recursos ilustrativos generados por IA para ZDD 4.0. Colocar aquí los diez JPG del paquete: general, cancha, pacifico, andes, norte, sur, vip, acceso-pacifico, exterior y noche. No son panoramas 360 ni fotos reales. No cambiar los nombres.
