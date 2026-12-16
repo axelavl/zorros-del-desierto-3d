@@ -1,7 +1,7 @@
 // Presentation settings, not surveyed lighting measurements.
 export function visualLight(mode){
- if(mode==='night')return {hemi:.40,sun:0,exposure:1.13,env:.10,contact:.75};
- if(mode==='evening')return {hemi:.77,sun:2.65,exposure:1.04,env:.38,contact:.92};
+ if(mode==='night')return {hemi:.28,sun:0,exposure:1.12,env:.075,contact:.75};
+ if(mode==='evening')return {hemi:.61,sun:1.55,exposure:1.07,env:.22,contact:.92};
  return {hemi:.86,sun:3.30,exposure:1.02,env:.43,contact:1};
 }
 // A shallow gradient on the upper part of an existing concrete riser.

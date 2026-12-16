@@ -6,6 +6,7 @@ import {crowdDetail,crowdPose} from './detail-policy.js';
 import {evictDetail} from './spatial-batches.js';
 import {seatedY,fanPlacement} from './seat-contact.js';
 import {fanFootprint} from './pitch-finish.js';
+import {paintTwilight} from './twilight.js';
 
 export function surfaceTexture(T,renderer,type){
  const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d'),im=x.createImageData(512,512);
@@ -26,14 +27,13 @@ export function createSky(T){
  return function sky(dusk){
  const key=dusk==='night'?'night':dusk?'evening':'day';if(cache.has(key))return cache.get(key);
  const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d');
+ if(key!=='day')paintTwilight(x,1024,512,key);
+ else{
  const g=x.createLinearGradient(0,0,0,512);
- const stops=key==='night'?[[0,'#070e20'],[.30,'#101b30'],[.49,'#28364a'],[.55,'#24272e'],[1,'#111419']]:dusk?[[0,'#3c6696'],[.28,'#719bc0'],[.43,'#e3b59a'],[.49,'#ffcf9a'],[.53,'#d6b69d'],[.72,'#a2927b'],[1,'#8b7e6c']]:[[0,'#245f9c'],[.22,'#428bcd'],[.40,'#8dbce1'],[.49,'#d0e0e8'],[.53,'#d6c8b0'],[.76,'#b6a084'],[1,'#a18b71']];
+ const stops=[[0,'#245f9c'],[.22,'#428bcd'],[.40,'#8dbce1'],[.49,'#d0e0e8'],[.53,'#d6c8b0'],[.76,'#b6a084'],[1,'#a18b71']];
  stops.forEach(([p,v])=>g.addColorStop(p,v));x.fillStyle=g;x.fillRect(0,0,1024,512);
- // Directional warm horizon with sparse, elongated wisps, not a uniform orange sky.
- if(key!=='night'){
-  if(key==='evening'){const glow=x.createRadialGradient(415,245,8,415,245,260);glow.addColorStop(0,'rgba(255,144,73,.45)');glow.addColorStop(1,'rgba(255,144,73,0)');x.fillStyle=glow;x.fillRect(0,0,1024,256);}
-  for(let i=0;i<28;i++){const cx=80+(i*137.5)%860,cy=60+(i*17)%150,rx=20+(i*31)%105,ry=3+(i*3)%8;
-   x.save();x.translate(cx,cy);x.scale(rx,ry);const cloud=x.createRadialGradient(0,0,0,0,0,1);cloud.addColorStop(0,key==='evening'?'rgba(255,210,177,.13)':'rgba(244,249,252,.16)');cloud.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=cloud;x.fillRect(-1,-1,2,2);x.restore();}
+ for(let i=0;i<28;i++){const cx=80+(i*137.5)%860,cy=60+(i*17)%150,rx=20+(i*31)%105,ry=3+(i*3)%8;
+  x.save();x.translate(cx,cy);x.scale(rx,ry);const cloud=x.createRadialGradient(0,0,0,0,0,1);cloud.addColorStop(0,'rgba(244,249,252,.16)');cloud.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=cloud;x.fillRect(-1,-1,2,2);x.restore();}
  }
  const tex=new T.CanvasTexture(c);tex.mapping=T.EquirectangularReflectionMapping;tex.colorSpace=T.SRGBColorSpace;cache.set(key,tex);return tex;
  }

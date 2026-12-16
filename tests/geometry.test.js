@@ -277,3 +277,16 @@ test('landing preserves old camera and numbered-seat links',()=>{
  assert.equal(legacyViewerPath('?tribuna=vip&sector=1&fila=0&butaca=2'),'/3d.html?tribuna=vip&sector=1&fila=0&butaca=2');
  assert.equal(legacyViewerPath('','#seat-panel'),'/3d.html#seat-panel');
 });
+
+import {skyColor,sunsetWeight,paintTwilight,floodlightProfile,floodlightTarget} from '../src/twilight.js';
+test('directional twilight faces Pacifico and floodlights stay aimed at the pitch',()=>{
+ assert.ok(sunsetWeight(.25,.45)>.95&&sunsetWeight(.75,.45)===0);
+ assert.deepEqual(skyColor('evening',0,.4),skyColor('evening',1,.4));
+ const warm=skyColor('evening',.25,.40),cool=skyColor('evening',.75,.40);
+ assert.ok(warm[0]>warm[2]&&cool[0]<cool[2]);assert.ok(skyColor('night',.25,.49).every(c=>c<40));
+ assert.ok(floodlightProfile('night').intensity>floodlightProfile('evening').intensity);
+ assert.ok(floodlightProfile('night').angle<.78);
+ for(const side of [-1,1])for(const u of [-45,-15,15,45]){const [x,y,z]=floodlightTarget(side,u);assert.ok(Math.abs(x)<52.5&&Math.abs(z)<34&&y<.2);}
+ let data;paintTwilight({createImageData(w,h){return {data:new Uint8ClampedArray(w*h*4)}},putImageData(im){data=im.data}},32,16,'evening');
+ for(let j=0;j<16;j++){assert.equal(data[(j*32)*4+3],255);assert.deepEqual([...data.slice(j*128,j*128+4)],[...data.slice(j*128+124,j*128+128)]);}
+});

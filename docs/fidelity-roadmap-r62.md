@@ -38,3 +38,10 @@ Base revisada: 4.0.45 / R62, commit d97f0dfe63794f61ad4a24181ac0c92998ee98ef. Fu
 5. F16–F18 en cada revisión; auditoría final con dispositivos reales.
 
 Los 18 puntos son tareas pendientes de ajuste o confirmación, no 18 fallos demostrados. Las fotos no permiten obtener cotas exactas, distribución interna completa, fotometría ni aforo real. No se modificó la geometría en esta revisión documental.
+
+## Seguimiento R63 (4.0.46)
+- F06: aplicado cielo direccional, validación visual pendiente.
+- F07: ajustado perfil y orientación de ocho focos existentes; contraste y halos, pendiente comparación visual nocturna. No se alteran los mástiles.
+- F15: automatizada serie de 8 capturas PNG por perfil y motor con metadatos de cámara y render. Pendiente ejecución y revisión; no existe serie base completa R62 bajo este protocolo.
+- F16: pruebas matemáticas adicionales; R62 CI aprobada, R63 pendiente.
+- R64: siguiente prioridad F01–F05. No se dan por resueltos los puntos estructurales sin inspección visual.

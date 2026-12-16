@@ -1,3 +1,4 @@
+import {floodlightProfile,floodlightTarget} from './twilight.js';
 // Lighting inspired by the supplied night photos: four pairs per long stand.
 // No third-party photographic assets; the glare is a generated optical approximation.
 export function createStadiumLights(T,scene){
@@ -11,14 +12,14 @@ export function createStadiumLights(T,scene){
  function pair(side,u,y,v){
   // One broad beam per pair, not one costly light per individual lamp.
   const sign=Math.sign(side),light=new T.SpotLight(0xeef3ff,9500,165,.78,.68,2);
-  light.position.set(u,y-.45,sign*(v-.9));light.target.position.set(u*.78,.12,-sign*9);
+  light.position.set(u,y-.45,sign*(v-.9));light.target.position.set(...floodlightTarget(side,u));
   light.castShadow=false;group.add(light,light.target);lights.push(light);
  }
  function glow(p){const sprite=new T.Sprite(glowMat);sprite.position.set(...p);sprite.scale.set(3.3,3.3,1);group.add(sprite);emitters.push(sprite)}
  function refresh(){
-  const night=mode==='night';glowMat.opacity=night?.82:.52;
- for(const sprite of emitters){const size=night?3.65:3.15;sprite.scale.set(size,size,1);}
-  for(const light of lights){light.intensity=night?11800:3600;light.castShadow=false;}
+  const night=mode==='night',p=floodlightProfile(mode);glowMat.opacity=p.haloOpacity;
+ for(const sprite of emitters)sprite.scale.set(p.haloSize,p.haloSize,1);
+ for(const light of lights){light.intensity=p.intensity;light.angle=p.angle;light.penumbra=p.penumbra;light.castShadow=false;}
   // Two representative banks supply cached architectural shadow maps at HD.
   // Avoid rendering eight independent shadow maps on a phone.
   if(quality==='high'&&night)for(const light of [lights[1],lights[5]])if(light){

@@ -235,3 +235,7 @@ Ocho localidades principales en selector persistente y 42 vistas de detalle en p
 
 ## 4.0.45 · R62 — portada de bienvenida
 La raíz muestra una portada ligera, sin Three.js, con imagen local ilustrativa desde Andes (no fotografía), degradado, identidad Calama y accesos al visor, modo avanzado (paneles técnicos abiertos) y selección de butacas. El visor completo está en /3d.html, y /visual.html conserva la vista ligera. Los enlaces antiguos con parámetros de cámara, asiento, hora, calidad o partido redirigen conservando sus parámetros. Se mantienen las 50 cámaras, 6.685 butacas y joystick. R61 CI aprobada; R62 pendiente de resultados en navegador y despliegue.
+
+
+## 4.0.46 · R63 — atardecer y noche según referencias reales
+El horario Tarde pasa a llamarse Atardecer (conserva parámetros compartidos). Cielo equirectangular direccional: violetas y magentas hacia Pacífico, horizonte cálido y lado opuesto más neutro; noche más oscura. Ocho focos amplios existentes reorientados hacia el campo, cono más acotado y luz ambiental nocturna reducida; no se modifica la cantidad ni la geometría de mástiles. Capturas CI de ocho combinaciones de vista/horario por perfil y navegador, con posición, orientación, FOV, resolución y métricas; se conserva calidad baja fija para comparar. R62 CI aprobada. No es fotometría calibrada ni se han obtenido todavía imágenes R63 o una serie equivalente R62. Pendiente evaluación visual y despliegue.

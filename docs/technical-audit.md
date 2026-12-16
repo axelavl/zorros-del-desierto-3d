@@ -44,3 +44,6 @@ R58 run 49778845022: build y 29/29 regresiones, Chromium/Firefox/WebKit aprobado
 
 ## R60
 Excavación de cuatro capas horizontales, geometría de escaleras con puertas, actualización de suelo peatonal y dos cámaras adicionales. Pruebas de área y cotas; falta validación WebGL y revisión visual.
+
+## R63
+R62 run 49807785148 completado con éxito. R63 modifica cielo y perfiles luminosos sin añadir luces dinámicas ni cambiar geometría. Smoke genera 8 capturas por perfil y navegador (hasta 48 PNG), metadatos de cámara y métricas, usando calidad baja y partido activo. No se dispone de una serie de referencia R62 equivalente; R63 será la primera base del nuevo protocolo. Pendientes ejecución, inspección y medición física.

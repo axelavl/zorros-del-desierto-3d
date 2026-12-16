@@ -63,6 +63,22 @@ try{
    const full=await sampleState(true);
    assert.equal(full.pixels,empty.pixels);assert.ok(full.triangles>=empty.triangles);
    await writeFile('test-results/'+browserName+'-'+name+'-controlled.json',JSON.stringify({empty,full},null,2));
+   // Fixed low-quality comparison set; no adaptive pixel changes or cinema transitions.
+   // These are actual browser captures, not photographic references or a fidelity score.
+   const referenceViews=[['andes','day'],['andes','evening'],['andes','night'],['frentePacifico','day'],['detalleVIP','day'],['escaleraCancha','day'],['bancaLocal','day'],['pasilloVIP','day']];
+   const captures=[];
+   await page.locator('#view').evaluate(el=>el.scrollIntoView({block:'nearest'}));
+   for(const [key,hour] of referenceViews){
+    const before=await frame();await change('#hour',hour);await click('[data-view="'+key+'"]');await after(before);
+    // Wait for one additional frame after both control changes.
+    await after(await frame());
+    const state=await page.evaluate(()=>({version:window.__zdd.version,...window.__zdd.cameraState,...window.__zdd.renderCounts}));
+    assert.equal(state.hour,hour);assert.equal(state.quality,'low');assert.equal(state.eco,false);assert.equal(state.match,true);
+    const file=browserName+'-'+name+'-ref-'+key+'-'+hour+'.png';
+    await page.locator('#view').screenshot({path:'test-results/'+file,timeout:120000});
+    captures.push({file,key,...state});
+   }
+   await writeFile('test-results/'+browserName+'-'+name+'-references.json',JSON.stringify(captures,null,2));
 
    await writeFile('test-results/'+browserName+'-'+name+'-views.json',JSON.stringify(samples,null,2));
    await page.screenshot({path:'test-results/'+browserName+'-'+name+'.png'});
