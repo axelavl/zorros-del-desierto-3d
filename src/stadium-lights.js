@@ -4,7 +4,7 @@ export function createStadiumLights(T,scene){
  const group=new T.Group();group.visible=false;scene.add(group);
  const c=document.createElement('canvas');c.width=c.height=128;
  const x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);
- g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.07,'rgba(244,249,255,.95)');g.addColorStop(.17,'rgba(213,232,255,.34)');g.addColorStop(.40,'rgba(163,194,244,.075)');g.addColorStop(1,'rgba(143,181,240,0)');x.fillStyle=g;x.fillRect(0,0,128,128);
+ g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.07,'rgba(244,249,255,.95)');g.addColorStop(.17,'rgba(224,237,255,.38)');g.addColorStop(.40,'rgba(163,194,244,.10)');g.addColorStop(1,'rgba(143,181,240,0)');x.fillStyle=g;x.fillRect(0,0,128,128);
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
  const glowMat=new T.SpriteMaterial({map,color:0xffffff,transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false,depthTest:true,toneMapped:false});
  const emitters=[],lights=[];let mode='night',quality='auto';
@@ -16,7 +16,8 @@ export function createStadiumLights(T,scene){
  }
  function glow(p){const sprite=new T.Sprite(glowMat);sprite.position.set(...p);sprite.scale.set(3.3,3.3,1);group.add(sprite);emitters.push(sprite)}
  function refresh(){
-  const night=mode==='night';glowMat.opacity=night?.75:.46;
+  const night=mode==='night';glowMat.opacity=night?.82:.52;
+ for(const sprite of emitters){const size=night?3.65:3.15;sprite.scale.set(size,size,1);}
   for(const light of lights){light.intensity=night?11800:3600;light.castShadow=false;}
   // Two representative banks supply cached architectural shadow maps at HD.
   // Avoid rendering eight independent shadow maps on a phone.

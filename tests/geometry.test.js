@@ -41,3 +41,16 @@ test('every recessed exit has a crown guard on the upper deck edge',()=>{
  for(const list of Object.values(all))for(const p of list){const c=portalCrown(p);assert.ok(c.l<p.l&&c.h>p.h&&c.y>p.floor+2&&c.v>p.front+(p.last+1)*.86-.43);}
  for(const u of rearSupports(all[-2]))assert.ok(!all[-2].some(p=>u>p.l-.39&&u<p.h+.39));
 });
+
+import {arcadeSpecs,openRearDeck,arcadeSupports} from '../src/rear-arcade.js';
+test('rear arcade supports avoid exit footprints and preserve front deck',()=>{
+ const a=Array.from({length:21},(_,r)=>andesRow(plan.andes,r)),p=pacificAccess(plan.pacifico),all=openPassages(a,p,G);
+ for(const side of [1,2]){
+  const spec=arcadeSpecs[side],us=arcadeSupports(side,all[side]);
+  assert.ok(us.length>5);
+  assert.equal(openRearDeck(side,spec.first-1),false);
+  assert.equal(openRearDeck(side,spec.first),true);
+  for(const u of us)assert.ok(!all[side].some(p=>u>p.l-.429&&u<p.h+.429));
+ }
+ assert.equal(openRearDeck(-1,16),false);
+});
