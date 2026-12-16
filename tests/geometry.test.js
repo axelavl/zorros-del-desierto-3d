@@ -54,3 +54,6 @@ test('rear arcade supports avoid exit footprints and preserve front deck',()=>{
  }
  assert.equal(openRearDeck(-1,16),false);
 });
+
+import {roofGrid} from '../src/roof-grid.js';
+test('roof grid has two continuous depth bays per module',()=>{const g=roofGrid(-56.5,56.5,44.06,60.16,22);assert.equal(g.bays.length,44);assert.equal(g.boundaries.length,23);assert.equal(g.boundaries[0],-56.5);assert.equal(g.boundaries.at(-1),56.5);for(const b of g.bays)assert.ok(b.a<b.b&&b.v<b.w);for(let i=0;i<22;i++)assert.equal(g.bays[2*i].w,g.bays[2*i+1].v);});

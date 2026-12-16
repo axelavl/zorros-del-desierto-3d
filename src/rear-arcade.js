@@ -31,6 +31,7 @@ export function addRearArcade(passages,{S,beam,world,concrete,mat}){
     S(side,u,.12,v,.64,.24,.70,plinth);
     S(side,u,h-.10,v,.62,.20,.74,plinth);
     S(side,u,.26,v+.278,.48,.018,.018,joint,false);
+ for(let yy=1.25;yy<h-.3;yy+=1.25)S(side,u,yy,v+.274,.47,.016,.012,joint,false);
    }
   }
   const v=v1-.72,y=yAt(v)-.10;

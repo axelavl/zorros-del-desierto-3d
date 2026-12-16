@@ -151,3 +151,7 @@ Referencias aportadas por el usuario: 99730 (captura visor), 99407/99408/99409 (
 
 ## 4.0.24 · R41 — estructura posterior y remates
 Vídeo Estadio Municipal de Calama.mp4 (124 s): animación del proyecto, contrastada con fotografías construidas. Rellenos macizos de nueve filas posteriores de Andes y Norte sustituidos por losas y pórticos con vigas inclinadas, fuera de huellas de accesos. Se preservan frente, 18 barandas superiores y Pacífico/VIP. Canto continuo en prolongaciones de cubierta, juntas de explanadas y halos nocturnos moderados. Cámaras posteriores Andes/Norte. No se incorpora iluminación lineal naranja ni salas interiores no verificadas. Pruebas estáticas y geométricas; no WebGL ni despliegue verificados. Véase docs/reference-checklist.md.
+
+
+## 4.0.25 · R42 — retícula, pasarela y cerramientos
+Retícula superior de cubiertas principales en dos paños X por módulo; se eliminan redundancias en vigas y barandas de pasarela técnica, completando retornos. Juntas de pilares, divisiones de cerramientos naranjas y marcos del módulo blanco refinados. Dos nuevas cámaras. Planta, asientos y accesos sin cambios. Cotas aproximadas; no se inventan escaleras de servicio. Comprobaciones estáticas y geométricas; sin verificación WebGL ni despliegue.

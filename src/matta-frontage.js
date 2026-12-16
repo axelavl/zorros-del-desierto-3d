@@ -39,7 +39,9 @@ export function addMattaFrontage({S,put,beam,world,mat,concrete,rust,steel,corri
   S(side,u,1.52,65.75,w,.16,.15,orange);
   S(side,u,.57,65.72,w,.90,.14,orange);
   S(side,u,2.25,65.80,w,1.30,.12,grey);
-  for(let x=a+.85;x<b-.4;x+=2.2)L(x,1.92,65.70,x+.18,2.15,65.70,.028,dark);
+  const panels=Math.max(1,Math.ceil(w/2.3));
+ for(let i=1;i<panels;i++){const x=a+w*i/panels;S(side,x,.57,65.635,.036,.90,.022,dark,false);S(side,x,1.52,65.66,.036,.16,.022,dark,false);}
+ for(let x=a+.85;x<b-.4;x+=2.2)L(x,1.92,65.70,x+.18,2.15,65.70,.028,dark);
  }
  // Opaque narrow lower skirt, upper perforated screen remains as modeled.
  S(side,0,10.98,76.19,77,.95,.14,rust,false);
@@ -72,6 +74,8 @@ export function addMattaFrontage({S,put,beam,world,mat,concrete,rust,steel,corri
   const u=booth[0]+1+i*2;
   S(side,u,1.25,86.695,1.72,2.12,.055,white,false);
   S(side,u,1.32,86.731,.32,.17,.016,dark,false);
+ for(const x of [u-.86,u+.86])S(side,x,1.25,86.730,.026,2.12,.019,grey,false);
+ S(side,u,1.205,86.76,.45,.043,.12,grey,false);
  }
  // Simple street posts with orange-painted lower sections, outside the fence.
  for(const u of [-12,12]){
