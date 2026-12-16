@@ -33,3 +33,6 @@ Tratamiento visual natural: iluminación solar, menor relleno ambiental, contras
 
 ## Beta 3.7.1 · R07
 Butacas cercanas con paneles moldeados curvos y biselados, acabado microtexturizado de plástico y tapizado VIP diferenciado. Sombras de contacto instanciadas solo en bloques cercanos. Reflejos derivados del mismo cielo de día/tarde mediante PMREM; se conservan los LOD existentes y las 6.685 posiciones numeradas. Modelos procedurales aproximados, pendientes de verificación visual y medición de FPS.
+
+## Beta 3.8.0 · R08
+Modo noche basado en las nuevas referencias: ocho haces de focos agrupados, 16 postes con luminarias y resplandor generado, cielo nocturno, palcos con iluminación cálida y barandas superiores. Se conserva día y tarde; ?hora=noche abre directamente la vista nocturna. Las luces nocturnas no tienen mapas de sombras dinámicos para limitar el coste móvil; se conservan las sombras de contacto. Geometría y fotometría aproximadas. Sin publicación de las fotos de referencia. Pendiente de validación visual y FPS.

@@ -1,3 +1,4 @@
+import { createStadiumLights } from './stadium-lights.js';
 import { seatingSurfaces } from './seating-surfaces.js';
 import { loadPBR } from './materials.js';
 import * as T from 'three';
@@ -30,7 +31,10 @@ const roofTex=surfaceTexture(T,renderer,'roof');roofTex.repeat.set(30,8);roof.ma
 // Perforations are represented by alpha-tested texture, not thousands of holes.
 const holes=document.createElement('canvas');holes.width=holes.height=128;const hx=holes.getContext('2d');hx.fillStyle='#fff';hx.fillRect(0,0,128,128);hx.fillStyle='#000';for(let y=4;y<128;y+=8)for(let x=4;x<128;x+=8){hx.beginPath();hx.arc(x,y,2.1,0,Math.PI*2);hx.fill()}
 const holeMap=new T.CanvasTexture(holes);holeMap.wrapS=holeMap.wrapT=T.RepeatWrapping;holeMap.repeat.set(2,12);roof.alphaMap=holeMap;roof.alphaTest=.48;roof.side=T.DoubleSide;
-const lamp=new T.MeshStandardMaterial({color:0xe9e4d0,roughness:.26,metalness:.15,emissive:0xffecd1,emissiveIntensity:.08});
+const lamp=new T.MeshStandardMaterial({color:0xe9e4d0,roughness:.26,metalness:.15,emissive:0xf1f5ff,emissiveIntensity:.08});
+const suiteGlow=new T.MeshStandardMaterial({color:0xb5a58c,roughness:.62,metalness:.10,emissive:0xffdcb0,emissiveIntensity:0});
+const corridorLamp=new T.MeshStandardMaterial({color:0xe8dfce,roughness:.5,emissive:0xffebcb,emissiveIntensity:.03});
+const floodlights=createStadiumLights(T,scene);
 const orange=0xe95c19,ivory=0xe4e2db;addLandscape(T,scene);
 const unit=new T.BoxGeometry(1,1,1),groups=new Map(),dummy=new T.Object3D(),Y=new T.Vector3(0,1,0);
 function put(m,x,y,z,w,h,d,rot=0,shadow=true){let key=m.uuid+':'+shadow;if(!groups.has(key))groups.set(key,{m,shadow,a:[]});groups.get(key).a.push([x,y,z,w,h,d,rot]);}
@@ -88,10 +92,20 @@ for(let u=-len/2+2;u<len/2;u+=5.1){
  for(let v=r0;v+2.2<=r1;v+=2.2){let yy=h-.23,lower=h-.50-1.02*(v-r0)/(r1-r0);beam(world(side,u,yy,v),world(side,u,lower,v+2.2),.055,rust);beam(world(side,u,lower,v+2.2),world(side,u,yy,v+2.2),.045,rust)}
 }
 // Four pairs of individual floodlight masts on the long stands.
-for(const center of [-42,-14,14,42])for(const offset of [-1.15,1.15]){
- const u=center+offset,mastTop=h+6.1;beam(world(side,u,h+.32,r1-.28),world(side,u,mastTop,r1-.28),.14,rust);
- for(let j=0;j<4;j++){let yy=mastTop-j*.68;S(side,u,yy,r1-.42,.58,.33,.29,dark);S(side,u,yy,r1-.585,.46,.23,.045,lamp,false);}
+for(const center of [-42,-14,14,42]){
+ const mastTop=h+6.1;floodlights.pair(side,center,mastTop,r1-.28);
+ for(const offset of [-1.15,1.15]){
+ const u=center+offset;beam(world(side,u,h+.32,r1-.28),world(side,u,mastTop,r1-.28),.14,rust);
+ // Four tightly spaced horizontal rows, as seen in the frontal night reference.
+ for(let j=0;j<4;j++){let yy=mastTop-j*.42;S(side,u,yy,r1-.42,.86,.36,.29,dark);for(const dx of [-.21,.21])S(side,u+dx,yy,r1-.585,.36,.28,.045,lamp,false);}
+ floodlights.glow(world(side,u,mastTop-.63,r1-.82));
+ }
 }
+// Roof maintenance walkway and warm concourse fixtures.
+for(let u=-len/2+1;u<len/2;u+=2.6)beam(world(side,u,h+.32,r1-.45),world(side,u,h+1.14,r1-.45),.04,steel);
+for(const yy of [h+.72,h+1.12])beam(world(side,-len/2,yy,r1-.45),world(side,len/2,yy,r1-.45),.04,steel);
+for(let u=-len/2+4;u<len/2;u+=8){S(side,u,h-.29,r1-2,1.0,.09,.18,corridorLamp,false);}
+
 }
 // Perimeter circulation: raised front wall, steel stairs, yellow nosings and landing rails.
 // Stairs are aligned with the existing aisles; seating coordinates are unchanged.
@@ -113,7 +127,12 @@ const frame=mat(0xd1d5d2,.52,.32),windowDark=mat(0x26383e,.34,.12),upholstery=ma
 S(-1,0,11.8,58.65,112,3.3,.7,concrete);
 for(let i=0;i<20;i++){const u=-49+i*5.15;
  S(-1,u,13.12,57.94,4.95,1.95,.22,windowDark);
- for(const offset of [-1.24,1.24])S(-1,u+offset,13.12,57.75,2.37,1.72,.055,glass);
+ for(const offset of [-1.24,1.24])S(-1,u+offset,13.12,57.75,2.37,1.72,.055,(i%5!==1&&i%7!==3)?suiteGlow:glass);
+ // Upper open press gallery, horizontal rails and structural posts.
+ S(-1,u,14.50,57.6,4.9,.14,.65,concrete);
+ for(const v of [-2.42,2.42])S(-1,u+v,14.97,57.2,.07,.95,.08,frame,false);
+ for(const yy of [14.68,15.37])S(-1,u,yy,57.2,4.9,.045,.045,frame,false);
+
  for(const offset of [-2.48,0,2.48])S(-1,u+offset,13.12,57.65,.085,2.04,.13,frame,false);
  for(const yy of [12.17,13.15,14.07])S(-1,u,yy,57.65,4.95,.065,.13,frame,false);
  S(-1,u,12.0,57.8,5.05,.26,.8,concrete);
@@ -216,7 +235,19 @@ function zoom(f){camera.fov=T.MathUtils.clamp(camera.fov*f,28,85);camera.updateP
 canvas.addEventListener('pointermove',e=>{if(!inside||!touches.has(e.pointerId))return;let a=touches.get(e.pointerId);touches.set(e.pointerId,[e.clientX,e.clientY]);if(touches.size===2){let [p,q]=touches.values(),d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(lastPinch>0)zoom(lastPinch/Math.max(d,1));lastPinch=d;return}if(touches.size===1){yaw-=(e.clientX-a[0])*.004;pitch=T.MathUtils.clamp(pitch-(e.clientY-a[1])*.004,-1.35,1.35);look()}});
 for(const evt of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(evt,e=>{touches.delete(e.pointerId);lastPinch=0});canvas.addEventListener('wheel',e=>{if(inside){e.preventDefault();zoom(e.deltaY>0?1.08:.92)}},{passive:false});
 $('plus').onclick=()=>zoom(.86);$('minus').onclick=()=>zoom(1.16);
-$('hour').onchange=()=>{const dusk=$('hour').value==='evening';sun.position.set(dusk?-95:-72,dusk?28:95,40);sun.color.set(dusk?0xffc181:0xffedda);scene.background=sky(dusk);setSkyEnvironment(dusk);scene.fog.color.set(dusk?0xd4b39b:0xc4d7df);hemi.color.set(dusk?0xd6e4f6:0xe9f4ff);hemi.intensity=dusk?.82:1.12;sun.shadow.needsUpdate=true;renderer.shadowMap.needsUpdate=true};
+function setHour(){
+ const mode=$('hour').value,dusk=mode==='evening',night=mode==='night';
+ sun.visible=!night;sun.position.set(dusk?-95:-72,dusk?28:95,40);sun.color.set(dusk?0xffc181:0xffedda);
+ if(night){scene.background=new T.Color(0x080f1d);scene.fog.color.set(0x101725);scene.fog.density=.00085;scene.environmentIntensity=.075;}
+ else{scene.background=sky(dusk);setSkyEnvironment(dusk);scene.fog.color.set(dusk?0xd4b39b:0xc4d7df);scene.fog.density=.00145;}
+ hemi.color.set(night?0xc4dcff:dusk?0xd6e4f6:0xe9f4ff);hemi.intensity=night?.38:dusk?.82:1.12;
+ floodlights.setActive(night);lamp.emissiveIntensity=night?8:.08;corridorLamp.emissiveIntensity=night?3:.03;
+ suiteGlow.emissiveIntensity=night?.85:0;suiteGlow.color.set(night?0xb5a58c:0x547580);suiteGlow.roughness=night?.62:.19;suiteGlow.metalness=night?.10:.55;
+ renderer.toneMappingExposure=night?1.15:1.04;sun.shadow.needsUpdate=true;renderer.shadowMap.needsUpdate=true;
+}
+$('hour').onchange=setHour;
+if(new URLSearchParams(location.search).get('hora')==='noche')$('hour').value='night';
+setHour();
 let adaptiveRatio=Math.min(devicePixelRatio,1.65),slowWindows=0,fastWindows=0;
 function resize(){const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 $('quality').onchange=()=>{const q=$('quality').value;adaptiveRatio=Math.min(devicePixelRatio,q==='high'?2:q==='low'?1:1.65);renderer.setPixelRatio(adaptiveRatio);match.crowd.setQuality(q);seatLOD.setQuality(q);slowWindows=fastWindows=0;renderer.shadowMap.enabled=q!=='low';renderer.shadowMap.needsUpdate=true;resize()};
@@ -227,8 +258,8 @@ function rows(){let s=plan[$('tribune').value][+$('sector').value-1];fill($('row
 function nums(){let s=plan[$('tribune').value][+$('sector').value-1];fill($('seat'),s.rows[+$('row').value].map(n=>[n,n]))}
 $('tribune').onchange=sectors;$('sector').onchange=rows;$('row').onchange=nums;sectors();
 $('go').onclick=()=>{let tab=$('tribune').value,r=+$('row').value,n=+$('seat').value,side=tab==='andes'?1:-1,rr=tab==='vip'?20-r:r,u=tab==='vip'?(n-29)*.49:(n-114.5)*.48;enter({name:tab.toUpperCase()+' · sector '+$('sector').value+' · '+$('row').selectedOptions[0].text+' · '+n,p:world(side,u,1+rr*.49+1.45,39+rr*.86),t:[0,1,0]});document.querySelectorAll('[data-view]').forEach(b=>b.classList.remove('active'));canvas.scrollIntoView({block:'nearest'})};
-let frames=0,t0=performance.now();document.addEventListener('visibilitychange',()=>{frames=0;t0=performance.now();slowWindows=fastWindows=0});renderer.setAnimationLoop(t=>{if(document.hidden)return;if(controls.enabled)controls.update();seatLOD.update(camera,t);match.update(t,camera);renderer.render(scene,camera);frames++;if(t-t0>1800){const fps=Math.round(frames*1000/(t-t0));$('status').textContent='Beta 3.7.1 · '+fps+' FPS · '+adaptiveRatio.toFixed(2)+'×';$('perf').textContent='Three.js r'+T.REVISION+' · '+renderer.info.render.calls+' llamadas · '+renderer.info.render.triangles.toLocaleString('es-CL')+' triángulos · '+seatLOD.nearSeats.toLocaleString('es-CL')+' asientos de alta definición · '+canvas.width+' × '+canvas.height+' px · '+pbrState;if($('quality').value==='auto'){slowWindows=fps<29?slowWindows+1:0;fastWindows=fps>53?fastWindows+1:0;let next=adaptiveRatio;if(slowWindows>=2)next=Math.max(Math.min(devicePixelRatio,1),adaptiveRatio-.15);else if(fastWindows>=4)next=Math.min(devicePixelRatio,1.65,adaptiveRatio+.10);if(Math.abs(next-adaptiveRatio)>.001){adaptiveRatio=next;renderer.setPixelRatio(next);resize();slowWindows=fastWindows=0}}frames=0;t0=t}});
-window.__zdd={version:'3.7.1-beta',seatBlocks:seatLOD.blocks,crowdBlocks:match.crowd.blocks,seatTotal,totals,gallerySeats:gallery.length,matchFans:match.count,matchPlayers:match.players,renderer:'Three.js r'+T.REVISION};
+let frames=0,t0=performance.now();document.addEventListener('visibilitychange',()=>{frames=0;t0=performance.now();slowWindows=fastWindows=0});renderer.setAnimationLoop(t=>{if(document.hidden)return;if(controls.enabled)controls.update();seatLOD.update(camera,t);match.update(t,camera);renderer.render(scene,camera);frames++;if(t-t0>1800){const fps=Math.round(frames*1000/(t-t0));$('status').textContent='Beta 3.8.0 · '+fps+' FPS · '+adaptiveRatio.toFixed(2)+'×';$('perf').textContent='Three.js r'+T.REVISION+' · '+renderer.info.render.calls+' llamadas · '+renderer.info.render.triangles.toLocaleString('es-CL')+' triángulos · '+seatLOD.nearSeats.toLocaleString('es-CL')+' asientos de alta definición · '+canvas.width+' × '+canvas.height+' px · '+pbrState;if($('quality').value==='auto'){slowWindows=fps<29?slowWindows+1:0;fastWindows=fps>53?fastWindows+1:0;let next=adaptiveRatio;if(slowWindows>=2)next=Math.max(Math.min(devicePixelRatio,1),adaptiveRatio-.15);else if(fastWindows>=4)next=Math.min(devicePixelRatio,1.65,adaptiveRatio+.10);if(Math.abs(next-adaptiveRatio)>.001){adaptiveRatio=next;renderer.setPixelRatio(next);resize();slowWindows=fastWindows=0}}frames=0;t0=t}});
+window.__zdd={version:'3.8.0-beta',seatBlocks:seatLOD.blocks,crowdBlocks:match.crowd.blocks,seatTotal,totals,gallerySeats:gallery.length,matchFans:match.count,matchPlayers:match.players,renderer:'Three.js r'+T.REVISION};
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();$('status').textContent='Contexto gráfico perdido · recarga la página';renderer.setAnimationLoop(null)});
 }
 try{start()}catch(e){$('status').textContent='Error al iniciar: '+e.message;console.error(e)}
