@@ -1,3 +1,4 @@
+import {athleteMotion,ballMotion} from './match-motion.js';
 // Original procedural athletes, not scanned or licensed player likenesses.
 // One instanced draw per shared body primitive, rather than one draw per limb.
 export function createPlayers(T,group,rng){
@@ -21,10 +22,9 @@ export function createPlayers(T,group,rng){
  function oval(x,y,z,s,c){transform(x,y,z,a);q.setFromAxisAngle(up,heading);write('ell',a,q,[s[0],s[1]*H,s[2]],c)}
  function limb(A,B,r,c){transform(...A,a);transform(...B,b);axis.copy(b).sub(a);mid.copy(a).add(b).multiplyScalar(.5);const len=axis.length();q.setFromUnitVectors(up,axis.normalize());write('tube',mid,q,[r,len,r],c)}
  // Subtle contact shadow, separated from geometry so shadow maps can stay cached.
- function pose(p,t){person=p;H=p.height;const moving=!p.keeper&&p.team!==2;const cycle=t*.001*(moving?1.15:.65)+p.phase;
- const stride=moving?1:.22;px=p.x+Math.sin(cycle*.56)*1.5*stride;pz=p.z+Math.cos(cycle*.56)*.8*stride;
- heading=Math.atan2(Math.cos(cycle*.56)*1.5,-Math.sin(cycle*.56)*.8)+(moving?0:p.phase);
- const gait=cycle*4.4,bob=.026*Math.abs(Math.sin(gait))*stride;
+ function pose(p,t){person=p;H=p.height;const motion=athleteMotion(p,t);
+ px=motion.x;pz=motion.z;heading=motion.heading;
+ const {stride,gait}=motion,bob=.026*Math.abs(Math.sin(gait))*stride;
  transform(0,0,0,a);a.y=.184;write('shadow',a,flat,[.27,.37,1]);
  transform(0,1.29+bob,0,a);q.setFromAxisAngle(up,heading);write('shirt',a,q,[.185,.49*H,.112],p.shirt);
  if(p.team<2)decals.place(p.i,1.29+bob,transform,heading);
@@ -48,7 +48,7 @@ export function createPlayers(T,group,rng){
  }
  function update(t){for(const key in defs)indices[key]=0;for(const p of athletes)pose(p,t);decals.update();for(const v of Object.values(defs)){v.mesh.count=indices[Object.keys(defs).find(k=>defs[k]===v)];v.mesh.instanceMatrix.needsUpdate=true;if(v.mesh.instanceColor)v.mesh.instanceColor.needsUpdate=true}}
  update(0);
- return {count:athletes.length,update};
+ return {count:athletes.length,update,ballAt:t=>ballMotion(athletes,t)};
 }
 
 function makeNumbers(T,group,athletes){

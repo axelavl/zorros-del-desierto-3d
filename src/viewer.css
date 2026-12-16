@@ -33,3 +33,5 @@ canvas:focus-visible{outline:2px solid #ef792d;outline-offset:-2px}
 #nav-mode{color:#fff;max-width:92px} .nav-readout{max-width:calc(100vw - 95px)}
 
 .nav-panel button:disabled{opacity:.38;cursor:not-allowed}.nav-panel button:disabled.moving{background:#152328e8}
+
+#match-audio[aria-pressed=true]{background:#d9671d;border-color:#ffad76}.audio-option input{width:100px;accent-color:#e87830}

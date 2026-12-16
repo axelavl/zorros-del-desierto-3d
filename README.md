@@ -175,3 +175,7 @@ Cámara opcional a 1,62 m del suelo calculada sobre superficies de hormigón, c�
 
 ## 4.0.30 · R47 — materiales y ventanales
 Hormigón con variación en escala mundial según cara dominante, acero gris con microvariación y estructura cobriza con pátina moderada. Perfiles visuales ligero/detallado: calidad baja o ahorro omiten ruido fino y clearcoat del vidrio. Vidrios de palcos con transparencia angular y opacidad ajustada al horario, agrupados en tramos de 12 m para ordenar mejor la transparencia sin una llamada por ventanal. Sin alterar geometría ni colores de butacas. Comprobaciones de JavaScript, generación de código shader y perfiles; GLSL/WebGL y mejora de FPS no verificados en dispositivo.
+
+
+## 4.0.31 · R48 — ambiente de partido
+Desplazamientos de futbolistas con orientación tangencial a su trayectoria, balón vinculado a una secuencia cíclica de pases ilustrativos, rasgos faciales adicionales en aficionados de pie y balanceo procedural sutil de instancias de público. En calidad baja o ahorro se desactiva el balanceo y se limita la frecuencia de actualización. Sonido ambiental sintético opcional mediante Web Audio, volumen y pausa al ocultar pestaña o desactivar partido; no se usan grabaciones ni cánticos reales. No es una simulación táctica ni una reproducción de un partido real. Pruebas matemáticas de pases y sintaxis; GLSL, reproducción de audio, FPS y despliegue pendientes de comprobación en navegador.

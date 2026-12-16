@@ -76,7 +76,7 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen}
  const ballCanvas=document.createElement('canvas');ballCanvas.width=256;ballCanvas.height=128;const bc=ballCanvas.getContext('2d');bc.fillStyle='#eee9de';bc.fillRect(0,0,256,128);bc.fillStyle='#343537';for(let row=0;row<4;row++)for(let j=0;j<7;j++){const cx=j*40+(row%2)*20,cy=row*38;bc.beginPath();for(let i=0;i<5;i++){const a=i*Math.PI*2/5-Math.PI/2,x=cx+9*Math.cos(a),y=cy+9*Math.sin(a);i?bc.lineTo(x,y):bc.moveTo(x,y)}bc.closePath();bc.fill()}const ballTex=new T.CanvasTexture(ballCanvas);ballTex.colorSpace=T.SRGBColorSpace;ball.material.map=ballTex;ball.material.needsUpdate=true;ball.position.set(-1,.28,2);group.add(ball);
  const scoreboard=document.createElement('canvas');scoreboard.width=1024;scoreboard.height=656;const q=scoreboard.getContext('2d');q.fillStyle='#10191b';q.fillRect(0,0,1024,656);q.fillStyle='#e77527';q.font='bold 50px Arial';q.textAlign='center';q.fillText('ZORROS DEL DESIERTO',512,85);q.fillStyle='#ededdf';q.font='bold 80px Arial';q.fillText('COB            VIS',512,220);q.font='bold 162px Arial';q.fillText('2 – 1',512,430);q.font='52px Arial';q.fillText('68′   ·   2° TIEMPO',512,565);q.fillStyle='rgba(0,0,0,.15)';for(let y=0;y<656;y+=4)q.fillRect(0,y,1024,1);const led=new T.CanvasTexture(scoreboard);led.colorSpace=T.SRGBColorSpace;const empty=screen.material.map;
  let animationStep=1000/45,lastAthlete=-Infinity;
- const match={active:true,count:n,players:athletes.count,crowd,details,setQuality(q){crowd.setQuality(q);animationStep=1000/(q==='low'?20:q==='high'?60:30);lastAthlete=-Infinity;},setActive(v){this.active=v;group.visible=v;screen.material.map=v?led:empty;screen.material.needsUpdate=true},update(t,camera){if(!this.active)return;crowd.update(camera,t);if(t-lastAthlete>=animationStep-1){lastAthlete=t;athletes.update(t);details.update(t);}if(t-lastCloth>80){lastCloth=t;for(const b of banners){const p=b.mesh.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),loose=Math.max(0,Math.min(1,.5-y));p.setZ(i,.045*Math.sin(x*4.3)+.02*Math.sin(x*9.1+y*6)+loose*.032*Math.sin(x*3.1-t*.004+b.phase));}p.needsUpdate=true;b.mesh.geometry.computeVertexNormals();}}ball.position.set(-1+2.2*Math.sin(t*.0007),.28,2+1.25*Math.sin(t*.0009));ball.rotation.z=-t*.004;ball.rotation.x=t*.002}};match.setActive(true);return match;
+ const match={active:true,count:n,players:athletes.count,crowd,details,setQuality(q){crowd.setQuality(q);animationStep=1000/(q==='low'?20:q==='high'?60:30);lastAthlete=-Infinity;},setActive(v){this.active=v;group.visible=v;screen.material.map=v?led:empty;screen.material.needsUpdate=true},update(t,camera){if(!this.active)return;crowd.update(camera,t);if(t-lastAthlete>=animationStep-1){lastAthlete=t;athletes.update(t);details.update(t);}if(t-lastCloth>80){lastCloth=t;for(const b of banners){const p=b.mesh.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),loose=Math.max(0,Math.min(1,.5-y));p.setZ(i,.045*Math.sin(x*4.3)+.02*Math.sin(x*9.1+y*6)+loose*.032*Math.sin(x*3.1-t*.004+b.phase));}p.needsUpdate=true;b.mesh.geometry.computeVertexNormals();}}const b=athletes.ballAt(t);ball.position.set(b.x,b.y,b.z);ball.rotation.z=-t*.004;ball.rotation.x=t*.002}};match.setActive(true);return match;
 }
 
  // Seated synthetic supporters: colored, merged meshes with two geometric LODs.
@@ -86,6 +86,17 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen}
  const skins=[0x936345,0xba835b,0xd0a17b,0x734b36,0xab795d,0xd8aa85,0x89583d,0xc4926b];
  const trousers=[0x30363c,0x49535b,0x24282b,0x62605b];
  const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.88});
+ const crowdTime={value:0},crowdMotion={value:1};
+ material.onBeforeCompile=shader=>{shader.uniforms.uCrowdTime=crowdTime;shader.uniforms.uCrowdMotion=crowdMotion;shader.vertexShader='uniform float uCrowdTime;\nuniform float uCrowdMotion;\n'+shader.vertexShader;shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+ #ifdef USE_INSTANCING
+ if(uCrowdMotion>.5){
+  float phase=dot(instanceMatrix[3].xz,vec2(.47,.73));
+  float weight=smoothstep(.45,1.25,position.y);
+  transformed.x+=weight*.024*sin(uCrowdTime*1.8+phase);
+  transformed.z+=weight*.018*sin(uCrowdTime*2.1+phase*.8);
+  transformed.y+=smoothstep(1.1,1.9,position.y)*.025*sin(uCrowdTime*3.2+phase);
+ }
+ #endif`);};material.customProgramCacheKey=()=> 'zdd-crowd-motion-r48';
  const seatedVariants=10,variants=16,geoms=[],v3=(a)=>new T.Vector3(...a),up=new T.Vector3(0,1,0),color=new T.Color();
  function model(k,detail){
  const near=detail===2,far=detail===0,standing=k>=seatedVariants;
@@ -99,6 +110,7 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen}
  ell([0,1.29*h,0],[shoulder,.25*h,.105],shirt);
  ell([0,1.68*h,.012],[.085,.115,.086],skin);
  ell([0,1.74*h,-.008],[.092,.068,.092],hair);
+ if(near){ell([0,1.665*h,.094],[.023,.029,.022],skin);for(const sign of [-1,1]){ell([sign*.031,1.699*h,.09],[.011,.006,.004],0x49382d);ell([sign*.086,1.67*h,.01],[.014,.024,.018],skin);}ell([0,1.635*h,.091],[.022,.004,.005],0x82543f);}
  if(!far){
  ell([0,1.53*h,0],[.051,.067,.050],skin);
  ell([0,1.04*h,0],[.146,.11,.102],pants);
@@ -147,5 +159,5 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen}
  mesh.computeBoundingSphere();group.add(mesh);block.meshes.push({mesh,k})}
  }
  let last=-Infinity,quality='auto';
- return {blocks:blocks.size,setQuality(q){quality=q;last=-Infinity},update(camera,t){if(t-last<250)return;last=t;const near=quality==='low'?0:quality==='high'?24:14,mid=quality==='low'?14:quality==='high'?65:45;for(const b of blocks.values()){const distance=camera.position.distanceTo(b.p);const lod=near>0&&distance<near+(b.lod===2?3:0)?2:distance<mid+(b.lod===1?4:0)?1:0;if(lod===b.lod)continue;b.lod=lod;for(const {mesh,k} of b.meshes){mesh.geometry=geoms[k][lod];mesh.computeBoundingSphere()}}}};
+ return {blocks:blocks.size,setQuality(q){quality=q;crowdMotion.value=q==='low'?0:1;last=-Infinity},update(camera,t){crowdTime.value=t*.001;if(t-last<250)return;last=t;const near=quality==='low'?0:quality==='high'?24:14,mid=quality==='low'?14:quality==='high'?65:45;for(const b of blocks.values()){const distance=camera.position.distanceTo(b.p);const lod=near>0&&distance<near+(b.lod===2?3:0)?2:distance<mid+(b.lod===1?4:0)?1:0;if(lod===b.lod)continue;b.lod=lod;for(const {mesh,k} of b.meshes){mesh.geometry=geoms[k][lod];mesh.computeBoundingSphere()}}}};
  }

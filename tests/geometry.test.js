@@ -114,3 +114,11 @@ test('weather shader variants share detail uniform and retain shader includes',(
  }
  const m={};glassFresnel(m);const sh={fragmentShader:'#include <color_fragment>'};m.onBeforeCompile(sh);assert.ok(sh.fragmentShader.includes('diffuseColor.a=clamp'));
 });
+
+import {athleteMotion,ballMotion} from '../src/match-motion.js';
+test('illustrative passes remain continuous and within pitch',()=>{
+ const players=Array.from({length:25},(_,i)=>({i,x:(i%5-2)*12,z:(i%4-1.5)*12,phase:i*.32,team:i<11?0:i<22?1:2,keeper:i===0||i===11}));
+ for(let t=0;t<100000;t+=137){const b=ballMotion(players,t);assert.ok([b.x,b.y,b.z].every(Number.isFinite)&&Math.abs(b.x)<52.5&&Math.abs(b.z)<34&&b.y>=.28&&b.y<=.61);}
+ for(let t=3300;t<100000;t+=3300){const a=ballMotion(players,t-.001),b=ballMotion(players,t);assert.ok(Math.hypot(a.x-b.x,a.z-b.z,a.y-b.y)<.001);}
+ assert.ok(athleteMotion(players[2],1000).stride>athleteMotion(players[0],1000).stride);
+});
