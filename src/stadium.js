@@ -146,13 +146,23 @@ for(let u=-len/2+2;u<len/2;u+=5.1){
  for(let v=r0;v+2.2<=r1;v+=2.2){let yy=h-.23,lower=h-.50-1.02*(v-r0)/(r1-r0);beam(world(side,u,yy,v),world(side,u,lower,v+2.2),.055,rust);beam(world(side,u,lower,v+2.2),world(side,u,yy,v+2.2),.045,rust)}
 }
 // Four pairs of individual floodlight masts on the long stands.
-for(const center of [-42,-14,14,42]){
- const mastTop=h+8;floodlights.pair(side,center,mastTop,r1-.28);
+// Source v2.11: roof extensions towards opposite ends of the two long stands.
+const edge=(side===1?1:-1)*len/2,far=edge+(side===1?12:-18),lo=Math.min(edge,far),hi=Math.max(edge,far),mid=(r0+r1)/2;
+for(let u=lo;u<hi;u+=3){const b=Math.min(hi,u+3);S(side,(u+b)/2,h+.27,mid,b-u-.025,.095,r1-r0,roof);
+for(const v of [r0,mid,r1])beam(world(side,u,h+.36,v),world(side,b,h+.36,v),.20,rust);
+for(const [v,w] of [[r0,mid],[mid,r1]]){beam(world(side,u,h+.36,v),world(side,b,h+.36,w),.105,rust);beam(world(side,b,h+.36,v),world(side,u,h+.36,w),.105,rust);}}
+S(side,(lo+hi)/2,h-.48,r0,hi-lo,.40,.28,rust);
+for(const v of [r0,r1])beam(world(side,far,top-1.1,v),world(side,far,h-.35,v),.22,rust);
+for(let v=r0;v<r1;v+=.55)beam(world(side,far,top-1.1,v),world(side,far,h-.35,v),.065,rust);
+beam(world(side,far,top-1.1,r0),world(side,far,top-1.1,r1),.19,rust);
+beam(world(side,far,top-1.1,r0),world(side,far,h,r1),.13,rust);
+for(const center of [-len*.37,-len*.125,len*.125,len*.37]){
+ const mastTop=h+8,mastV=back-.2;floodlights.pair(side,center,mastTop,mastV);
  for(const offset of [-.73,.73]){
- const u=center+offset;beam(world(side,u,h+.32,r1-.28),world(side,u,mastTop,r1-.28),.14,rust);
+ const u=center+offset;beam(world(side,u,h+.32,mastV),world(side,u,mastTop,mastV),.21,rust);
  // Four tightly spaced horizontal rows, as seen in the frontal night reference.
- for(let j=0;j<4;j++){let yy=mastTop-j*.42;S(side,u,yy,r1-.42,.86,.36,.29,dark);for(const dx of [-.21,.21])S(side,u+dx,yy,r1-.585,.36,.28,.045,lamp,false);}
- floodlights.glow(world(side,u,mastTop-.63,r1-.82));
+ for(let j=0;j<5;j++){let yy=mastTop-.3-j*.73;S(side,u+.15,yy,mastV-.32,.76,.30,.40,dark);for(const dx of [-.06,.36])S(side,u+dx,yy,mastV-.54,.28,.25,.06,lamp,false);}
+ floodlights.glow(world(side,u,mastTop-1.76,mastV-.82));
  }
 }
 // Roof maintenance walkway and warm concourse fixtures.
@@ -198,26 +208,32 @@ for(let u=-12;u<=12;u+=3)S(-1,u,bridgeY-1.7,bridgeV+2.41,.12,2,.12,steel,false);
 const frame=mat(0xd1d5d2,.52,.32),windowDark=mat(0x26383e,.76,.06),upholstery=mat(0xb9ad96,.91);
 const suiteGlass=new T.MeshPhysicalMaterial({color:0x91adb4,roughness:.16,metalness:.08,transparent:true,opacity:.29,depthWrite:false,clearcoat:.65,clearcoatRoughness:.16,envMapIntensity:1.1});
 const suiteCeiling=mat(0xb5b4ab,.94),suiteDesk=mat(0x6b6a61,.87),fascia=mat(0xd4d2c8,.85);
-S(-1,0,11.8,60.75,112,3.3,.7,concrete);
+const sourceBack=39+22*.86,sourceTop=1+22*.49,cv=sourceBack-3.6,cy=sourceTop-.65,py=sourceTop+1.9;
+S(-1,0,cy+.1,cv+1.9,103,2.25,.21,fascia);
+S(-1,0,cy-1.05,cv,103,.34,4.1,concrete);
+S(-1,0,cy+1.45,cv,103,.22,4.2,concrete);
 for(let i=0;i<20;i++){const u=-49+i*5.15;
- // Real depth behind glazing: partition walls, ceiling, desks and recessed back wall.
- S(-1,u,13.12,60.28,4.95,1.95,.15,i%5===1||i%7===3?windowDark:suiteGlow);
- S(-1,u-2.51,13.12,59,.14,1.94,2.55,fascia);
- S(-1,u,12.13,59.04,5.0,.13,2.68,concrete);
- S(-1,u,14.10,59.04,5.0,.12,2.68,suiteCeiling);
- S(-1,u,12.92,59.18,3.90,.09,.62,suiteDesk);
- for(const off of [-1.5,-.5,.5,1.5]){S(-1,u+off,12.65,59.18,.055,.50,.055,frame,false);S(-1,u+off,13.01,59.35,.42,.25,.08,windowDark,false);}
- S(-1,u,14.045,59.05,2.5,.035,.10,corridorLamp,false);
- for(const offset of [-1.24,1.24])S(-1,u+offset,13.12,57.75,2.37,1.72,.022,suiteGlass,false);
- // Upper open press gallery, horizontal rails and structural posts.
- S(-1,u,14.50,57.6,4.9,.14,.65,concrete);
- for(const v of [-2.42,2.42])S(-1,u+v,14.97,57.2,.07,.95,.08,frame,false);
- for(const yy of [14.68,15.37])S(-1,u,yy,57.2,4.9,.045,.045,frame,false);
-
- for(const offset of [-2.48,0,2.48])S(-1,u+offset,13.12,57.65,.085,2.04,.13,frame,false);
- for(const yy of [12.17,13.15,14.07])S(-1,u,yy,57.65,4.95,.065,.13,frame,false);
- S(-1,u,11.88,57.8,5.05,.47,.8,fascia);
- S(-1,u,14.25,58,5.15,.25,3.5,concrete);
+ S(-1,u,cy+.05,cv+1.70,4.95,1.95,.12,i%5===1||i%7===3?windowDark:suiteGlow);
+ S(-1,u-2.51,cy+.05,cv,.14,1.94,3.55,fascia);
+ S(-1,u,cy-1.0,cv,5,.13,3.7,concrete);
+ S(-1,u,cy+1.12,cv,5,.12,3.7,suiteCeiling);
+ S(-1,u,cy-.18,cv+.65,3.9,.09,.62,suiteDesk);
+ for(const offset of [-1.24,1.24])S(-1,u+offset,cy+.05,cv-1.98,2.37,1.72,.022,suiteGlass,false);
+ for(const offset of [-2.48,0,2.48])S(-1,u+offset,cy+.05,cv-2.08,.085,2.04,.13,frame,false);
+ for(const yy of [cy-.82,cy+.78])S(-1,u,yy,cv-2.08,4.95,.085,.13,frame,false);
+ S(-1,u,cy-.82,cv-2.04,5.04,.38,.18,fascia);
+ S(-1,u,cy+1.08,cv+.3,2.5,.035,.10,corridorLamp,false);
+}
+S(-1,0,py-.4,cv,103,.32,3.8,concrete);
+S(-1,0,py+.65,cv+1.8,103,1.9,.2,windowDark);
+for(let i=0;i<10;i++){const u=-45+i*10;S(-1,u,py+.35,cv+.45,9.8,1.30,.10,glass);S(-1,u-4.9,py+.3,cv+.3,.12,1.8,.18,rust);S(-1,u,py+.37,cv-1.92,9.8,.075,.09,frame,false);for(let j=-4;j<=4;j+=2)beam(world(-1,u+j,py-.35,cv-1.92),world(-1,u+j,py+.38,cv-1.92),.06,frame);S(-1,u,py+1.2,cv-1.9,.85,.06,.12,corridorLamp,false);}
+const redBand=mat(0xa53b31,.85);for(const u of [-24,-4,16])S(-1,u,sourceTop+.32,sourceBack-5.72,12,.34,.12,redBand,false);
+// VIP armrests and support feet from source v2.11; no extra numbered seats.
+const vipArm=mat(0x71432c,.75),vipEdge=mat(0xa89b86,.88);
+for(const seat of mapped.filter(s=>s.vip)){
+ S(-1,seat.u,seat.y+.07,seat.v-.025,.09,.14,.22,dark,false);
+ for(const offset of [-.225,.225]){S(-1,seat.u+offset,seat.y+.26,seat.v-.035,.045,.24,.055,vipEdge,false);S(-1,seat.u+offset,seat.y+.38,seat.v-.025,.075,.065,.39,vipArm,false);}
+ S(-1,seat.u,seat.y+.61,seat.v+.15,.35,.08,.11,upholstery,false);
 }
 const vipFront=bridgeV-.13,vipFloor=bridgeY;
 S(-1,0,vipFloor-.17,vipFront,30.1,.25,.7,concrete);
@@ -263,6 +279,26 @@ for(const side of [-1,1,-2,2]){
 
 function labelTexture(){const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d');x.fillStyle='#262b29';x.fillRect(0,0,1024,512);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;return tex}
 const screen=new T.Mesh(new T.PlaneGeometry(7.2,5.2),new T.MeshBasicMaterial({map:labelTexture()}));screen.position.set(-79.07,15.1,4.5);screen.rotation.y=Math.PI/2;scene.add(screen);
+// Exterior corner concourses and gallery rakers from v2.11.
+for(const sign of [-1,1])for(let z=-35;z<=35;z+=7){beam([sign*67,2.1,z],[sign*76.1,11.1,z],.66,concrete);put(concrete,sign*76.1,3,z,.56,6,.66);beam([sign*76.1,5.5,z],[sign*79,9.9,z],.48,concrete);}
+for(const sx of [-1,1])for(const sz of [-1,1]){
+ put(concrete,sx*69,.2,sz*51,18,.4,19,0,false);
+ for(let j=0;j<4;j++){const h=.16*(j+1),x=sx*(81-j*.53);put(concrete,x,.4+h/2,sz*55,.54,h,9.2);put(rust,x+sx*.25,.4+h+.008,sz*55,.055,.018,9.2,0,false);}
+ for(const z of [50.2,59.8]){beam([sx*81.1,.95,sz*z],[sx*78.8,1.58,sz*z],.07,steel);for(let j=0;j<3;j++)beam([sx*(81-j*.9),.2+j*.18,sz*z],[sx*(81-j*.9),1.05+j*.18,sz*z],.055,steel);}
+}
+// Frontage Matta/Bilbao: mirror only the facade, exactly as in source; approximate dimensions.
+const facadeX=-85.8,ivoryWall=mat(0xe2e0d9),clad=mat(0x534035),ribMat=mat(0x776050),pave=mat(0xb6b2a8);
+put(pave,-91.1,.015,49,12.1,.16,48,0,false);
+function facadeWall(a,b,y,h,m,x=facadeX){put(m,x,y,100-(a+b)/2,.36,h,b-a);}
+function facadeRib(a,b,y,h){facadeWall(a,b,y,h,clad);for(let z=a+.15;z<b;z+=.31)put(ribMat,facadeX-.20,y,100-z,.075,h,.037,0,false);}
+facadeRib(27,35,1.86,3.6);facadeRib(54,73,1.86,3.6);facadeWall(54,73,1.18,2.36,ivoryWall,facadeX-.27);
+for(const [a,b] of [[27,35],[54,73]])facadeWall(a,b,3.75,.19,ivoryWall);
+for(let j=0;j<5;j++){const z=100-(57+j*2.5);put(ivoryWall,facadeX-.47,1.1,z,.06,2.04,2.12);put(steel,facadeX-.515,1.12,z,.015,.14,.31,0,false);}
+for(const z of [35,41.33,47.67,54]){put(ivoryWall,facadeX,2.12,100-z,.75,4.24,.66);put(ivoryWall,facadeX-.02,4.26,100-z,.80,.36,.72);}
+for(let j=0;j<3;j++){const a=35.36+j*6.333,b=a+5.60,m=(a+b)/2;facadeRib(a,b,3.04,.98);facadeWall(a,b,2.45,.18,ivoryWall);facadeWall(a,b,3.68,.19,ivoryWall);for(const [l,r] of [[a,m-.045],[m+.045,b]]){put(fenceMesh,facadeX-.05,1.175,100-(l+r)/2,.022,2.19,r-l,0,false);beam([facadeX-.08,.18,100-l],[facadeX-.08,2.19,100-r],.052,steel);beam([facadeX-.08,2.19,100-l],[facadeX-.08,.18,100-r],.045,steel);}}
+facadeWall(27.3,34.65,1.13,2.26,clad,facadeX-.16);
+for(let z=27.5;z<34.6;z+=.23)put(ribMat,facadeX-.37,1.13,100-z,.04,2.18,.033,0,false);
+for(const [x,z,w,l] of [[-93,74,3,6],[-93,24,3,5],[-81,68,4.5,6],[-80,29,4.5,5]]){put(concrete,x,.10,z,w,.20,l);put(mat(0x6c754c),x,.21,z,w-.26,.06,l-.26,0,false);}
 finish();finishBeams();
 // Instanced shells share geometry and one material; every numbered seat retains its own coordinates.
 // Distance-dependent seat meshes. Keep exact seat positions and colors; only geometry changes.
@@ -329,8 +365,8 @@ function rows(){let s=plan[$('tribune').value][+$('sector').value-1];fill($('row
 function nums(){let s=plan[$('tribune').value][+$('sector').value-1];fill($('seat'),s.rows[+$('row').value].map(n=>[n,n]))}
 $('tribune').onchange=sectors;$('sector').onchange=rows;$('row').onchange=nums;sectors();
 $('go').onclick=()=>{let tab=$('tribune').value,r=+$('row').value,n=+$('seat').value,side=tab==='andes'?1:-1,rr=tab==='vip'?16-r:r,u=tab==='vip'?(n-29)*.49:(n-114.5)*.48;enter({name:tab.toUpperCase()+' · sector '+$('sector').value+' · '+$('row').selectedOptions[0].text+' · '+n,p:world(side,u,1+rr*.49+1.18,39+rr*.86),t:[0,1,0]});document.querySelectorAll('[data-view]').forEach(b=>b.classList.remove('active'));canvas.scrollIntoView({block:'nearest'})};
-let frames=0,t0=performance.now();document.addEventListener('visibilitychange',()=>{frames=0;t0=performance.now();slowWindows=fastWindows=0});renderer.setAnimationLoop(t=>{if(document.hidden)return;if(controls.enabled)controls.update();seatLOD.update(camera,t);match.update(t,camera);renderer.render(scene,camera);frames++;if(t-t0>1800){const fps=Math.round(frames*1000/(t-t0));$('status').textContent='Beta 3.9.0 · '+fps+' FPS · '+adaptiveRatio.toFixed(2)+'×';$('perf').textContent='Three.js r'+T.REVISION+' · '+renderer.info.render.calls+' llamadas · '+renderer.info.render.triangles.toLocaleString('es-CL')+' triángulos · '+seatLOD.nearSeats.toLocaleString('es-CL')+' asientos de alta definición · '+canvas.width+' × '+canvas.height+' px · '+pbrState;if($('quality').value==='auto'){slowWindows=fps<29?slowWindows+1:0;fastWindows=fps>53?fastWindows+1:0;let next=adaptiveRatio;if(slowWindows>=2)next=Math.max(Math.min(devicePixelRatio,1),adaptiveRatio-.15);else if(fastWindows>=4)next=Math.min(devicePixelRatio,1.65,adaptiveRatio+.10);if(Math.abs(next-adaptiveRatio)>.001){adaptiveRatio=next;renderer.setPixelRatio(next);resize();slowWindows=fastWindows=0}}frames=0;t0=t}});
-window.__zdd={version:'3.9.0-beta',seatBlocks:seatLOD.blocks,crowdBlocks:match.crowd.blocks,seatTotal,totals,gallerySeats:gallery.length,matchFans:match.count,matchPlayers:match.players,advertisingBoards:match.details.boards,flags:match.details.flags,surroundings,renderer:'Three.js r'+T.REVISION};
+let frames=0,t0=performance.now();document.addEventListener('visibilitychange',()=>{frames=0;t0=performance.now();slowWindows=fastWindows=0});renderer.setAnimationLoop(t=>{if(document.hidden)return;if(controls.enabled)controls.update();seatLOD.update(camera,t);match.update(t,camera);renderer.render(scene,camera);frames++;if(t-t0>1800){const fps=Math.round(frames*1000/(t-t0));$('status').textContent='Beta 3.9.1 · '+fps+' FPS · '+adaptiveRatio.toFixed(2)+'×';$('perf').textContent='Three.js r'+T.REVISION+' · '+renderer.info.render.calls+' llamadas · '+renderer.info.render.triangles.toLocaleString('es-CL')+' triángulos · '+seatLOD.nearSeats.toLocaleString('es-CL')+' asientos de alta definición · '+canvas.width+' × '+canvas.height+' px · '+pbrState;if($('quality').value==='auto'){slowWindows=fps<29?slowWindows+1:0;fastWindows=fps>53?fastWindows+1:0;let next=adaptiveRatio;if(slowWindows>=2)next=Math.max(Math.min(devicePixelRatio,1),adaptiveRatio-.15);else if(fastWindows>=4)next=Math.min(devicePixelRatio,1.65,adaptiveRatio+.10);if(Math.abs(next-adaptiveRatio)>.001){adaptiveRatio=next;renderer.setPixelRatio(next);resize();slowWindows=fastWindows=0}}frames=0;t0=t}});
+window.__zdd={version:'3.9.1-beta',seatBlocks:seatLOD.blocks,crowdBlocks:match.crowd.blocks,seatTotal,totals,gallerySeats:gallery.length,matchFans:match.count,matchPlayers:match.players,advertisingBoards:match.details.boards,flags:match.details.flags,surroundings,renderer:'Three.js r'+T.REVISION};
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();$('status').textContent='Contexto gráfico perdido · recarga la página';renderer.setAnimationLoop(null)});
 }
 try{start()}catch(e){$('status').textContent='Error al iniciar: '+e.message;console.error(e)}
