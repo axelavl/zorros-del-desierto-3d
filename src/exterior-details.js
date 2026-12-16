@@ -2,6 +2,7 @@
 // the supplied aerial footage and the built Sur frontage. The full boundary
 // and service assignments are illustrative where photographs do not show them.
 import {arcadeSupports} from './rear-arcade.js';
+import {galleryAccessFlight} from './open-passages.js';
 import {rearSupports} from './matta-frontage.js';
 export const exteriorBoundary=[
  [[-85.8,-38.1],[-85.8,-56]], [[-85.8,-56],[-73.5,-68]],
@@ -115,7 +116,11 @@ export function addExteriorDetails(T,scene,passages,{S,put,beam,world,mat,concre
   for(let u=-limit+2.8;u<limit;u+=3.45)S(side,u,.069,(near+far)/2,.014,.008,far-near-.04,joint,false);
   for(const p of passages[side]){
    const u=(p.l+p.h)/2,w=p.h-p.l;
-   const back=p.front+p.rows*.86-.43,n=Math.ceil((p.floor-.21)/.17),end=back+1.85+n*.29;
+   const back=p.front+p.rows*.86-.43,n=Math.ceil((p.floor-.21)/.17),end=gallery?galleryAccessFlight(p).outer:back+1.85+n*.29;
+   if(gallery){
+    S(side,u,.059,end+.69,w+.12,.122,1.38,concrete,false);
+    continue;
+   }
    S(side,u,.095,end+.53,w+.12,.21,1.06,concrete);
    for(const x of [p.l-.09,p.h+.09])S(side,x,.28,end+.37,.14,.35,.76,concrete);
   }
@@ -134,6 +139,8 @@ export function addExteriorDetails(T,scene,passages,{S,put,beam,world,mat,concre
  return {fencePanels:panels,serviceBays:bays.length,restroomFronts:signs.length,commercialFronts:bays.length-signs.length};
 }
 export const exteriorDetailViews={
+ escalerasSur:{name:'Sur · escalera directa a galería',p:[-81.5,1.65,-9],t:[-70,2.7,-9]},
+ escalerasNorte:{name:'Norte · escalera directa a galería',p:[81.7,1.65,9],t:[70,2.7,9]},
  exterioresMatta:{name:'Sur · rejas y explanada Matta',p:[-91.2,1.68,6],t:[-76,2.7,-9]},
  serviciosSur:{name:'Sur · baños y locales bajo la galería',p:[-74.2,1.68,-20],t:[-65.7,1.7,-3]},
  serviciosNorte:{name:'Norte · servicios de la galería',p:[80.9,1.68,-24],t:[72.4,1.7,-4]},

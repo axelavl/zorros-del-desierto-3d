@@ -1,21 +1,22 @@
 // Context inspired by Calama: approximate vegetation and urban volumes,
 // not a geographically surveyed reconstruction.
+import {neighborhoodTrees,neighborhoodGeometry,precinctReserved} from './neighborhood.js';
 import { addCornerTree } from './corner-tree.js';
 import {skylineGeometry,reservedUrbanLot,skylineLots} from './urban-context.js';
 import {addAquaticPark} from './aquatic-park.js';
 import {spatialBatches} from './spatial-batches.js';
-import {roads,segments,nearJunction,overlapsRoad,streetRibbon,exteriorLights} from './street-layout.js';
+import {roads,junctions,segments,nearJunction,overlapsRoad,streetRibbon,exteriorLights} from './street-layout.js';
 export function addSurroundings(T,scene,rng){
  const dummy=new T.Object3D(),up=new T.Vector3(0,1,0),color=new T.Color();
  // Explicit trees from v2.11 (including planter, Matta/Bilbao, recreation area).
  const trees=[[-63,44,10.5],[-80,67,10.8],[-78,73,9.6],[-80,30,9.2],[-82,23,8],[-90.5,74,5.4],[-90.5,24,5],[-51,124,5.6],[-34,128,5.5],[-15,136,6],[3,136,4.8],[20,136,5.3],[50,126,6],[-58,95,7],[-74,92,6],[63,98,6],[140,57,5],[128,107,5]];
- // The original perimeter trees are procedural; retain 24 in the same coordinate bands.
- for(let i=0;i<24;i++){const sign=rng(i+201)>.5?1:-1;const x=-83+rng(i+303)*166,z=sign*(67+rng(i+404)*7);if(sign<0&&z<-70||overlapsRoad(x,z,0,0,.7))continue;trees.push([x,z,3.3+rng(i+505)*2.4]);}
+ // Replace the uniform procedural ring with clusters from the aerial material.
+ for(const tree of neighborhoodTrees)if(!overlapsRoad(tree[0],tree[1],0,0,.08)&&trees.every(t=>Math.hypot(t[0]-tree[0],t[1]-tree[1])>3.5))trees.push(tree);
  const crowns=[],branches=[];
  addCornerTree(T,scene,rng,trees[0]);
  for(let i=1;i<trees.length;i++){const [x,z,h]=trees[i];branches.push({a:[x,-.12,z],b:[x+.12,h*.69,z],r:h*.025});
- for(let j=0;j<5;j++){const t=j*2.399+i,reach=h*(.16+.10*rng(i*31+j)),cx=x+Math.cos(t)*reach,cz=z+Math.sin(t)*reach,cy=h*(.63+.19*rng(j+i*17));branches.push({a:[x,h*.34,z],b:[cx,cy,cz],r:h*.011});}
- for(let j=0;j<29;j++){const t=j*2.399+i,rr=Math.sqrt(rng(i*99+j+9))*h*.36,cy=h*(.55+.36*rng(i*77+j));crowns.push({x:x+Math.cos(t)*rr,y:cy,z:z+Math.sin(t)*rr,r:h*(.12+.07*rng(i*55+j)),tone:rng(i*37+j)});}
+ for(let j=0;j<9;j++){const t=j*2.399+i,reach=h*(.16+.10*rng(i*31+j)),cx=x+Math.cos(t)*reach,cz=z+Math.sin(t)*reach,cy=h*(.63+.19*rng(j+i*17));branches.push({a:[x,h*.34,z],b:[cx,cy,cz],r:h*.011});}
+ for(let j=0;j<63;j++){const t=j*2.399+i,rr=Math.sqrt(rng(i*99+j+9))*h*.33,cy=h*(.51+.42*rng(i*77+j));crowns.push({x:x+Math.cos(t)*rr,y:cy,z:z+Math.sin(t)*rr,r:h*(.075+.065*rng(i*55+j)),tone:rng(i*37+j)});}
  }
  const urbanStats={instances:0,batches:0,trees:0,buildings:0,windows:0,roofs:0};
  function instanced(items,geometry,material,center,write,cast=false,receive=true,cell=75){
@@ -29,7 +30,7 @@ export function addSurroundings(T,scene,rng){
   return {material,meshes};
  }
  const leaf=instanced(crowns,new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({color:0xffffff,roughness:1}),v=>[v.x,v.z],(mesh,v,i,index)=>{
-  dummy.position.set(v.x,v.y,v.z);dummy.rotation.set(index*.8,index*1.6,index*.4);dummy.scale.set(v.r,v.r*(.86+v.tone*.38),v.r*.85);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);color.set(0x50613a).lerp(new T.Color(0x87905c),v.tone);mesh.setColorAt(i,color);
+  dummy.position.set(v.x,v.y,v.z);dummy.rotation.set(index*.8,index*1.6,index*.4);dummy.scale.set(v.r,v.r*(.86+v.tone*.38),v.r*.85);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);color.set(0x3e5134).lerp(new T.Color(0x87935e),v.tone);mesh.setColorAt(i,color);
  },true,true);
  const trunk=instanced(branches,new T.CylinderGeometry(.64,1,1,7),new T.MeshStandardMaterial({color:0x74604b,roughness:1}),v=>[(v.a[0]+v.b[0])/2,(v.a[2]+v.b[2])/2],(mesh,v,i)=>{
   const a=new T.Vector3(...v.a),b=new T.Vector3(...v.b),dir=b.clone().sub(a);dummy.position.copy(a.add(b).multiplyScalar(.5));dummy.quaternion.setFromUnitVectors(up,dir.clone().normalize());dummy.scale.set(v.r,dir.length(),v.r);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
@@ -43,11 +44,16 @@ export function addSurroundings(T,scene,rng){
  // Continuous joined meshes rather than overlapping rotated road boxes.
  const asphalt=new T.MeshStandardMaterial({color:0x656662,roughness:.96,side:T.DoubleSide});
  const sidewalk=new T.MeshStandardMaterial({color:0xb4b0a5,roughness:.96,side:T.DoubleSide});
+ // Fine asphalt grain and colour variation at metre scale, no external texture.
+ const grain=document.createElement('canvas');grain.width=grain.height=128;
+ const gc=grain.getContext('2d');gc.fillStyle='#a9a8a3';gc.fillRect(0,0,128,128);
+ for(let i=0;i<4600;i++){const gray=130+Math.floor(rng(i+10030)*80);gc.fillStyle='rgb('+gray+','+gray+','+(gray-3)+')';gc.fillRect(rng(i+20400)*128,rng(i+30800)*128,1+rng(i+40900)*2,1+rng(i+50900));}
+ const asphaltGrain=new T.CanvasTexture(grain);asphaltGrain.colorSpace=T.SRGBColorSpace;asphaltGrain.wrapS=asphaltGrain.wrapT=T.RepeatWrapping;asphalt.map=asphaltGrain;asphalt.color.set(0x93928e);
  const sidewalkJoints=[];
  function ribbon(points,lo,hi,y,material){
-  const {vertices,indices}=streetRibbon(points,lo,hi),positions=[];
-  for(let i=0;i<vertices.length;i+=2)positions.push(vertices[i],y,vertices[i+1]);
-  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setIndex(indices);geo.computeVertexNormals();
+  const {vertices,indices}=streetRibbon(points,lo,hi),positions=[],uvs=[];
+  for(let i=0;i<vertices.length;i+=2){positions.push(vertices[i],y,vertices[i+1]);uvs.push(vertices[i]/7,vertices[i+1]/7);}
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));geo.setIndex(indices);geo.computeVertexNormals();
   const mesh=new T.Mesh(geo,material);mesh.receiveShadow=true;scene.add(mesh);
  }
  for(const {points,half} of roads){
@@ -63,7 +69,7 @@ export function addSurroundings(T,scene,rng){
   }
  }
  // Remove sidewalk surfaces at road crossings by drawing the junction in asphalt above them.
- for(const [x,z] of [[-98,-78],[-98,-123],[-98,94],[-98,145],[130,145]])slab(x,.065,z,11.2,.064,11.2,0x656662);
+ for(const [x,z] of junctions)slab(x,.065,z,11.2,.064,11.2,0x656662);
  // Sparse exterior street furniture. Emissive heads are instanced, without extra dynamic lights.
  const poles=[],heads=[];
  const lights=exteriorLights();
@@ -77,12 +83,14 @@ export function addSurroundings(T,scene,rng){
  for(let i=0;i<10;i++){const x=-42+i*8.2,z=84.5;slab(x,.06,z,3.3,.12,2.4,0xb8ae95);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.position.set(x,1.38,z);dummy.updateMatrix();shadePoles.setMatrixAt(i,dummy.matrix);dummy.position.set(x,2.75,z);dummy.updateMatrix();shadeCaps.setMatrixAt(i,dummy.matrix);}
  shadePoles.computeBoundingSphere();shadeCaps.computeBoundingSphere();scene.add(shadePoles,shadeCaps);
 
+ const local=neighborhoodGeometry(rng);
+ buildings.push(...local.buildings);roofs.push(...local.roofs);windows.push(...local.windows);
  // Low-rise urban blocks beyond the stadium perimeter, separated by clear road corridors.
  for(let ix=-7;ix<=7;ix++)for(let iz=-6;iz<=6;iz++){
  const x=ix*30,z=iz*30;if(Math.abs(x)<102&&Math.abs(z)<145||x>-160&&x<-105&&z>0&&z<96||z<-78&&z>-155&&x>-90&&x<110)continue;if(ix%4===0||iz%4===0)continue;
  const id=(ix+7)*20+iz+6;if(rng(id+1600)<.2)continue;
  const w=9+rng(id+800)*10,depth=8+rng(id+900)*11,h=2.8+rng(id+700)*4.5,xx=x+(rng(id+1300)-.5)*5,zz=z+(rng(id+1400)-.5)*5;
- if(reservedUrbanLot(xx,zz,w,depth)||overlapsRoad(xx,zz,w,depth))continue;
+ if(reservedUrbanLot(xx,zz,w,depth)||overlapsRoad(xx,zz,w,depth)||precinctReserved(xx,zz,w,depth)||local.lots.some(p=>Math.abs(p.x-xx)<(p.w+w)/2+3&&Math.abs(p.z-zz)<(p.d+depth)/2+3))continue;
  buildings.push({x:xx,y:h/2-.1,z:zz,w,h,d:depth,c:[0xc7c3b8,0xb5b3ac,0xe0d7c4,0xa9a69d][id%4]});roofs.push({x:xx,y:h-.01,z:zz,w:w+.25,h:.14,d:depth+.25,c:0xa4a29a});
  for(let k=0;k<Math.floor(w/2.1);k++){const wx=xx-w/2+1.1+k*2.1;for(let level=1.6;level<h-.45;level+=2.5)for(const sign of [-1,1])windows.push({x:wx,y:level,z:zz+sign*(depth/2+.012),w:1.03,h:.76,d:.035,c:0x5d6d70});}
  }
@@ -91,12 +99,13 @@ export function addSurroundings(T,scene,rng){
  function boxes(items,rough,partition=false){
   const material=new T.MeshStandardMaterial({color:0xffffff,roughness:rough});
   return instanced(items,sharedUrbanBox,material,b=>partition?[b.x,b.z]:[0,0],(mesh,b,i)=>{
-   dummy.position.set(b.x,b.y,b.z);dummy.rotation.set(0,b.angle||0,0);dummy.scale.set(b.w,b.h,b.d);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,color.set(b.c));
+   dummy.position.set(b.x,b.y,b.z);dummy.rotation.set(b.pitch||0,b.angle||0,0);dummy.scale.set(b.w,b.h,b.d);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,color.set(b.c));
   });
  }
  const buildingMeshes=boxes(buildings,.94,true),roofMeshes=boxes(roofs,.9,true),win=boxes(windows,.43,true);
  urbanStats.buildings=buildingMeshes.meshes.length;urbanStats.roofs=roofMeshes.meshes.length;urbanStats.windows=win.meshes.length;
- boxes(roadMarks,.96);boxes(curbs,.95);boxes(sidewalkJoints,.97);boxes(poles,.85);const streetHeads=boxes(heads,.65);
+ boxes(local.surfaces,.99,true);boxes(local.yards,.97,true);boxes(local.walls,.91,true);boxes(roadMarks,.96);boxes(curbs,.95);boxes(sidewalkJoints,.97);boxes(poles,.85);const streetHeads=boxes(heads,.65);
  function setNight(night,dusk){streetHeads.material.emissive.set(0xffdfaa);streetHeads.material.emissiveIntensity=night?2.3:dusk?.65:0;win.material.emissive.set(night?0x33291c:dusk?0x1c1914:0x000000);win.material.emissiveIntensity=night?.35:dusk?.15:0;}
- return {urbanStats,trees:trees.length,aquaticPark,streetLights:lights.length,sidewalkJoints:sidewalkJoints.length,skylineTowers:skylineLots.length,buildings:buildings.length,roadMarkings:roadMarks.length,curbs:curbs.length,setNight};
+ return {urbanStats,localLots:local.lots.length,openGround:local.surfaces.length,trees:trees.length,aquaticPark,streetLights:lights.length,sidewalkJoints:sidewalkJoints.length,skylineTowers:skylineLots.length,buildings:buildings.length,roadMarkings:roadMarks.length,curbs:curbs.length,setNight};
 }
+

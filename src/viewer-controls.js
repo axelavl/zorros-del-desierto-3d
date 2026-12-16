@@ -5,7 +5,7 @@ export const cameraGroups=[
  ['pacifico','Pacífico / VIP',['frentePacifico','detallePacifico','detalleVIP','palcos','pasarelaTecnica','bancas','bancaLocal','escaleraCancha','pasilloVIP','posteriorPacifico','pasilloPacifico','escaleraPosteriorPacifico','escaleraNortePacifico','ascensoresPacifico','bajoPacifico','tunel']],
  ['galerias','Galerías',['frontalSur','frontalNorte','pieSur','marcador','mosaicoNorte','pasilloNorte','arcadaSur']],
  ['estructura','Estructuras',['estructuraAndes','estructuraNorte','cubiertaSuperior','cubiertaVIP','cubiertaAndes','unionSur','unionNorte','aerea']],
- ['exterior','Exterior',['acceso','plaza','exterior','fachada','matta','portones','arbol','entornoAereo','parqueAcuatico','paseoBilbao','calleMatta','piscinas','exterioresMatta','serviciosSur','serviciosNorte','serviciosAndes','rejasPacifico']]
+ ['exterior','Exterior',['acceso','plaza','exterior','fachada','matta','portones','arbol','entornoAereo','parqueAcuatico','paseoBilbao','calleMatta','piscinas','exterioresMatta','serviciosSur','serviciosNorte','serviciosAndes','rejasPacifico','escalerasSur','escalerasNorte']]
 ];
 export function normalizeSearch(v){return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();}
 export function cameraCategory(key){return cameraGroups.find(g=>g[2].includes(key))?.[0]||'otros';}
@@ -52,3 +52,4 @@ export function setupViewerControls({stage,fullscreen,filter,search,views,result
  sync();
  return {setView(key){picker.querySelector('[data-current-detail]')?.remove();if(labels.has(key)&&!primaryViews.includes(key)){const o=option(key,labels.get(key));o.dataset.currentDetail='true';picker.append(o);}picker.value=labels.has(key)?key:'';}};
 }
+

@@ -263,3 +263,7 @@ R67 aprobó 39 tests, build y Chromium/Firefox/WebKit (run 49818782674). Se dete
 ## 4.0.52 · R69 — estructura posterior de Pacífico
 
 Reconstrucción del corredor elevado, pórticos de hormigón, intradós escalonado, cerramiento naranja, malla metálica gris y escalinatas de extremo según las referencias 99869/99871/99872/99873. Se mantienen los cuatro ejes de acceso y 6.685 butacas; se añaden cámaras posteriorPacifico, pasilloPacifico y escaleraPosteriorPacifico. Cotas aproximadas. Pruebas locales focalizadas de geometría y navegación de cámaras; revisión WebGL y despliegue pendientes.
+
+
+## Beta 4.0.55 · R72
+Ocho escaleras de galerías Norte y Sur reconstruidas como vuelos directos de un solo nivel, retranqueadas bajo la gradería; recorrido de subida y bajada comprobado con el mismo motor de colisiones. Entorno interpretado de la fotografía 99358, dron 99383 y tomas de Matta: parcelas áridas abiertas, concentración irregular de árboles maduros, barrios bajos adosados, cubiertas variadas, instalaciones recreativas y vía local aproximada. Pavimento con textura procedural, juntas de acera y continuidad de cruces. Dos vistas nuevas de las escaleras. Se mantienen las 6.685 butacas numeradas. La disposición de parcelas y los elementos urbanos es orientativa, no un levantamiento georreferenciado ni plano de obra.

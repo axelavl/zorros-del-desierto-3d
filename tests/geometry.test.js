@@ -469,3 +469,48 @@ test('Exterior: service fronts leave existing passage mouths clear and boundary 
  assert.equal(built.serviceBays,bays.length);
  for(const k of Object.keys(exteriorDetailViews))assert.equal(cameraCategory(k),'exterior');
 });
+
+import {galleryAccessFlight,addOpenPassages} from '../src/open-passages.js';
+import {neighborhoodGeometry,precinctReserved,openGround} from '../src/neighborhood.js';
+test('Gallery flights are one short straight climb inside the rear footprint',()=>{
+ const rows=Array.from({length:21},(_,r)=>andesRow(plan.andes,r));
+ const all=openPassages(rows,pacificAccess(plan.pacifico),G),boxes=[];
+ const concrete={};
+ addOpenPassages(all,{S:(side,u,y,v,w,h,d,m)=>boxes.push({side,u,y,v,w,h,d,m}),beam:()=>{},world:(side,u,y,v)=>[u,y,v],mat:()=>({}),concrete,steel:{}});
+ for(const side of [-2,2])for(const p of all[side]){
+  const f=galleryAccessFlight(p);
+  assert.equal(f.levels,1);assert.ok(f.length<4.5&&f.rise<=.18&&f.outer<f.back+.3);
+  const treads=boxes.filter(b=>b.side===side&&b.m===concrete&&Math.abs(b.u-(p.l+p.h)/2)<.01&&Math.abs(b.d-f.run)<.001);
+  assert.equal(treads.length,f.steps);
+  assert.ok(treads.every(b=>b.v+b.d/2<=f.outer+.001));
+  assert.ok(Math.abs(treads[0].y+treads[0].h/2-p.floor)<.001);
+  assert.ok(Math.abs(treads.at(-1).y+treads.at(-1).h/2-(f.base+f.rise))<.001);
+ }
+});
+test('Neighborhood housing avoids arterial roads and preserves visible desert parcels',()=>{
+ const g=neighborhoodGeometry(i=>((Math.sin(i*13.7)*21231)%1+1)%1);
+ assert.ok(g.lots.length>=45);
+ for(const p of g.lots){assert.equal(overlapsRoad(p.x,p.z,p.w,p.d),false);assert.ok(openGround.every(q=>Math.abs(p.x-q.x)>=(p.w+q.w)/2||Math.abs(p.z-q.z)>=(p.d+q.d)/2));}
+ assert.ok(precinctReserved(-140,0,9,10)&&precinctReserved(0,-100,9,10));
+ for(const b of Object.values(g).filter(Array.isArray).flat().filter(b=>b.h!==undefined))assert.ok([b.x,b.y,b.z,b.w,b.h,b.d].every(Number.isFinite)&&Math.min(b.w,b.h,b.d)>0);
+});
+test('Both galleries can be walked from apron up the single flight and back',()=>{
+ const rows=Array.from({length:21},(_,r)=>andesRow(plan.andes,r)),all=openPassages(rows,pacificAccess(plan.pacifico),G);
+ for(const side of [-2,2]){
+  const surface=createWalkSurfaces(()=>false),collision=createCollisionIndex();
+  const world=(s,u,y,v)=>[Math.sign(s)*v,y,u];
+  const S=(s,u,y,v,w,h,d,m)=>{
+   if(s!==side)return;
+   const [x,Y,z]=world(s,u,y,v);
+   if(m==='concrete'&&Math.min(w,d)>=.18)surface.addBox(x,Y,z,d,h,w);
+   if(y+h/2>=.35&&h>=.035)collision.addBox(x,Y,z,d,h,w);
+  };
+  S(side,0,.06,79,80,.12,9,'concrete');
+  addOpenPassages({[-1]:[],1:[],[-side]:[],[side]:all[side]},{S,beam:(a,b,w)=>collision.addBeam(a,b,w),world,concrete:'concrete',steel:'steel',mat:()=>0});
+  for(const p of all[side]){
+   const f=galleryAccessFlight(p),u=(p.l+p.h)/2,start=world(side,u,EYE+f.base,f.outer+.6),goal=world(side,u,0,f.inner-.7);
+   const result=auditWalkRoute(start,[goal,start],surface,collision.canWalk);
+   assert.ok(result.passed&&Math.abs(result.maxY-p.floor)<.01,JSON.stringify(result));
+  }
+ }
+});
