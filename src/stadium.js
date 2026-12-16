@@ -69,14 +69,19 @@ function world(side,u,y,v){return Math.abs(side)===2?[Math.sign(side)*v,y,u]:[u,
 function S(side,u,y,v,w,h,d,m,shadow=true){let p=world(side,u,y,v);put(m,...p,Math.abs(side)===2?d:w,h,Math.abs(side)===2?w:d,0,shadow)}
 const letters={C:['01111','11000','10000','10000','10000','11000','01111'],A:['01110','11011','10001','11111','10001','10001','10001'],L:['10000','10000','10000','10000','10000','10000','11111'],M:['10001','11011','11111','10101','10001','10001','10001'],I:['11111','00100','00100','00100','00100','00100','11111'],Z:['11111','00011','00110','01100','11000','10000','11111'],D:['11110','10011','10001','10001','10001','10011','11110'],E:['11111','10000','10000','11110','10000','10000','11111']};
 function glyph(word,q,t){if(q<0||q>=1||t<0||t>=1)return false;let x=Math.floor(q*(word.length*6-1)),i=Math.floor(x/6),j=x%6,y=Math.floor(t*7);return j<5&&letters[word[i]]?.[y]?.[j]==='1'}
+// Seat mosaics recovered from the supplied v2.11 HTML, including the three central Andes panels.
 function color(side,u,r,section){
- const n=rng(Math.round(u*9)+r*997+side*1299),word=side===1?'CALAMA':side===2?'IMC':side===-2?'ZDELD':null,half=Math.abs(side)===2?34:44;
- let q=(u+half)/(2*half);if(side===1||side===-2)q=1-q;
- // White upper background, orange lower band, with inverse-color letters across both.
- const mark=word&&glyph(word,q,(19-r)/15);
- if(mark)return r<8?ivory:orange;
- if(word&&q>.02&&q<.98)return r<8?orange:ivory;
- return n<Math.max(.08,.98-r*.044)?orange:ivory;
+ const t=r/(side===-1?21:20),raw=Math.sin(Math.round(u/.58)*127.1+r*311.7+side*81.9)*43758.5453,n=raw-Math.floor(raw);
+ let base=n<.96-.88*Math.pow(t,.83)?orange:ivory;
+ const bounds=[[.174,.365],[.394,.606],[.635,.824]];
+ if(side===2){const x=(u+38.5)/77,k=bounds.findIndex(([a,b])=>x>=a&&x<=b);
+ if(r<=3)base=orange;else if(k<0)base=n<.48+.25*(1-t)?orange:ivory;else{const [a,b]=bounds[k],q=(x-a)/(b-a),v=(r-4)/16;let stroke=false;
+ if(k===0)stroke=(q>.38&&q<.61&&v>.04&&v<.88)||(v<.22&&q>.10&&q<.89);
+ if(k===1)stroke=v<.87&&v>.04&&(q<.22||q>.78||Math.abs(v-(.86-1.05*Math.min(q,1-q)))<.12);
+ if(k===2)stroke=(q>.10&&q<.32&&v>.05&&v<.87)||(q>.10&&q<.84&&((v>.69&&v<.88)||(v>.04&&v<.23)));base=stroke?orange:ivory;}}
+ if(side===1){if(section>=3&&section<=5){const nSeat=u/.48+114.5,end=17+(section-1)*39,q=(end-2-nSeat+.5)/34,stroke=glyph({5:'CA',4:'LA',3:'MA'}[section],q,(18.5-r)/14);base=r<5?orange:r<=8?(stroke?ivory:orange):(stroke?orange:ivory)}else base=r<4?orange:n<.38+.35*(1-t)?orange:ivory;}
+ if(side===-2){const x=(38.5-u)/77,k=bounds.findIndex(([a,b])=>x>=a&&x<=b);if(r<=4)base=orange;else if(k>=0){const [a,b]=bounds[k],stroke=glyph(['Z','DEL','D'][k],(x-a)/(b-a),(19-r)/13);base=r<=6?(stroke?orange:n<.65?orange:ivory):(stroke?orange:ivory)}else base=n<.38+.33*(1-t)?orange:ivory;}
+ return base;
 }
 const aislesAndes=[17.5,56.5,95.5,134.5,173.5,212.5].map(n=>(n-114.5)*.48),aislesPac=[16.5,56,95,134.5,173.5,212].map(n=>(n-114.5)*.48);
 for(const side of [-1,1,-2,2]){
@@ -90,10 +95,11 @@ const occupied=end?[]:regular.flatMap(sec=>(sec.rows[r]||[]).map(n=>(n-114.5)*.4
 const portals=r>=5&&r<=10?aisles.filter(u=>end||!occupied.some(p=>Math.abs(p-u)<1.65)): [];
 portalRows.set(r,portals);
 const cuts=portals.map(u=>[u-1.25,u+1.25]);
-if(side===-1&&r<13)cuts.push([-.65,.65]);
+if(side===-1&&r<=4)cuts.push([-1.25,1.25]);
+if(side===-1&&r>=5&&r<=12){const a=occupied.filter(x=>x<0).sort((a,b)=>a-b).at(-1)??-14,b=occupied.filter(x=>x>0).sort((a,b)=>a-b)[0]??14;if(b-a>6)cuts.push([Math.max(-14,a+.32),Math.min(14,b-.32)]);}
 cuts.sort((a,b)=>a[0]-b[0]);let cursor=-len/2;
-for(const [a,b] of cuts){if(a>cursor)S(side,(cursor+a)/2,y/2,v,a-cursor,y,.87,concrete);cursor=Math.max(cursor,b)}
-if(cursor<len/2)S(side,(cursor+len/2)/2,y/2,v,len/2-cursor,y,.87,concrete);
+function tread(l,h){if(h<=l)return;const boundaries=side===-1&&r>=13&&r<=16?[l,...[-14.5,14.5].filter(k=>k>l&&k<h),h]:[l,h];for(let j=1;j<boundaries.length;j++){const a=boundaries[j-1],b=boundaries[j],c=(a+b)/2,elevated=side===-1&&r>=13&&r<=16&&Math.abs(c)<14.5;S(side,c,elevated?y-.17:y/2,v,b-a,elevated?.34:y,.87,concrete);}}
+for(const [a,b] of cuts){tread(cursor,a);cursor=Math.max(cursor,b)}tread(cursor,len/2);
 for(const u of aisles){
  const portal=portals.includes(u),width=portal?.51:1.05,offsets=portal?[-1.53,1.53]:[0];
  for(const offset of offsets){const a=u+offset;if(!end&&occupied.some(p=>Math.abs(p-a)<width/2+.22))continue;
@@ -108,11 +114,8 @@ if(end){for(let u=-len/2+.48;u<len/2-.3;u+=.58)if(!aisles.some(a=>Math.abs(a-u)<
 else for(const sec of regular){for(const n of sec.rows[r]||[]){let u=(n-114.5)*.48;mapped.push({side,u,y,v,col:color(side,u,r,sec.section)});}}
 }
 const top=1+rows*.49,back=front+rows*.86;
-S(side,0,.6,front-1.25,len,1.2,.25,concrete);
+// Field-front walls and rail openings are built separately using the source coordinates.
 S(side,0,top+.45,back-.25,len,1.2,.22,rust);
-// Framed wire panels with openings at staircase landings.
-const gaps=aisles.map(u=>[u-.66,u+.66]).sort((a,b)=>a[0]-b[0]);let left=-len/2;
-for(const [a,b] of [...gaps,[len/2,len/2]]){if(a>left)for(let k=left;k<a-.01;k+=2.12){const w=Math.min(2.12,a-k);S(side,k+w/2,1.76,front-1.32,w,.96,.022,fenceMesh,false);for(const yy of [1.27,2.23])S(side,k+w/2,yy,front-1.32,w,.045,.045,steel,false);S(side,k,1.77,front-1.32,.075,1.16,.075,steel,false);S(side,k+w,1.77,front-1.32,.075,1.16,.075,steel,false);}left=b;}
 for(const u of aisles){
  for(const delta of [-.65,.65]){
  // Rails follow actual tread heights, splitting around the recessed openings.
@@ -123,7 +126,7 @@ for(const u of aisles){
  for(const dx of [-1.32,1.32]){for(let k=0;k<open.length;k++){const row=open[k],yy=1+row*.49,vv=front+row*.86;S(side,u+dx,yy+.48,vv,.045,.94,.045,steel,false);}}}
 }
 if(!end){
-const h=top+(side===-1?5:3.1),r0=front+1.5,r1=back+2;
+const h=top+(side===-1?5:3.1),r0=back-13,r1=back+3.1;
 // Roof modules with perforated copper-colored skin and structural trusses.
 const panelWidth=(len+1)/22;
 for(let i=0;i<22;i++){const u=-(len+1)/2+panelWidth*(i+.5);S(side,u,h+.27,(r0+r1)/2,panelWidth-.045,.095,r1-r0,roof);
@@ -144,8 +147,8 @@ for(let u=-len/2+2;u<len/2;u+=5.1){
 }
 // Four pairs of individual floodlight masts on the long stands.
 for(const center of [-42,-14,14,42]){
- const mastTop=h+6.1;floodlights.pair(side,center,mastTop,r1-.28);
- for(const offset of [-1.15,1.15]){
+ const mastTop=h+8;floodlights.pair(side,center,mastTop,r1-.28);
+ for(const offset of [-.73,.73]){
  const u=center+offset;beam(world(side,u,h+.32,r1-.28),world(side,u,mastTop,r1-.28),.14,rust);
  // Four tightly spaced horizontal rows, as seen in the frontal night reference.
  for(let j=0;j<4;j++){let yy=mastTop-j*.42;S(side,u,yy,r1-.42,.86,.36,.29,dark);for(const dx of [-.21,.21])S(side,u+dx,yy,r1-.585,.36,.28,.045,lamp,false);}
@@ -158,21 +161,39 @@ for(const yy of [h+.72,h+1.12])beam(world(side,-len/2,yy,r1-.45),world(side,len/
 for(let u=-len/2+4;u<len/2;u+=8){S(side,u,h-.29,r1-2,1.0,.09,.18,corridorLamp,false);}
 
 }
-// Perimeter circulation: raised front wall, steel stairs, yellow nosings and landing rails.
-// Stairs are aligned with the existing aisles; seating coordinates are unchanged.
-for(const u of aisles){
- const v=front-1.65;S(side,u,1.04,v,1.18,.13,.85,steel,false);
- for(let k=0;k<6;k++){const yy=.19+(k+1)*.145,vv=v-1.58+k*.24;S(side,u,yy,vv,1.12,.075,.25,steel,false);S(side,u,yy+.04,vv-.106,1.12,.025,.045,yellow,false);}
- for(const dx of [-.63,.63]){
- beam(world(side,u+dx,.22,v-1.70),world(side,u+dx,1.04,v-.22),.09,steel);
- beam(world(side,u+dx,1.13,v-1.70),world(side,u+dx,1.94,v-.22),.045,steel);
- for(const k of [0,3,6]){let vv=v-1.70+k*.246,yy=.22+k*.137;beam(world(side,u+dx,yy,vv),world(side,u+dx,yy+.9,vv),.045,steel)}
- }
 }
+// Source v2.11: four front stairs per stand, running parallel to the face, not towards the pitch.
+const stairXs=[-42,-24,24,42],galleryStairs=[-26,-9,9,26];
+function frontStair(cx,cz,axis){const P=(u,y,v)=>axis==='x'?[cx+u,y,cz+v]:[cx+v,y,cz+u];const B=(u,y,v,w,h,d,m)=>put(m,...P(u,y,v),axis==='x'?w:d,h,axis==='x'?d:w,0,false);const L=(a,b,r,m=steel)=>beam(P(...a),P(...b),r,m);const n=7,run=.27,rise=1.14/n;
+for(let i=0;i<n;i++){const u=(i+.5)*run,y=(i+1)*rise;B(u,y-.045,0,run-.012,.09,1.22,steel);B(u-run/2+.025,y+.006,0,.048,.018,1.2,yellow);}
+const wallSide=Math.sign(axis==='x'?cz:cx);B(n*run+.49,1.09,0,.98,.10,1.3,steel);B(n*run+.49,1.09,wallSide*.83,.98,.10,.44,steel);
+for(const v of [-.62,.62]){L([0,.06,v],[n*run,1.1,v],.065);L([0,.95,v],[n*run,2.09,v],.05);for(const h of [.27,.49,.71])L([0,h,v],[n*run,1.14+h,v],.012);for(let j=0;j<=n;j++)L([j*run,j*rise+.1,v],[j*run,j*rise+.95,v],j%3===0?.037:.012);if(Math.sign(v)!==wallSide){L([n*run,2.09,v],[n*run+.98,2.09,v],.05);L([n*run,1.22,v],[n*run+.98,1.22,v],.03);}L([n*run+.98,1.1,v],[n*run+.98,2.09,v],.042);L([n*run+.85,0,v],[n*run+.85,1.1,v],.048);}
+}
+function fenceSpan(side,a,b,v,h,base,metal=steel){for(let k=a;k<b-.001;k+=1.9){const w=Math.min(1.9,b-k),cy=(h+base)/2;S(side,k+w/2,cy,v,w,h-base,.022,fenceMesh,false);for(const yy of [base+.06,h-.025])S(side,k+w/2,yy,v,w,.045,.045,metal,false);for(const u of [k,k+w])S(side,u,cy,v,.052,h-base,.052,metal,false);}}
+function withGaps(a,b,gaps,fn){let cur=a;for(const k of gaps.sort((x,y)=>x-y)){const l=k-.60,r=k+.60;if(l>cur)fn(cur,l);cur=Math.max(cur,r)}if(cur<b)fn(cur,b)}
+for(const side of [-1,1,-2,2]){const end=Math.abs(side)===2,limit=end?37:54,v=end?57.6:38.65,stairs=end?galleryStairs:stairXs,wallV=end?57.8:38.85;
+ const spans=side===-1?[[-55,-1.6],[1.6,55]]:[[-(end?38:55),end?38:55]];
+ for(const [a,b] of spans)for(let u=a;u<b;u+=3.8){const w=Math.min(3.8,b-u);S(side,u+w/2,.57,wallV,w,1.14,.30,concrete);}
+ const gaps=stairs.map(u=>u+2.45);if(side===-1)gaps.push(-1.05,0,1.05);
+ withGaps(-limit,limit,gaps,(a,b)=>fenceSpan(side,a,b,v,end?2.78:2.15,1.14,end?rust:steel));
+ for(const u of stairs){const [x,,z]=world(side,u,0,v-(end?.98:.95));frontStair(x,z,end?'z':'x');}
+}
+// Sur–Andes paved access and tree planter (coordinates copied from v2.11).
+put(concrete,-60,.065,41,12,.13,10,0,false);
+for(const [x,z,w,l] of [[-64.9,44,.22,5.8],[-61.1,44,.22,5.8],[-63,41.1,3.8,.22],[-63,46.9,3.8,.22]])put(concrete,x,.32,z,w,.64,l);
+const soil=mat(0x64523e);put(soil,-63,.19,44,3.55,.1,5.5,0,false);
+function gate(a,b){for(const y of [.17,1.65])beam([a[0],y,a[1]],[b[0],y,b[1]],.065,steel);for(let t=0;t<=1.001;t+=.1){let x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;beam([x,.17,z],[x,1.65,z],.027,steel)}for(let y=.32;y<1.6;y+=.2)beam([a[0],y,a[1]],[b[0],y,b[1]],.017,steel);}
+gate([-57,37],[-58.5,38.45]);gate([-54,38],[-55.1,39.8]);
+for(const [x,z] of [[-57,37],[-54,38]])put(steel,x,.91,z,.1,1.82,.1);
+for(const sec of plan.vip)sec.rows.forEach((nums,r)=>nums.forEach(n=>{const rr=16-r;mapped.push({side:-1,u:(n-29)*.49,y:1+rr*.49,v:39+rr*.86,col:0xc4b59b,vip:true})}));
+// Central VIP bridge, open underneath, like the original HTML.
+const bridgeV=39+13*.86-.42,bridgeY=1+13*.49;
+S(-1,0,bridgeY-.28,bridgeV,28.8,.48,.74,concrete);
+S(-1,0,bridgeY-.53,bridgeV+1.1,28.8,.12,2.8,concrete);
+for(const u of [-13.8,-7.4,7.4,13.8])S(-1,u,(bridgeY-.55)/2,bridgeV+1.8,.52,bridgeY-.55,.7,concrete);
+S(-1,0,bridgeY-1.7,bridgeV+2.5,26.5,2,.11,glass);
+for(let u=-12;u<=12;u+=3)S(-1,u,bridgeY-1.7,bridgeV+2.41,.12,2,.12,steel,false);
 
-}
-for(const sec of plan.vip)sec.rows.forEach((nums,r)=>nums.forEach(n=>{const rr=20-r;mapped.push({side:-1,u:(n-29)*.49,y:1+rr*.49,v:39+rr*.86,col:0xc4b59b,vip:true})}));
-for(let r=17;r<=20;r++){const y=1+r*.49,v=39+r*.86;S(-1,0,y/2,v,30,y,.87,concrete)}
 // Pacifico: continuous enclosed suite frontage, two mullions per module, balcony and VIP railing.
 const frame=mat(0xd1d5d2,.52,.32),windowDark=mat(0x26383e,.76,.06),upholstery=mat(0xb9ad96,.91);
 const suiteGlass=new T.MeshPhysicalMaterial({color:0x91adb4,roughness:.16,metalness:.08,transparent:true,opacity:.29,depthWrite:false,clearcoat:.65,clearcoatRoughness:.16,envMapIntensity:1.1});
@@ -198,7 +219,7 @@ for(let i=0;i<20;i++){const u=-49+i*5.15;
  S(-1,u,11.88,57.8,5.05,.47,.8,fascia);
  S(-1,u,14.25,58,5.15,.25,3.5,concrete);
 }
-const vipFront=39+17*.86-.64,vipFloor=1+17*.49;
+const vipFront=bridgeV-.13,vipFloor=bridgeY;
 S(-1,0,vipFloor-.17,vipFront,30.1,.25,.7,concrete);
 for(let u=-15;u<=15.01;u+=1.5){S(-1,u,vipFloor+.59,vipFront,.055,1.10,.055,frame,false)}
 for(const y of [.14,.55,1.13])S(-1,0,vipFloor+y,vipFront,30.1,.045,.045,frame,false);
@@ -207,32 +228,26 @@ for(let u=-14.25;u<15;u+=1.5)S(-1,u,vipFloor+.60,vipFront,1.44,.85,.018,fenceMes
 // Front fencing is now built as framed mesh panels above.
 // Recessed team benches with open fronts and individual upholstered seats.
 const benchSeat=mat(0xc75025,.68),benchBack=mat(0xd76230,.73),benchGlass=mat(0xb9542c,.87,.08),benchRoof=mat(0xc56238,.75,.14);
-for(const u of [-12,12]){
- S(-1,u,.17,35.95,12.4,.19,2.1,concrete);S(-1,u,1.05,36.85,12.2,1.8,.08,benchGlass);
- S(-1,u,2.05,35.95,12.35,.10,2.1,benchRoof);S(-1,u,1.94,34.94,12.35,.23,.07,benchRoof,false);
- for(const du of [-6,6]){S(-1,u+du,1.1,36.30,.09,1.9,1.35,benchGlass);S(-1,u+du,1.10,35.03,.065,1.85,.065,steel,false);}
- for(let x=u-5.4;x<u+5.7;x+=.64){S(-1,x,.46,36.23,.61,.11,.48,benchSeat);S(-1,x,.84,36.46,.61,.63,.10,benchBack);S(-1,x,.28,36.23,.12,.32,.15,steel,false);}
- for(let x=u-6;x<=u+6;x+=2){S(-1,x,1.15,36.80,.055,1.85,.07,steel,false);}
+for(const u of [-16,16]){
+ S(-1,u,.17,35.95,10.4,.19,2.1,concrete);S(-1,u,1.05,36.85,10.25,1.8,.08,benchGlass);
+ S(-1,u,2.05,35.95,10.25,.10,2.1,benchRoof);S(-1,u,1.94,34.94,10.25,.23,.07,benchRoof,false);
+ for(const du of [-5,5]){S(-1,u+du,1.1,36.30,.09,1.9,1.35,benchGlass);S(-1,u+du,1.10,35.03,.065,1.85,.065,steel,false);}
+ for(let x=u-4.6;x<u+4.8;x+=.7){S(-1,x,.46,36.23,.61,.11,.48,benchSeat);S(-1,x,.84,36.46,.61,.63,.10,benchBack);S(-1,x,.28,36.23,.12,.32,.15,steel,false);}
+ for(let x=u-5;x<=u+5;x+=2){S(-1,x,1.15,36.80,.055,1.85,.07,steel,false);}
 }
-S(-1,0,1.42,40.2,2.8,2.8,2.5,dark);
-const portalMat=mat(0xe87529,.72,.08);
-for(const x of [-1.65,1.65]){beam([x,.17,-38.2],[x,2.4,-38.2],.22,portalMat);beam([x,.17,-40.4],[x,2.4,-40.4],.22,portalMat)}
-for(let j=0;j<20;j++){const a=j*Math.PI/20,b=(j+1)*Math.PI/20;for(const z of [-38.2,-40.4])beam([1.65*Math.cos(a),2.4+.8*Math.sin(a),z],[1.65*Math.cos(b),2.4+.8*Math.sin(b),z],.22,portalMat)}
-for(let j=0;j<=20;j++){const a=j*Math.PI/20;beam([1.65*Math.cos(a),2.4+.8*Math.sin(a),-38.2],[1.65*Math.cos(a),2.4+.8*Math.sin(a),-40.4],.09,portalMat)}
-// Continuous orange tunnel lining, leaving the field-facing opening free.
-const tunnelPositions=[],tunnelIndices=[];
-const profile=[[-1.65,.17],[-1.65,2.4],...Array.from({length:25},(_,j)=>{const a=Math.PI-j*Math.PI/24;return [1.65*Math.cos(a),2.4+.8*Math.sin(a)]}),[1.65,.17]];
-for(const [x,y] of profile)tunnelPositions.push(x,y,-38.18,x,y,-40.42);
+// Low orange arch: source radius 1.25, spring height 1.05, depth 3.6.
+const portalMat=mat(0xad532e,.78,.05),tunnelPositions=[],tunnelIndices=[];
+const profile=[[-1.25,.16],...Array.from({length:25},(_,j)=>{const a=Math.PI-j*Math.PI/24;return [1.25*Math.cos(a),1.05+1.25*Math.sin(a)]}),[1.25,.16]];
+for(const [x,y] of profile)tunnelPositions.push(x,y,-36.8,x,y,-40.4);
 for(let i=0;i<profile.length-1;i++){const k=i*2;tunnelIndices.push(k,k+1,k+2,k+1,k+3,k+2)}
 const tunnelGeometry=new T.BufferGeometry();tunnelGeometry.setAttribute('position',new T.Float32BufferAttribute(tunnelPositions,3));tunnelGeometry.setIndex(tunnelIndices);tunnelGeometry.computeVertexNormals();
-const lining=new T.Mesh(tunnelGeometry,new T.MeshStandardMaterial({color:0xb9521c,roughness:.79,side:T.DoubleSide}));lining.castShadow=true;lining.receiveShadow=true;scene.add(lining);
-for(const x of [-1.57,1.57])beam([x,1.08,-38.18],[x,1.08,-40.42],.042,steel);
-S(-1,0,.12,39.25,3.2,.10,2.15,track,false);
-// Dark scoreboard cabinet with visible supports and trim.
-S(-2,0,13.8,77,9.8,5.7,.7,dark);
-for(const u of [-3.6,3.6]){beam(world(-2,u,10.9,77.3),world(-2,u,16.7,77.3),.22,steel);beam(world(-2,u,11.0,77.4),world(-2,u,8.6,79.3),.13,steel)}
-for(const u of [-4.76,4.76])S(-2,u,13.8,76.58,.12,5.32,.15,steel,false);
-for(const yy of [11.15,16.45])S(-2,0,yy,76.58,9.6,.12,.15,steel,false);
+const lining=new T.Mesh(tunnelGeometry,new T.MeshStandardMaterial({color:0xad532e,roughness:.79,side:T.DoubleSide}));lining.castShadow=true;lining.receiveShadow=true;scene.add(lining);
+for(let i=0;i<profile.length-1;i++){let a=profile[i],b=profile[i+1];beam([...a,-36.8],[...b,-36.8],.075,portalMat);for(let z=-39.55;z<-36.8;z+=.85)beam([...a,z],[...b,z],.037,steel);}
+S(-1,0,1.05,40.4,2.5,1.78,.10,dark);S(-1,0,.10,38.6,2.5,.14,3.6,track,false);
+// Scoreboard location recovered from v2.11: Sur, offset +4.5 in z.
+S(-2,4.5,15.1,79.5,8.7,6.8,.65,dark);
+for(const u of [.1,8.9])beam(world(-2,u,10.3,79.5),world(-2,u,19,79.5),.16,rust);
+beam(world(-2,.1,19,79.5),world(-2,8.9,19,79.5),.14,rust);
 // Rear facade: copper screen panels and braced supporting columns, with open corners.
 for(const side of [-1,1,-2,2]){
  const end=Math.abs(side)===2,len=end?77:112,front=end?58:39,rows=side===-1?22:21,v=front+rows*.86,top=1+rows*.49;
@@ -247,7 +262,7 @@ for(const side of [-1,1,-2,2]){
 }
 
 function labelTexture(){const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d');x.fillStyle='#262b29';x.fillRect(0,0,1024,512);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;return tex}
-const screen=new T.Mesh(new T.PlaneGeometry(9.3,5.1),new T.MeshBasicMaterial({map:labelTexture()}));screen.position.set(-76.61,13.8,0);screen.rotation.y=Math.PI/2;scene.add(screen);
+const screen=new T.Mesh(new T.PlaneGeometry(7.2,5.2),new T.MeshBasicMaterial({map:labelTexture()}));screen.position.set(-79.07,15.1,4.5);screen.rotation.y=Math.PI/2;scene.add(screen);
 finish();finishBeams();
 // Instanced shells share geometry and one material; every numbered seat retains its own coordinates.
 // Distance-dependent seat meshes. Keep exact seat positions and colors; only geometry changes.
@@ -313,9 +328,9 @@ function sectors(){fill($('sector'),plan[$('tribune').value].map(s=>[s.section,'
 function rows(){let s=plan[$('tribune').value][+$('sector').value-1];fill($('row'),s.rows.flatMap((r,i)=>r.length?[[i,'Fila '+String.fromCharCode(65+i+s.first)]]:[]));nums()}
 function nums(){let s=plan[$('tribune').value][+$('sector').value-1];fill($('seat'),s.rows[+$('row').value].map(n=>[n,n]))}
 $('tribune').onchange=sectors;$('sector').onchange=rows;$('row').onchange=nums;sectors();
-$('go').onclick=()=>{let tab=$('tribune').value,r=+$('row').value,n=+$('seat').value,side=tab==='andes'?1:-1,rr=tab==='vip'?20-r:r,u=tab==='vip'?(n-29)*.49:(n-114.5)*.48;enter({name:tab.toUpperCase()+' · sector '+$('sector').value+' · '+$('row').selectedOptions[0].text+' · '+n,p:world(side,u,1+rr*.49+1.45,39+rr*.86),t:[0,1,0]});document.querySelectorAll('[data-view]').forEach(b=>b.classList.remove('active'));canvas.scrollIntoView({block:'nearest'})};
-let frames=0,t0=performance.now();document.addEventListener('visibilitychange',()=>{frames=0;t0=performance.now();slowWindows=fastWindows=0});renderer.setAnimationLoop(t=>{if(document.hidden)return;if(controls.enabled)controls.update();seatLOD.update(camera,t);match.update(t,camera);renderer.render(scene,camera);frames++;if(t-t0>1800){const fps=Math.round(frames*1000/(t-t0));$('status').textContent='Beta 3.8.4 · '+fps+' FPS · '+adaptiveRatio.toFixed(2)+'×';$('perf').textContent='Three.js r'+T.REVISION+' · '+renderer.info.render.calls+' llamadas · '+renderer.info.render.triangles.toLocaleString('es-CL')+' triángulos · '+seatLOD.nearSeats.toLocaleString('es-CL')+' asientos de alta definición · '+canvas.width+' × '+canvas.height+' px · '+pbrState;if($('quality').value==='auto'){slowWindows=fps<29?slowWindows+1:0;fastWindows=fps>53?fastWindows+1:0;let next=adaptiveRatio;if(slowWindows>=2)next=Math.max(Math.min(devicePixelRatio,1),adaptiveRatio-.15);else if(fastWindows>=4)next=Math.min(devicePixelRatio,1.65,adaptiveRatio+.10);if(Math.abs(next-adaptiveRatio)>.001){adaptiveRatio=next;renderer.setPixelRatio(next);resize();slowWindows=fastWindows=0}}frames=0;t0=t}});
-window.__zdd={version:'3.8.4-beta',seatBlocks:seatLOD.blocks,crowdBlocks:match.crowd.blocks,seatTotal,totals,gallerySeats:gallery.length,matchFans:match.count,matchPlayers:match.players,advertisingBoards:match.details.boards,flags:match.details.flags,surroundings,renderer:'Three.js r'+T.REVISION};
+$('go').onclick=()=>{let tab=$('tribune').value,r=+$('row').value,n=+$('seat').value,side=tab==='andes'?1:-1,rr=tab==='vip'?16-r:r,u=tab==='vip'?(n-29)*.49:(n-114.5)*.48;enter({name:tab.toUpperCase()+' · sector '+$('sector').value+' · '+$('row').selectedOptions[0].text+' · '+n,p:world(side,u,1+rr*.49+1.18,39+rr*.86),t:[0,1,0]});document.querySelectorAll('[data-view]').forEach(b=>b.classList.remove('active'));canvas.scrollIntoView({block:'nearest'})};
+let frames=0,t0=performance.now();document.addEventListener('visibilitychange',()=>{frames=0;t0=performance.now();slowWindows=fastWindows=0});renderer.setAnimationLoop(t=>{if(document.hidden)return;if(controls.enabled)controls.update();seatLOD.update(camera,t);match.update(t,camera);renderer.render(scene,camera);frames++;if(t-t0>1800){const fps=Math.round(frames*1000/(t-t0));$('status').textContent='Beta 3.9.0 · '+fps+' FPS · '+adaptiveRatio.toFixed(2)+'×';$('perf').textContent='Three.js r'+T.REVISION+' · '+renderer.info.render.calls+' llamadas · '+renderer.info.render.triangles.toLocaleString('es-CL')+' triángulos · '+seatLOD.nearSeats.toLocaleString('es-CL')+' asientos de alta definición · '+canvas.width+' × '+canvas.height+' px · '+pbrState;if($('quality').value==='auto'){slowWindows=fps<29?slowWindows+1:0;fastWindows=fps>53?fastWindows+1:0;let next=adaptiveRatio;if(slowWindows>=2)next=Math.max(Math.min(devicePixelRatio,1),adaptiveRatio-.15);else if(fastWindows>=4)next=Math.min(devicePixelRatio,1.65,adaptiveRatio+.10);if(Math.abs(next-adaptiveRatio)>.001){adaptiveRatio=next;renderer.setPixelRatio(next);resize();slowWindows=fastWindows=0}}frames=0;t0=t}});
+window.__zdd={version:'3.9.0-beta',seatBlocks:seatLOD.blocks,crowdBlocks:match.crowd.blocks,seatTotal,totals,gallerySeats:gallery.length,matchFans:match.count,matchPlayers:match.players,advertisingBoards:match.details.boards,flags:match.details.flags,surroundings,renderer:'Three.js r'+T.REVISION};
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();$('status').textContent='Contexto gráfico perdido · recarga la página';renderer.setAnimationLoop(null)});
 }
 try{start()}catch(e){$('status').textContent='Error al iniciar: '+e.message;console.error(e)}

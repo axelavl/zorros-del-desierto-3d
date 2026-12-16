@@ -48,3 +48,6 @@ Espectadores de pie y con brazos levantados en la galería, accesorios y variaci
 
 ## Beta 3.8.4 · R12
 Publicidad perimetral ficticia con atlas único y estructuras instanciadas, banderas naranjas y negras situadas entre espectadores, movimiento de tela limitado en frecuencia, dorsales simulados para los 22 futbolistas en una malla compartida y recepción de sombras. No incluye logos de patrocinadores, fotografías ni identidades de jugadores reales. Plano numerado intacto. Pendiente de prueba visual y rendimiento en dispositivo.
+
+## Beta 3.9.0 · R13
+Recuperación de geometría y coordenadas del HTML aportado Zorros_del_Desierto_3D_v211_compatible.html. Comparación exacta de filas, números y primera fila de cada uno de los 17 sectores: coinciden las 6.685 posiciones. VIP vuelve a filas físicas 13–16 con puente abierto inferior, cámara a 1,18 m sobre piso. Mosaicos por panel, 16 escaleras frontales longitudinales de siete peldaños, muros y cercos con interrupciones, árbol Sur–Andes (-63,44), jardinera y portones, bancas a ±16, túnel bajo, marcador Sur desplazado a z=4,5, dimensiones de cubierta y altura de focos. Se conservan materiales y motor nuevos. Coordenadas aproximadas de la reconstrucción anterior, no un levantamiento oficial. Pendiente de pruebas visuales y compilación.

@@ -2,7 +2,7 @@
 // not a geographically surveyed reconstruction.
 export function addSurroundings(T,scene,rng){
  const dummy=new T.Object3D(),up=new T.Vector3(0,1,0),color=new T.Color();
- const trees=[[-65,65,8],[-71,65,6],[-63,71,7],[-81,-58,6],[67,-66,6],[75,-73,5],[-94,18,5],[-96,-8,6],[92,23,6],[94,-14,5]];
+ const trees=[[-63,44,10.5],[-65,65,8],[-71,65,6],[-63,71,7],[-81,-58,6],[67,-66,6],[75,-73,5],[-94,18,5],[-96,-8,6],[92,23,6],[94,-14,5]];
  for(let i=0;i<25;i++){const sign=i%2?1:-1;trees.push([sign*(94+rng(i+201)*24),-100+rng(i+303)*200,3.2+rng(i+404)*3.6]);}
  const crowns=[],branches=[];
  for(let i=0;i<trees.length;i++){const [x,z,h]=trees[i];branches.push({a:[x,-.12,z],b:[x+.12,h*.69,z],r:h*.025});

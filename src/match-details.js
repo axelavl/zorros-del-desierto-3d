@@ -11,7 +11,7 @@ export function addMatchDetails(T,scene,group,renderer,fans,world,rng){
  for(const side of [-1,1,-2,2]){
  const end=Math.abs(side)===2,len=end?77:112,v=end?55.8:36.25,aisles=end?[-.337,-.12,.12,.337].map(x=>x*len):side===1?[17.5,56.5,95.5,134.5,173.5,212.5].map(n=>(n-114.5)*.48):[16.5,56,95,134.5,173.5,212].map(n=>(n-114.5)*.48);
  for(let u=-len/2+2.8;u<len/2-2.5;u+=5.6){
- if(aisles.some(a=>Math.abs(u-a)<3.4)||side===-1&&Math.abs(u)<22)continue;
+ if((end?[-26,-9,9,26]:[-42,-24,24,42]).some(a=>Math.abs(u-(a+1.4))<4.5)||aisles.some(a=>Math.abs(u-a)<3.4)||side===-1&&Math.abs(u)<22)continue;
  const w=5.35,h=.72,angle=side===1?Math.PI:side===-1?0:side===2?-Math.PI/2:Math.PI/2;
  const [x,y,z]=world(side,u,.52,v),co=Math.cos(angle),si=Math.sin(angle),id=(count*3+Math.abs(Math.round(u)))%labels.length;
  dummy.position.set(x,y,z);dummy.rotation.set(0,angle,0);dummy.scale.set(w+.04,h+.04,.075);dummy.updateMatrix();frame.setMatrixAt(count,dummy.matrix);
