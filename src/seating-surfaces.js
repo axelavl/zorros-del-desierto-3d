@@ -9,9 +9,9 @@ export function seatingSurfaces(T,renderer){
  const fabric=new T.MeshStandardMaterial({color:0xffffff,roughness:.91,metalness:0,bumpMap:grain,bumpScale:.0045});
  // Continuous injection-moulded shell, with a curved transition from pan to back.
  // Local +Z points away from the pitch. The underside is closed with a thin wall.
- function bucket(near){
- const profile=near?[[-.258,.112,.90],[-.252,.137,.97],[-.23,.153,1],[-.18,.157,1],[-.09,.143,.99],[.035,.147,.98],[.104,.17,.97],[.145,.22,.96],[.164,.30,.95],[.181,.40,.94],[.194,.49,.91],[.201,.523,.87],[.204,.537,.80]]:[[-.25,.13,.94],[-.07,.15,1],[.095,.17,.98],[.158,.245,.95],[.185,.40,.90],[.204,.53,.78]];
- const nx=near?10:4,ny=profile.length-1,n=(nx+1)*(ny+1),pos=[],uv=[],idx=[];
+ function bucket(near,ultra=false){
+ const profile=ultra?[[-.25,.13,.94],[.095,.17,.98],[.204,.53,.78]]:near?[[-.258,.112,.90],[-.252,.137,.97],[-.23,.153,1],[-.18,.157,1],[-.09,.143,.99],[.035,.147,.98],[.104,.17,.97],[.145,.22,.96],[.164,.30,.95],[.181,.40,.94],[.194,.49,.91],[.201,.523,.87],[.204,.537,.80]]:[[-.25,.13,.94],[-.07,.15,1],[.095,.17,.98],[.158,.245,.95],[.185,.40,.90],[.204,.53,.78]];
+ const nx=ultra?2:near?10:4,ny=profile.length-1,n=(nx+1)*(ny+1),pos=[],uv=[],idx=[];
  for(let layer=0;layer<2;layer++)for(let k=0;k<=ny;k++){
  const [z,y,w]=profile[k],prev=profile[Math.max(0,k-1)],next=profile[Math.min(ny,k+1)],dz=next[0]-prev[0],dy=next[1]-prev[1],length=Math.hypot(dz,dy)||1;
  for(let l=0;l<=nx;l++){const u=l/nx*2-1,edge=Math.pow(Math.abs(u),3),back=Math.max(0,Math.min(1,(y-.17)/.25));
@@ -24,11 +24,11 @@ export function seatingSurfaces(T,renderer){
  for(let k=0;k<boundary.length;k++){const a=boundary[k],b=boundary[(k+1)%boundary.length];idx.push(a,b,a+n,b,b+n,a+n)}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();g.computeBoundingSphere();return g;
  }
- const near=bucket(true),far=bucket(false);
+ const near=bucket(true),far=bucket(false),ultra=bucket(false,true);
  const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=64;const x=shadowCanvas.getContext('2d');
  const g=x.createRadialGradient(32,32,3,32,32,31);g.addColorStop(0,'rgba(37,30,22,.46)');g.addColorStop(.42,'rgba(37,30,22,.27)');g.addColorStop(.78,'rgba(37,30,22,.09)');g.addColorStop(1,'rgba(37,30,22,0)');x.fillStyle=g;x.fillRect(0,0,64,64);
  const shadowTexture=new T.CanvasTexture(shadowCanvas);shadowTexture.colorSpace=T.SRGBColorSpace;
  const shadowMaterial=new T.MeshBasicMaterial({map:shadowTexture,transparent:true,depthWrite:false,alphaTest:.018,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,toneMapped:false});
  const shadowGeometry=new T.PlaneGeometry(.53,.63);shadowGeometry.rotateX(-Math.PI/2);
- return {plastic,fabric,near:[near],far:[far],shadowGeometry,shadowMaterial};
+ return {plastic,fabric,near:[near],far:[far],ultra:[ultra],shadowGeometry,shadowMaterial};
 }

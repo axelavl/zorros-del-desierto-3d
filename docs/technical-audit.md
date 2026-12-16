@@ -10,3 +10,14 @@ Confirmar CI y Cloudflare; comparar R52/R53 con hardware, vistas y calidad equiv
 
 ## Primera ejecución CI
 Run 49722940852: npm install, npm test y compilación Vite aprobados. La instalación de navegadores no se ejecutó correctamente porque ubuntu-latest resolvió a Ubuntu 26.04, que Playwright 1.51.1 no soporta. Se fija Ubuntu 24.04 para el siguiente intento. No se atribuye el fallo de instalación al visor.
+
+## R53: segunda ejecución (49723124061)
+- Build y 24 pruebas aprobadas.
+- WebKit escritorio/táctil emulado: pasó las 48 selecciones, controles de partida, hora y ahorro. En móvil emulado, estadio vacío/baja: 146 llamadas, 750736 triángulos; con partido/ahorro: 395 llamadas, 1655544 triángulos. Son perfiles distintos, no un A/B controlado.
+- Arquitectura: 14991 cajas y 8337 perfiles antes; 14736 cajas y 8110 perfiles después. 482 duplicados, cero inválidos.
+- Chromium: timeout del control de partido, sin errores JS registrados. Firefox: WebGL2 no disponible en runner.
+## R54
+- Carcasa lejana 32 triángulos frente a 116 de carcasa intermedia (-72,4% por carcasa); LOD cercano y VIP conservados.
+- Público: tres poses distantes por bloque en lugar de hasta 16 variantes; paleta de camiseta individual. Construcción de detalle bajo demanda, no se elimina público ni butacas.
+- Pruebas de cámaras: frame posterior a cada selección, resultados por cámara; Firefox con Xvfb.
+- Pendiente: comparar métricas de R54 en las mismas condiciones, revisión visual individual, WebGL de Firefox y Chromium, dispositivos físicos y Cloudflare.

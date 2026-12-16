@@ -10,25 +10,34 @@ let browser;const results=[];
 await mkdir('test-results',{recursive:true});
 try{
  for(let i=0;i<60;i++){try{if((await fetch(base)).ok)break;}catch{}if(i===59)throw Error('Preview server unavailable');await new Promise(r=>setTimeout(r,500));}
- browser=await browserType.launch(browserName==='chromium'?{args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']}:{});
+ browser=await browserType.launch(browserName==='chromium'?{args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']}:browserName==='firefox'?{headless:process.env.ZDD_HEADED!=='1',firefoxUserPrefs:{'webgl.disabled':false,'webgl.force-enabled':true}}:{});
  for(const {name,...profile} of [{name:'desktop',viewport:{width:1280,height:800},deviceScaleFactor:1},{name:'mobile',viewport:{width:390,height:844},deviceScaleFactor:3,hasTouch:true,isMobile:browserName!=='firefox'}]){
-  const context=await browser.newContext(profile),page=await context.newPage(),errors=[];
+  const context=await browser.newContext(profile),page=await context.newPage(),errors=[];page.setDefaultTimeout(90000);
   page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&/shader|webgl|three\.js|referenceerror|typeerror/i.test(m.text()))errors.push(m.text());});
   try{
    await page.goto(base+'/diagnostico.html');
    const webgl2=await page.evaluate(()=>!!document.createElement('canvas').getContext('webgl2'));
-   if(!webgl2){results.push({browser:browserName,profile:name,status:'unsupported WebGL2 in runner'});if(browserName==='chromium')throw Error('Chromium WebGL2 unavailable');continue;}
+   if(!webgl2){results.push({browser:browserName,profile:name,status:'skipped: WebGL2 unavailable in runner'});if(browserName==='chromium')throw Error('Chromium WebGL2 unavailable');continue;}
    await page.goto(base+'/?calidad=low&partido=0');
    await page.waitForFunction(()=>window.__zdd?.performance?.calls>0,{},{timeout:120000});
    const initial=await page.evaluate(()=>({version:window.__zdd.version,seatTotal:window.__zdd.seatTotal,geometry:window.__zdd.geometryAudit,performance:window.__zdd.performance,firstFrameMs:window.__zdd.firstFrameMs}));
    assert.equal(initial.seatTotal,6685);assert.equal(initial.geometry.invalid,0,'invalid architecture primitives');
    const keys=await page.locator('[data-view]').evaluateAll(es=>es.map(e=>e.dataset.view));assert.equal(keys.length,48);
-   for(const key of keys){await page.locator('[data-view="'+key+'"]').click();assert.ok(!(await page.locator('#location').textContent()).includes('undefined'));}
-   await page.locator('[data-view="andes"]').click();await page.locator('#map-toggle').click();assert.ok(await page.locator('#mini-map').isVisible());await page.locator('#map-toggle').click();
-   await page.locator('#match').click();await page.locator('#hour').selectOption('night');await page.waitForTimeout(2200);
-   await page.locator('#hour').selectOption('day');await page.locator('#quality').selectOption('auto');await page.waitForTimeout(2200);
-   await page.locator('#eco').check();await page.waitForTimeout(2200);
-   const final=await page.evaluate(()=>window.__zdd.performance);
+   const click=selector=>page.locator(selector).evaluate(el=>el.click());
+   const change=(selector,value)=>page.locator(selector).evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}));},value);
+   const frame=()=>page.evaluate(()=>window.__zdd.renderedFrames);
+   const after=async(before)=>page.waitForFunction(n=>window.__zdd.renderedFrames>n,before,{timeout:120000});
+   const samples=[];
+   // Dispatch controls directly to avoid actionability delays on software GPUs.
+   // Require an actual rendered frame following every camera change.
+   for(const key of keys){const before=await frame();await click('[data-view="'+key+'"]');await after(before);assert.ok(!(await page.locator('#location').textContent()).includes('undefined'));samples.push({key,...await page.evaluate(()=>window.__zdd.renderCounts)});}
+   await click('[data-view="andes"]');await click('#map-toggle');assert.ok(await page.locator('#mini-map').isVisible());await click('#map-toggle');
+   await click('#match');await change('#hour','night');await after(await frame());
+   await change('#hour','day');await change('#quality','auto');await click('#eco');
+   await page.waitForFunction(()=>window.__zdd.performance?.eco===true&&window.__zdd.performance?.match===true,{}, {timeout:120000});
+   const final=await page.evaluate(()=>({...window.__zdd.performance,farBatches:window.__zdd.crowdFarBatches,originalBatches:window.__zdd.crowdOriginalBatches}));
+   assert.ok(final.farBatches<final.originalBatches);
+   await writeFile('test-results/'+browserName+'-'+name+'-views.json',JSON.stringify(samples,null,2));
    await page.screenshot({path:'test-results/'+browserName+'-'+name+'.png'});
    assert.deepEqual(errors,[]);results.push({browser:browserName,profile:name,status:'passed',initial,final,cameras:keys.length});
   }catch(e){results.push({browser:browserName,profile:name,status:'failed',error:e.message,errors});await page.screenshot({path:'test-results/'+browserName+'-'+name+'-failure.png'}).catch(()=>{});throw e;}

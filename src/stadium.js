@@ -41,13 +41,14 @@ import {parseSeatLink,viewLink,setupShare} from './view-links.js';
 import {setupTours,tours} from './guided-tours.js';
 import {setupCinema} from './cinema.js';
 import {auditGroups} from './geometry-audit.js';
+import {seatDetail} from './detail-policy.js';
 const $=id=>document.getElementById(id),canvas=$('view');
 const rng=(n)=>{let f=Math.sin(n*127.1+17.13)*43758.5453;return f-Math.floor(f)};
 const totals=Object.fromEntries(Object.entries(plan).map(([k,v])=>[k,v.reduce((n,s)=>n+s.rows.flat().length,0)]));
 const seatTotal=Object.values(totals).reduce((a,b)=>a+b,0);
 const andesMosaic=buildAndesMosaic(plan.andes);
 function start(){
- const startupAt=performance.now();let firstFrameMs=null,perfSnapshot=null;
+ const startupAt=performance.now();let firstFrameMs=null,perfSnapshot=null,renderedFrames=0;
 const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(1);renderer.outputColorSpace=T.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
 const scene=new T.Scene(),sky=createSky(T);scene.background=sky(false);scene.fog=new T.FogExp2(0xc4d7df,.00145);
@@ -634,14 +635,14 @@ const treadShadowCount=treadShadows.finish(world);
 function seats(list){
  const surfaces=seatingSurfaces(T,renderer),blocks=new Map();
  const near=surfaces.near;
- const far=surfaces.far;
+ const far=surfaces.far,ultra=surfaces.ultra;
  const mountGeometry=new T.BoxGeometry(.09,.115,.21),mountMaterial=new T.MeshStandardMaterial({color:0x74736d,roughness:.84,metalness:.28});
  const anchorGeometry=new T.BoxGeometry(.14,.016,.19);
  const vipNear=[new RoundedBoxGeometry(.45,.145,.43,3,.065),new RoundedBoxGeometry(.45,.43,.14,3,.060)];
  const vipFar=[new T.BoxGeometry(.45,.145,.43),new T.BoxGeometry(.45,.43,.14)];
- for(const [i,seat] of list.entries()){const key=seat.side+':'+Math.floor(seat.u/15)+':'+Math.floor(seat.v/7)+':'+!!seat.vip;if(!blocks.has(key))blocks.set(key,{items:[],vip:!!seat.vip,center:new T.Vector3(),near:false});const b=blocks.get(key);b.items.push({s:seat,i});b.center.add(new T.Vector3(...world(seat.side,seat.u,seat.y,seat.v)))}
+ for(const [i,seat] of list.entries()){const key=seat.side+':'+Math.floor(seat.u/15)+':'+Math.floor(seat.v/7)+':'+!!seat.vip;if(!blocks.has(key))blocks.set(key,{items:[],vip:!!seat.vip,center:new T.Vector3(),lod:0});const b=blocks.get(key);b.items.push({s:seat,i});b.center.add(new T.Vector3(...world(seat.side,seat.u,seat.y,seat.v)))}
  for(const b of blocks.values()){
- b.center.divideScalar(b.items.length);const shapes=b.vip?vipFar:far;
+ b.center.divideScalar(b.items.length);const shapes=b.vip?vipFar:ultra;
  b.meshes=shapes.map(g=>{const m=new T.InstancedMesh(g,b.vip?surfaces.fabric:surfaces.plastic,b.items.length);m.receiveShadow=true;m.castShadow=true;return m});
  if(!b.vip){b.mounts=new T.InstancedMesh(mountGeometry,mountMaterial,b.items.length*2);b.mounts.visible=false;b.mounts.receiveShadow=true;b.anchors=new T.InstancedMesh(anchorGeometry,mountMaterial,b.items.length*2);b.anchors.visible=false;b.anchors.receiveShadow=true;}
  b.contact=new T.InstancedMesh(surfaces.shadowGeometry,surfaces.shadowMaterial,b.items.length);b.contact.visible=false;b.contact.castShadow=false;b.contact.receiveShadow=false;b.contact.renderOrder=1;
@@ -653,10 +654,20 @@ function seats(list){
  const c=new T.Color(s.col).multiplyScalar(.91+.12*rng(i+9));b.meshes.forEach(mesh=>mesh.setColorAt(j,c))});
  b.meshes.forEach(m=>{m.computeBoundingSphere();scene.add(m)});b.contact.computeBoundingSphere();scene.add(b.contact);if(b.mounts){b.mounts.computeBoundingSphere();scene.add(b.mounts);b.anchors.computeBoundingSphere();scene.add(b.anchors);}
  }
- let last=-Infinity,quality='auto',nearSeats=0;
- return {blocks:blocks.size,get nearSeats(){return nearSeats},setQuality(q){quality=q;last=-Infinity},update(camera,t){if(t-last<300)return;last=t;const threshold=quality==='low'?0:quality==='high'?36:23;nearSeats=0;
- for(const b of blocks.values()){const dist=camera.position.distanceTo(b.center);const close=threshold>0&&dist<(b.near?threshold+4:threshold);if(close)nearSeats+=b.items.length;if(close===b.near)continue;b.near=close;b.contact.visible=close;if(b.mounts){b.mounts.visible=close;b.anchors.visible=close;}const shapes=b.vip?(close?vipNear:vipFar):(close?near:far);b.meshes.forEach((m,i)=>{m.geometry=shapes[i];m.computeBoundingSphere()})}
+ let last=-Infinity,quality='auto',nearSeats=0,mediumSeats=0,coarseSeats=0,mobile=false;
+ return {blocks:blocks.size,get nearSeats(){return nearSeats},get mediumSeats(){return mediumSeats},get coarseSeats(){return coarseSeats},
+ setQuality(q,m=false){quality=q;mobile=m;last=-Infinity},
+ update(camera,t){if(t-last<300)return;last=t;nearSeats=mediumSeats=coarseSeats=0;
+ for(const b of blocks.values()){
+  const lod=seatDetail(quality,camera.position.distanceTo(b.center),b.lod,mobile);
+  if(lod===2)nearSeats+=b.items.length;else if(lod===1)mediumSeats+=b.items.length;else coarseSeats+=b.items.length;
+  if(lod===b.lod)continue;b.lod=lod;const close=lod===2;b.contact.visible=close;
+  if(b.mounts){b.mounts.visible=close;b.anchors.visible=close;}
+  const shapes=b.vip?(close?vipNear:vipFar):(close?near:lod===1?far:ultra);
+  b.meshes.forEach((m,i)=>{m.geometry=shapes[i];m.computeBoundingSphere()});
+ }
  }};
+
 }
 // Build the CPU-only navigation index on the first protected movement or walk request.
 let navIndex=null;
@@ -783,7 +794,7 @@ function applyQuality(){
  const q=$('quality').value;
  requestedRatio=Infinity;slowWindows=fastWindows=0;
  const effective=$('eco').checked?'low':q;
- match.setQuality(effective);seatLOD.setQuality(effective);treadShadows.setQuality(effective);floodlights.setQuality(effective);refreshMaterialQuality();
+ match.setQuality(effective,mobileGraphics);seatLOD.setQuality(effective,mobileGraphics);treadShadows.setQuality(effective);floodlights.setQuality(effective);refreshMaterialQuality();
  const size=shadowResolution(q,gpuMax,mobileGraphics,$('eco').checked);
  renderer.shadowMap.enabled=size>0;
  if(size&&sun.shadow.mapSize.x!==size){
@@ -811,8 +822,8 @@ $('go').onclick=()=>selectSeat($('tribune').value,+$('sector').value,+$('row').v
 const linkedSeat=parseSeatLink(new URLSearchParams(location.search),plan);
 if(linkedSeat){$('tribune').value=linkedSeat.tab;sectors();$('sector').value=String(linkedSeat.sector);rows();$('row').value=String(linkedSeat.row);nums();$('seat').value=String(linkedSeat.seat);selectSeat(linkedSeat.tab,linkedSeat.sector,linkedSeat.row,linkedSeat.seat);}
 let frames=0,t0=performance.now(),nextFrame=-Infinity;
-$('eco').onchange=()=>{applyQuality();nextFrame=-Infinity;frames=0;t0=performance.now();};document.addEventListener('visibilitychange',()=>{frames=0;t0=performance.now();slowWindows=fastWindows=0;nextFrame=-Infinity});renderer.setAnimationLoop(t=>{if(document.hidden)return;if(controls.enabled)controls.update();tourUI.update(t);cinema.update(t);navigation.update(t);miniMap.update(t);if($('eco').checked){const f=frameDeadline(t,nextFrame,1000/30);nextFrame=f.next;if(!f.draw)return;}seatLOD.update(camera,t);match.update(t,camera);renderer.render(scene,camera);if(firstFrameMs===null)firstFrameMs=Math.round(performance.now()-startupAt);frames++;if(t-t0>1800){const fps=Math.round(frames*1000/(t-t0));perfSnapshot={fps,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,pixels:canvas.width*canvas.height,width:canvas.width,height:canvas.height,ratio:adaptiveRatio,quality:$('quality').value,eco:$('eco').checked};$('status').textContent='4.0.36 · '+fps+' FPS · '+adaptiveRatio.toFixed(2)+'×';$('perf').textContent='Three.js r'+T.REVISION+' · '+renderer.info.render.calls+' llamadas · '+renderer.info.render.triangles.toLocaleString('es-CL')+' triángulos · '+seatLOD.nearSeats.toLocaleString('es-CL')+' asientos de alta definición · '+canvas.width+' × '+canvas.height+' px · sombras '+(renderer.shadowMap.enabled?sun.shadow.mapSize.x+' px':'off')+' · '+pbrState+' · '+renderer.info.memory.geometries+' geometrías · '+renderer.info.memory.textures+' texturas · material '+(weatherDetail.value?'detallado':'ligero');if($('quality').value==='auto'){const eco=$('eco').checked;slowWindows=fps<(eco?23:29)?slowWindows+1:0;fastWindows=fps>(eco?28:53)?fastWindows+1:0;let next=adaptiveRatio;if(slowWindows>=2)next=Math.max(Math.min(adaptiveRatio,.75),adaptiveRatio-.15);else if(fastWindows>=4)next=renderRatio('auto',canvas.clientWidth,canvas.clientHeight,devicePixelRatio,safeMax,adaptiveRatio+.12,mobileGraphics,eco);if(Math.abs(next-adaptiveRatio)>.001){requestedRatio=next;resize();slowWindows=fastWindows=0}}frames=0;t0=t}});
-window.__zdd={version:'4.0.36',geometryAudit,grassMaterialCount:grassMaterials.length,get firstFrameMs(){return firstFrameMs;},get performance(){return perfSnapshot;},guidedTours:tours.length,guidedStops:tours.reduce((n,t)=>n+t.stops.length,0),viewerFeatures:'camera filters / fullscreen / mobile budget / lazy collision index / minimap / view links / guided tours / cinema / PNG capture',matchSimulation:'procedural passes and crowd sway; optional synthesized audio',materialProfiles:'ligero / detallado',roofBayCount,rearArcade,portalCrowns,mattaFront,sectorSigns:sectorSigns.count,galleryGates,galleryMosaic:{north:galleryMosaics[2].panels,south:galleryMosaics[-2].panels},cornerPanelCount,vipNumberCount,stripeCount,navigation:'walking / free / protected camera · touch / keyboard',get navigationIndexReady(){return !!navIndex},get walkSurfaces(){return walkSurfaces.count},get collisionObjects(){return cameraCollision.count},get collisionCells(){return cameraCollision.cells},mobileGraphics,treadShadowCount,architecture,pitchDetail,seatBlocks:seatLOD.blocks,crowdBlocks:match.crowd.blocks,seatTotal,totals,gallerySeats:gallery.length,matchFans:match.count,matchPlayers:match.players,advertisingBoards:match.details.boards,flags:match.details.flags,heritage,surroundings,southFront,andesAccess,pacificoAccess,openExitCount,andesEdgeRails,mosaic:{letters:andesMosaic.panels.map(p=>p.word).join(''),paintedSeats:andesMosaic.pixels.size},renderer:'Three.js r'+T.REVISION};
+$('eco').onchange=()=>{applyQuality();nextFrame=-Infinity;frames=0;t0=performance.now();};document.addEventListener('visibilitychange',()=>{frames=0;t0=performance.now();slowWindows=fastWindows=0;nextFrame=-Infinity});renderer.setAnimationLoop(t=>{if(document.hidden)return;if(controls.enabled)controls.update();tourUI.update(t);cinema.update(t);navigation.update(t);miniMap.update(t);if($('eco').checked){const f=frameDeadline(t,nextFrame,1000/30);nextFrame=f.next;if(!f.draw)return;}seatLOD.update(camera,t);match.update(t,camera);renderer.render(scene,camera);renderedFrames++;if(firstFrameMs===null)firstFrameMs=Math.round(performance.now()-startupAt);frames++;if(t-t0>1800){const fps=Math.round(frames*1000/(t-t0));perfSnapshot={fps,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,pixels:canvas.width*canvas.height,width:canvas.width,height:canvas.height,ratio:adaptiveRatio,quality:$('quality').value,eco:$('eco').checked,match:match.active,nearSeats:seatLOD.nearSeats,mediumSeats:seatLOD.mediumSeats,coarseSeats:seatLOD.coarseSeats,crowdBatches:match.active?match.crowd.visibleBatches:0,detailedFans:match.active?match.crowd.detailedFans:0};$('status').textContent='4.0.37 · '+fps+' FPS · '+adaptiveRatio.toFixed(2)+'×';$('perf').textContent='Three.js r'+T.REVISION+' · '+renderer.info.render.calls+' llamadas · '+renderer.info.render.triangles.toLocaleString('es-CL')+' triángulos · '+seatLOD.nearSeats.toLocaleString('es-CL')+' asientos de alta definición · '+canvas.width+' × '+canvas.height+' px · sombras '+(renderer.shadowMap.enabled?sun.shadow.mapSize.x+' px':'off')+' · '+pbrState+' · '+renderer.info.memory.geometries+' geometrías · '+renderer.info.memory.textures+' texturas · material '+(weatherDetail.value?'detallado':'ligero');if($('quality').value==='auto'){const eco=$('eco').checked;slowWindows=fps<(eco?23:29)?slowWindows+1:0;fastWindows=fps>(eco?28:53)?fastWindows+1:0;let next=adaptiveRatio;if(slowWindows>=2)next=Math.max(Math.min(adaptiveRatio,.75),adaptiveRatio-.15);else if(fastWindows>=4)next=renderRatio('auto',canvas.clientWidth,canvas.clientHeight,devicePixelRatio,safeMax,adaptiveRatio+.12,mobileGraphics,eco);if(Math.abs(next-adaptiveRatio)>.001){requestedRatio=next;resize();slowWindows=fastWindows=0}}frames=0;t0=t}});
+window.__zdd={version:'4.0.37',geometryAudit,grassMaterialCount:grassMaterials.length,get firstFrameMs(){return firstFrameMs;},get performance(){return perfSnapshot;},get renderedFrames(){return renderedFrames;},get renderCounts(){return {calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};},crowdFarBatches:match.crowd.farBatches,crowdOriginalBatches:match.crowd.originalBatches,guidedTours:tours.length,guidedStops:tours.reduce((n,t)=>n+t.stops.length,0),viewerFeatures:'camera filters / fullscreen / mobile budget / lazy collision index / minimap / view links / guided tours / cinema / PNG capture',matchSimulation:'procedural passes and crowd sway; optional synthesized audio',materialProfiles:'ligero / detallado',roofBayCount,rearArcade,portalCrowns,mattaFront,sectorSigns:sectorSigns.count,galleryGates,galleryMosaic:{north:galleryMosaics[2].panels,south:galleryMosaics[-2].panels},cornerPanelCount,vipNumberCount,stripeCount,navigation:'walking / free / protected camera · touch / keyboard',get navigationIndexReady(){return !!navIndex},get walkSurfaces(){return walkSurfaces.count},get collisionObjects(){return cameraCollision.count},get collisionCells(){return cameraCollision.cells},mobileGraphics,treadShadowCount,architecture,pitchDetail,seatBlocks:seatLOD.blocks,crowdBlocks:match.crowd.blocks,seatTotal,totals,gallerySeats:gallery.length,matchFans:match.count,matchPlayers:match.players,advertisingBoards:match.details.boards,flags:match.details.flags,heritage,surroundings,southFront,andesAccess,pacificoAccess,openExitCount,andesEdgeRails,mosaic:{letters:andesMosaic.panels.map(p=>p.word).join(''),paintedSeats:andesMosaic.pixels.size},renderer:'Three.js r'+T.REVISION};
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();$('status').textContent='Contexto gráfico perdido · recarga la página';navigation.clear();renderer.setAnimationLoop(null)});
 }
 try{start()}catch(e){$('status').textContent='Error al iniciar: '+e.message;console.error(e)}

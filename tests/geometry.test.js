@@ -184,3 +184,14 @@ test('exact duplicates only are removed; invalid geometry is counted',()=>{
  const r=auditGroups(groups,beams);assert.equal(r.duplicates,2);assert.equal(r.invalid,1);assert.equal(r.boxesAfter,3);assert.equal(r.beamsAfter,2);
  assert.equal(groups.get('a').a[1],b);assert.equal(validBeam([0,0,0],[0,0,0],1),false);
 });
+
+import {seatDetail,crowdDetail,crowdPose,shellTriangleCount} from '../src/detail-policy.js';
+test('distance LOD retains close detail and bounds distant crowd groups',()=>{
+ assert.equal(seatDetail('high',5),2);assert.equal(seatDetail('high',100),1);
+ assert.equal(seatDetail('low',5),1);assert.equal(seatDetail('low',40),0);
+ assert.equal(seatDetail('auto',20,0,true),1);assert.equal(seatDetail('auto',20),2);
+ assert.equal(crowdDetail('high',5),2);assert.equal(crowdDetail('low',20),0);
+ assert.equal(crowdDetail('auto',10,2,true),2);assert.equal(crowdDetail('auto',60,0,true),0);
+ assert.equal(new Set(Array.from({length:16},(_,k)=>crowdPose(k))).size,3);
+ assert.equal(shellTriangleCount(2,2),32);assert.equal(shellTriangleCount(4,5),116);
+});
