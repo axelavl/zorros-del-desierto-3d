@@ -71,18 +71,38 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen}
  // Seated synthetic supporters: colored, merged meshes with two geometric LODs.
  // Each instance faces the field; blocks switch independently near the camera.
  function buildCrowd(T,group,fans,world,rng){
- const shirts=[0xef7127,0xd75218,0xe68c29,0x26292a,0xdfdcd2,0xe9a52e,0xb94b1c,0xf17c31];
+ const shirts=[0xef7127,0xd75218,0xe68c29,0x26292a,0xdfdcd2,0x2e343b,0xb94b1c,0xf17c31,0xef7127,0xc85827,0x22282c,0xf08135];
  const skins=[0x936345,0xba835b,0xd0a17b,0x734b36,0xab795d,0xd8aa85,0x89583d,0xc4926b];
  const trousers=[0x30363c,0x49535b,0x24282b,0x62605b];
  const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.88});
- const variants=8,geoms=[],v3=(a)=>new T.Vector3(...a),up=new T.Vector3(0,1,0),color=new T.Color();
+ const seatedVariants=8,variants=12,geoms=[],v3=(a)=>new T.Vector3(...a),up=new T.Vector3(0,1,0),color=new T.Color();
  function model(k,detail){
- const near=detail===2,far=detail===0;
+ const near=detail===2,far=detail===0,standing=k>=seatedVariants;
  const parts=[],shirt=shirts[k%shirts.length],skin=skins[k%skins.length],pants=trousers[k%4],hair=k%5===0?0x5a4131:0x292423;
  function add(g,p,s,c,q){g.scale(...s);if(q)g.applyQuaternion(q);g.translate(...p);const attr=g.getAttribute('position'),colors=new Float32Array(attr.count*3);color.set(c);for(let i=0;i<attr.count;i++){let f=.94+.06*(attr.getY(i)>0?1:0);colors.set([color.r*f,color.g*f,color.b*f],i*3)}g.setAttribute('color',new T.BufferAttribute(colors,3));parts.push(g)}
  function ell(p,s,c){add(new T.SphereGeometry(1,near?14:far?5:8,near?10:far?3:5),p,s,c)}
  function limb(a,b,r1,r2,c){const A=v3(a),B=v3(b),d=B.clone().sub(A);const g=new T.CylinderGeometry(r2,r1,d.length(),near?10:far?4:6,1);add(g,A.clone().add(B).multiplyScalar(.5).toArray(),[1,1,1],c,new T.Quaternion().setFromUnitVectors(up,d.normalize()))}
  const height=.88+.12*rng(k+5),shoulder=.155+.025*rng(k+60);
+ if(standing){
+ const h=height,cheer=k%2===0;
+ ell([0,1.29*h,0],[shoulder,.25*h,.105],shirt);
+ ell([0,1.68*h,.012],[.085,.115,.086],skin);
+ ell([0,1.74*h,-.008],[.092,.068,.092],hair);
+ if(!far){
+ ell([0,1.53*h,0],[.051,.067,.050],skin);
+ ell([0,1.04*h,0],[.146,.11,.102],pants);
+ if(k%3===0){ell([0,1.76*h,.012],[.101,.048,.105],shirt);ell([0,1.74*h,.095],[.098,.013,.062],shirt)}
+ if(k%3===1){ell([0,1.47*h,.09],[.105,.055,.045],0x232526);for(const sign of [-1,1])limb([sign*.065,1.45*h,.10],[sign*.085,1.16*h,.12],.038,.037,sign<0?0xf28c30:0x252525)}
+ }
+ for(const sign of [-1,1]){
+ const hip=[sign*.083,1.02*h,0],knee=[sign*.092,.54*h,.025],foot=[sign*.104,.11,.04];
+ limb(hip,knee,.074,.057,pants);limb(knee,foot,.057,.04,pants);
+ if(!far)ell([sign*.104,.07,.085],[.061,.045,.12],0x313234);
+ const shoulderP=[sign*shoulder,1.43*h,0],elbow=[sign*.20,(cheer?1.62:1.18)*h,.07],hand=[sign*.16,(cheer?1.96:1.04)*h,.14];
+ limb(shoulderP,elbow,.063,.043,shirt);limb(elbow,hand,.039,.027,skin);if(near)ell(hand,[.031,.043,.031],skin);
+ }
+ const g=mergeGeometries(parts,false);parts.forEach(p=>p.dispose());return g;
+ }
  // +Z faces pitch. Legs extend forwards from hips, feet remain on tread.
  ell([0,.66*height,-.025],[shoulder,.235*height,.105],shirt);
  if(!far)ell([0,.43,-.018],[.155,.11,.12],pants);
@@ -102,7 +122,7 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen}
  }
  for(let i=0;i<variants;i++)geoms.push([model(i,0),model(i,1),model(i,2)]);
  const blocks=new Map();
- for(let i=0;i<fans.length;i++){const s=fans[i],k=Math.floor(rng(i+500)*variants),key=s.side+':'+Math.floor(s.u/20)+':'+Math.floor(s.v/7);
+ for(let i=0;i<fans.length;i++){const s=fans[i],standing=!s.vip&&rng(i+602)<(s.side===-2?.55:s.side===2?.18:.12),k=standing?seatedVariants+Math.floor(rng(i+500)*(variants-seatedVariants)):Math.floor(rng(i+500)*seatedVariants),key=s.side+':'+Math.floor(s.u/20)+':'+Math.floor(s.v/7);
  if(!blocks.has(key))blocks.set(key,{p:new T.Vector3(),count:0,people:Array.from({length:variants},()=>[]),lod:0,meshes:[]});
  const block=blocks.get(key);block.people[k].push({s,i});block.p.add(v3(world(s.side,s.u,s.y,s.v)));block.count++}
  const dummy=new T.Object3D();
@@ -111,7 +131,7 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen}
  for(let k=0;k<variants;k++){const people=block.people[k];if(!people.length)continue;
  // Far mesh only; swap shared geometry on LOD transition (no duplicate buffers).
  const mesh=new T.InstancedMesh(geoms[k][0],material,people.length);mesh.receiveShadow=true;mesh.castShadow=false;
- people.forEach(({s,i},j)=>{const p=world(s.side,s.u+(rng(i+900)-.5)*.045,s.y+.19,s.v-.02);dummy.position.set(...p);const angle=s.side===1?Math.PI:s.side===-1?0:s.side===2?-Math.PI/2:Math.PI/2;dummy.rotation.set(0,angle+(rng(i+800)-.5)*.18,0);const sz=.92+.15*rng(i+77);dummy.scale.set(sz,sz,sz);dummy.updateMatrix();mesh.setMatrixAt(j,dummy.matrix)});
+ people.forEach(({s,i},j)=>{const p=world(s.side,s.u+(rng(i+900)-.5)*.045,s.y+(k>=seatedVariants?.025:.19),s.v-(k>=seatedVariants?.30:.02));dummy.position.set(...p);const angle=s.side===1?Math.PI:s.side===-1?0:s.side===2?-Math.PI/2:Math.PI/2;dummy.rotation.set(0,angle+(rng(i+800)-.5)*.18,0);const sz=.88+.19*rng(i+77);dummy.scale.set(sz,sz,sz);dummy.updateMatrix();mesh.setMatrixAt(j,dummy.matrix)});
  mesh.computeBoundingSphere();group.add(mesh);block.meshes.push({mesh,k})}
  }
  let last=-Infinity,quality='auto';

@@ -42,3 +42,6 @@ Referencias de graderías y accesos: mosaicos de color invertido, huecos de circ
 
 ## Beta 3.8.2 · R10
 Butaca plástica continua con transición curva entre asiento y respaldo, dos LOD instanciados (una malla por bloque en ambos niveles), palcos con cristales semitransparentes y volumen interior, baranda VIP de malla, nervaduras inferiores de cubierta y focos encendidos al atardecer. Se mantienen asientos VIP independientes y plano numerado. Aproximaciones procedurales basadas en referencias; no se redistribuyen fotos. Pendiente de prueba visual y de rendimiento.
+
+## Beta 3.8.3 · R11
+Espectadores de pie y con brazos levantados en la galería, accesorios y variaciones de altura, césped con bandas y desgaste en coordenadas del mundo (compatible con PBR), extensión de césped fuera de las líneas, hormigón con manchas y variación superficial, vegetación y volúmenes urbanos aproximados fuera del recinto. Sin cambios al plano numerado ni nuevos controles. El entorno no es un levantamiento geográfico y las figuras siguen siendo procedurales. Pendiente de prueba de compilación, shaders y rendimiento en dispositivo.
