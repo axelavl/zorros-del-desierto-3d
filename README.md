@@ -30,3 +30,6 @@ Revisión arquitectónica según fotografías de referencia: cubiertas con trama
 
 ## Beta 3.7.0 · R06
 Tratamiento visual natural: iluminación solar, menor relleno ambiental, contraste, sombras de butacas y materiales PBR opcionales de ambientCG (CC0). El prebuild intenta descargar los paquetes Grass001 y Concrete034 a 1K, extrae Color, NormalGL y Roughness; si falla, se conserva el material procedural. Recursos: https://ambientcg.com/view?id=Grass001 y https://ambientcg.com/view?id=Concrete034. No representan escaneos del estadio. El diagnóstico muestra si se cargan los materiales PBR. Pendiente de validación visual y rendimiento en dispositivo.
+
+## Beta 3.7.1 · R07
+Butacas cercanas con paneles moldeados curvos y biselados, acabado microtexturizado de plástico y tapizado VIP diferenciado. Sombras de contacto instanciadas solo en bloques cercanos. Reflejos derivados del mismo cielo de día/tarde mediante PMREM; se conservan los LOD existentes y las 6.685 posiciones numeradas. Modelos procedurales aproximados, pendientes de verificación visual y medición de FPS.
