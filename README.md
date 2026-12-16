@@ -63,3 +63,6 @@ Regla de peldaños por columna vacía del HTML v2.11; galerías con gradas conti
 
 ## 4.0 · R17
 Visor visual independiente en /visual.html con diez escenas ilustrativas IA, zoom, desplazamiento y puntos de navegación. No son panoramas 360 ni fotos auténticas. Subir los diez JPG del paquete a public/panos/ con sus nombres intactos; la portada pasa automáticamente al visor visual si general.jpg carga. /3d.html mantiene las 6685 butacas y controles existentes. Sin recursos publicados la portada conserva el 3D y /visual.html permite carga local temporal. No requiere dependencias adicionales.
+
+## 4.0.1 · R18 — acceso patrimonial 3D
+Plaza elevada, gradas y rampa, mural Cornejo (recorte de la imagen IA ya publicada), placa recreada, escultura de zorro de bronce procedural, roca mineral, baranda, cerramiento perforado superior, arcade abierto bajo Sur y árbol principal Sur–Andes de varios troncos con follaje por instancias. Vistas directas ?vista=acceso y ?vista=arbol. El modo visual enlaza a la vista 3D equivalente. Posiciones, dimensiones y esculturas aproximadas, sin medición en terreno; el mural no es una copia fotográfica auténtica. Sin cambios en el plano de 6685 butacas ni las diez imágenes. Pendiente de inspección visual y FPS.

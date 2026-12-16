@@ -1,5 +1,6 @@
 // Context inspired by Calama: approximate vegetation and urban volumes,
 // not a geographically surveyed reconstruction.
+import { addCornerTree } from './corner-tree.js';
 export function addSurroundings(T,scene,rng){
  const dummy=new T.Object3D(),up=new T.Vector3(0,1,0),color=new T.Color();
  // Explicit trees from v2.11 (including planter, Matta/Bilbao, recreation area).
@@ -7,7 +8,8 @@ export function addSurroundings(T,scene,rng){
  // The original perimeter trees are procedural; retain 24 in the same coordinate bands.
  for(let i=0;i<24;i++){const sign=rng(i+201)>.5?1:-1;trees.push([-83+rng(i+303)*166,sign*(67+rng(i+404)*7),3.3+rng(i+505)*2.4]);}
  const crowns=[],branches=[];
- for(let i=0;i<trees.length;i++){const [x,z,h]=trees[i];branches.push({a:[x,-.12,z],b:[x+.12,h*.69,z],r:h*.025});
+ addCornerTree(T,scene,rng,trees[0]);
+ for(let i=1;i<trees.length;i++){const [x,z,h]=trees[i];branches.push({a:[x,-.12,z],b:[x+.12,h*.69,z],r:h*.025});
  for(let j=0;j<5;j++){const t=j*2.399+i,reach=h*(.16+.10*rng(i*31+j)),cx=x+Math.cos(t)*reach,cz=z+Math.sin(t)*reach,cy=h*(.63+.19*rng(j+i*17));branches.push({a:[x,h*.34,z],b:[cx,cy,cz],r:h*.011});}
  for(let j=0;j<29;j++){const t=j*2.399+i,rr=Math.sqrt(rng(i*99+j+9))*h*.36,cy=h*(.55+.36*rng(i*77+j));crowns.push({x:x+Math.cos(t)*rr,y:cy,z:z+Math.sin(t)*rr,r:h*(.12+.07*rng(i*55+j)),tone:rng(i*37+j)});}
  }
