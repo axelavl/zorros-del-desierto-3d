@@ -245,3 +245,15 @@ test('suite supports connect floor and worktop and local lighting is bounded',()
  const shader={uniforms:{},vertexShader:'#include <worldpos_vertex>',fragmentShader:'#include <emissivemap_fragment>'};m.onBeforeCompile(shader);
  assert.equal(shader.uniforms.uInteriorStrength,u);assert.ok(shader.fragmentShader.includes('totalEmissiveRadiance')&&shader.vertexShader.includes('instanceMatrix'));
 });
+
+import {BENCH_FLOOR,BENCH_PITS,insideBenchPit,excavatedRects,fieldStairLayout} from '../src/field-access.js';
+test('bench recesses are open and stairs reach grandstand level',()=>{
+ for(const [w,h] of [[850,850],[180,145],[120,81],[113,72.4]]){
+ const boxes=excavatedRects(w,h);let cut=0;for(const p of BENCH_PITS)cut+=Math.max(0,Math.min(w/2,p.x1)-Math.max(-w/2,p.x0))*Math.max(0,Math.min(h/2,p.z1)-Math.max(-h/2,p.z0));
+ assert.ok(Math.abs(boxes.reduce((n,r)=>n+(r[1]-r[0])*(r[3]-r[2]),0)-(w*h-cut))<1e-6);
+ for(const p of BENCH_PITS)for(const r of boxes)assert.ok(Math.min(r[1],p.x1)<=Math.max(r[0],p.x0)||Math.min(r[3],p.z1)<=Math.max(r[2],p.z0));
+ }
+ assert.ok(BENCH_FLOOR<0&&insideBenchPit(-16,-37)&&!insideBenchPit(0,-37));
+ const p=fieldStairLayout();assert.equal(p.steps.length,7);assert.ok(Math.abs(p.steps.at(-1).y-p.top)<1e-9&&p.rise<.20&&p.length>1);
+ const f=createWalkSurfaces((x,z)=>!insideBenchPit(x,z));f.addBox(-16,BENCH_FLOOR-.1,-37,10,.2,2);assert.ok(Math.abs(f.near(-16,-37,BENCH_FLOOR)-BENCH_FLOOR)<1e-9);
+});

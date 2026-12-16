@@ -223,3 +223,7 @@ Se ajusta la altura de la pintura de cancha para que atraviese superficialmente 
 
 ## 4.0.42 · R59 — interiores y luz bajo cubiertas
 Se añaden carcasas y suspensiones de luminarias en las posiciones existentes bajo Andes y Pacífico, soportes de escritorios y repisas en los 20 módulos de palcos y zócalos interiores. Luz indirecta cálida aproximada y localizada en las superficies interiores y cara inferior de cubierta, regulada por horario mediante shader y sin nuevos focos dinámicos. Se reduce la emisión uniforme de las paredes de fondo. No se cierran los vanos ni se modifica la numeración de las butacas. Los apoyos, acabados y niveles de luz son interpretaciones del modelo, no mediciones del estadio. R58 superó build, 29 regresiones y tres motores en perfiles emulados. R59 requiere prueba de shader y revisión visual.
+
+
+## 4.0.43 · R60 — accesos y bancas según fotos
+Escaleras metálicas con malla, descansos apoyados y puertas amarillas abiertas; dos bancas realmente excavadas bajo las cuatro capas del terreno, asientos gris claro y negro, borde de hormigón, panel naranja con textos de la fotografía y voladizo conectado a la gradería. Pasillo bajo VIP con piso continuo, banda amarilla de vidrio, puertas y vigas. Dos vistas nuevas, 50 en total. Dimensiones y cantidad de asientos técnicos aproximadas, publicidad de referencia no necesariamente vigente. 6.685 butacas numeradas conservadas. Validación matemática; CI y revisión visual pendientes.

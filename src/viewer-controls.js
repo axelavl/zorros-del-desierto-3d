@@ -1,7 +1,7 @@
 export const cameraGroups=[
  ['principal','Principales',['general','cancha','andes','pacifico','vip','norte','sur']],
  ['andes','Andes',['frenteAndes','pieAndes','salidaAndes','bordeAndes','butacas','pasilloAndes']],
- ['pacifico','Pacífico / VIP',['frentePacifico','detallePacifico','detalleVIP','palcos','pasarelaTecnica','bancas','bancaLocal','tunel']],
+ ['pacifico','Pacífico / VIP',['frentePacifico','detallePacifico','detalleVIP','palcos','pasarelaTecnica','bancas','bancaLocal','escaleraCancha','pasilloVIP','tunel']],
  ['galerias','Galerías',['frontalSur','frontalNorte','pieSur','marcador','mosaicoNorte','pasilloNorte','arcadaSur']],
  ['estructura','Estructuras',['estructuraAndes','estructuraNorte','cubiertaSuperior','cubiertaVIP','cubiertaAndes','unionSur','unionNorte','aerea']],
  ['exterior','Exterior',['acceso','plaza','exterior','fachada','matta','portones','arbol','entornoAereo','parqueAcuatico','paseoBilbao','calleMatta','piscinas']]

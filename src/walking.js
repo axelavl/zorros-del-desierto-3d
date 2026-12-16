@@ -1,7 +1,7 @@
 // Grounded camera on existing static box tops; not a surveyed navmesh.
 export const EYE=1.62,STEP=.34,DROP=.55;
 const CELL=4;
-export function createWalkSurfaces(){
+export function createWalkSurfaces(hasGround=()=>true){
  const cells=new Map();let count=0;
  function addBox(x,y,z,w,h,d,rot=0){
   if(![x,y,z,w,h,d,rot].every(Number.isFinite)||Math.min(w,h,d)<=0)return;
@@ -12,7 +12,7 @@ export function createWalkSurfaces(){
   }
  }
  function heights(x,z){
-  const values=[-.20];
+  const values=hasGround(x,z)?[-.20]:[];
   for(const a of cells.get(Math.floor(x/CELL)+':'+Math.floor(z/CELL))||[]){
    const dx=x-a.x,dz=z-a.z;
    if(Math.abs(a.c*dx-a.s*dz)<=a.w/2+1e-6&&Math.abs(a.s*dx+a.c*dz)<=a.d/2+1e-6)values.push(a.top);

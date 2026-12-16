@@ -1,4 +1,4 @@
-# Control de fidelidad por zona — R59
+# Control de fidelidad por zona — R60
 Fuentes: fotos reales aportadas, Street View julio 2026 y vídeo de proyecto de 124 s. Prevalece lo construido; cotas estimadas.
 
 | Zona | Aplicado | Por confirmar |
@@ -31,3 +31,5 @@ R57: acabado de graderías con sombra vertical por tramo, vidrio por profundidad
 R58: césped con franjas menos contrastadas y pintura apoyada, público lejano de silueta redondeada, variación cromática y sombra de contacto dentro de peldaño. R57 CI completa aprobada; falta inspección visual R58.
 
 R59: soportes de escritorios en palcos, zócalos, luminarias existentes con suspensión y luz indirecta simulada por horario. R58 CI completa aprobada. Pendiente inspección de imágenes reales R59.
+
+R60: accesos de cancha y bancas hundidas, corredor bajo VIP según fotos del usuario. Medidas aproximadas; revisión visual pendiente.

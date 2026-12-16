@@ -41,3 +41,6 @@ R57 run 49776540015: build, 28/28 regresiones y los tres motores de navegador ap
 
 ## R59
 R58 run 49778845022: build y 29/29 regresiones, Chromium/Firefox/WebKit aprobados. R59 aplica emisión localizada en tres materiales de palcos y la cara inferior de la cubierta mediante shader, sin nuevas luces dinámicas. Se agregan 180 soportes para escritorios y repisas existentes y alojamientos/suspensiones de luminarias. Se conserva la estructura de lotes por material. No hay aún resultados visuales ni de rendimiento R59.
+
+## R60
+Excavación de cuatro capas horizontales, geometría de escaleras con puertas, actualización de suelo peatonal y dos cámaras adicionales. Pruebas de área y cotas; falta validación WebGL y revisión visual.
