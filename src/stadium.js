@@ -92,9 +92,11 @@ for(let r=0;r<rows;r++){let y=1+r*.49,v=front+r*.86;
 if(side===-1&&r>=17)continue;
 // Recessed access shafts only where the existing numbered seating leaves a clear gap.
 const occupied=end?[]:regular.flatMap(sec=>(sec.rows[r]||[]).map(n=>(n-114.5)*.48));
-const portals=r>=5&&r<=10?aisles.filter(u=>end||!occupied.some(p=>Math.abs(p-u)<1.65)): [];
+const portals=r>=5&&r<=11?aisles.filter(u=>end||!occupied.some(p=>Math.abs(p-u)<1.65)): [];
 portalRows.set(r,portals);
-const cuts=portals.map(u=>[u-1.25,u+1.25]);
+const cuts=end?portals.map(u=>[u-1.25,u+1.25]):[];
+// Exact seat-free cut rule in the source v2.11.
+if(!end&&r>=5&&r<=11){const occ=occupied.slice().sort((a,b)=>a-b);for(let j=1;j<occ.length;j++){const a=occ[j-1]+.33,b=occ[j]-.33;if(b-a>2.65&&aisles.some(k=>k>a-.8&&k<b+.8))cuts.push([a+.3,b-.3]);}}
 if(side===-1&&r<=4)cuts.push([-1.25,1.25]);
 if(side===-1&&r>=5&&r<=12){const a=occupied.filter(x=>x<0).sort((a,b)=>a-b).at(-1)??-14,b=occupied.filter(x=>x>0).sort((a,b)=>a-b)[0]??14;if(b-a>6)cuts.push([Math.max(-14,a+.32),Math.min(14,b-.32)]);}
 cuts.sort((a,b)=>a[0]-b[0]);let cursor=-len/2;
@@ -243,13 +245,14 @@ for(let u=-14.25;u<15;u+=1.5)S(-1,u,vipFloor+.60,vipFront,1.44,.85,.018,fenceMes
 
 // Front fencing is now built as framed mesh panels above.
 // Recessed team benches with open fronts and individual upholstered seats.
-const benchSeat=mat(0xc75025,.68),benchBack=mat(0xd76230,.73),benchGlass=mat(0xb9542c,.87,.08),benchRoof=mat(0xc56238,.75,.14);
+const benchSeat=mat(0xe76637,.68),benchBack=mat(0xd76230,.73),benchPanel=mat(0xd7652d,.87,.08),benchRoof=mat(0xa4b0af,.75,.14),benchSide=mat(0x889da0,.55,.12);
 for(const u of [-16,16]){
- S(-1,u,.17,35.95,10.4,.19,2.1,concrete);S(-1,u,1.05,36.85,10.25,1.8,.08,benchGlass);
- S(-1,u,2.05,35.95,10.25,.10,2.1,benchRoof);S(-1,u,1.94,34.94,10.25,.23,.07,benchRoof,false);
- for(const du of [-5,5]){S(-1,u+du,1.1,36.30,.09,1.9,1.35,benchGlass);S(-1,u+du,1.10,35.03,.065,1.85,.065,steel,false);}
- for(let x=u-4.6;x<u+4.8;x+=.7){S(-1,x,.46,36.23,.61,.11,.48,benchSeat);S(-1,x,.84,36.46,.61,.63,.10,benchBack);S(-1,x,.28,36.23,.12,.32,.15,steel,false);}
- for(let x=u-5;x<=u+5;x+=2){S(-1,x,1.15,36.80,.055,1.85,.07,steel,false);}
+ S(-1,u,.16,36.3,10.4,.22,2.05,concrete);
+ for(let x=u-4.6;x<u+4.8;x+=.7){S(-1,x,.54,36.65,.56,.20,.56,benchSeat);S(-1,x,.82,37,.56,.45,.13,benchBack);S(-1,x,.30,36.65,.10,.35,.10,dark);}
+ for(let x=u-5;x<=u+5.1;x+=2){beam(world(-1,x,.2,37.5),world(-1,x,1.78,37.5),.08,dark);beam(world(-1,x,1.78,37.5),world(-1,x,2.05,36.6),.08,dark);beam(world(-1,x,2.05,36.6),world(-1,x,1.86,35.5),.08,dark);}
+ S(-1,u,1.98,36.55,10.25,.085,1.65,benchRoof);S(-1,u,1.04,37.53,10.25,1.46,.055,benchPanel);
+ for(let x=u-4.8;x<u+5;x+=1.6)S(-1,x,1.98,36.55,.035,.035,1.68,steel,false);
+ for(const x of [u-5,u+5])S(-1,x,1,36.6,.07,1.55,1.8,benchSide);
 }
 // Low orange arch: source radius 1.25, spring height 1.05, depth 3.6.
 const portalMat=mat(0xad532e,.78,.05),tunnelPositions=[],tunnelIndices=[];
@@ -365,8 +368,8 @@ function rows(){let s=plan[$('tribune').value][+$('sector').value-1];fill($('row
 function nums(){let s=plan[$('tribune').value][+$('sector').value-1];fill($('seat'),s.rows[+$('row').value].map(n=>[n,n]))}
 $('tribune').onchange=sectors;$('sector').onchange=rows;$('row').onchange=nums;sectors();
 $('go').onclick=()=>{let tab=$('tribune').value,r=+$('row').value,n=+$('seat').value,side=tab==='andes'?1:-1,rr=tab==='vip'?16-r:r,u=tab==='vip'?(n-29)*.49:(n-114.5)*.48;enter({name:tab.toUpperCase()+' · sector '+$('sector').value+' · '+$('row').selectedOptions[0].text+' · '+n,p:world(side,u,1+rr*.49+1.18,39+rr*.86),t:[0,1,0]});document.querySelectorAll('[data-view]').forEach(b=>b.classList.remove('active'));canvas.scrollIntoView({block:'nearest'})};
-let frames=0,t0=performance.now();document.addEventListener('visibilitychange',()=>{frames=0;t0=performance.now();slowWindows=fastWindows=0});renderer.setAnimationLoop(t=>{if(document.hidden)return;if(controls.enabled)controls.update();seatLOD.update(camera,t);match.update(t,camera);renderer.render(scene,camera);frames++;if(t-t0>1800){const fps=Math.round(frames*1000/(t-t0));$('status').textContent='Beta 3.9.1 · '+fps+' FPS · '+adaptiveRatio.toFixed(2)+'×';$('perf').textContent='Three.js r'+T.REVISION+' · '+renderer.info.render.calls+' llamadas · '+renderer.info.render.triangles.toLocaleString('es-CL')+' triángulos · '+seatLOD.nearSeats.toLocaleString('es-CL')+' asientos de alta definición · '+canvas.width+' × '+canvas.height+' px · '+pbrState;if($('quality').value==='auto'){slowWindows=fps<29?slowWindows+1:0;fastWindows=fps>53?fastWindows+1:0;let next=adaptiveRatio;if(slowWindows>=2)next=Math.max(Math.min(devicePixelRatio,1),adaptiveRatio-.15);else if(fastWindows>=4)next=Math.min(devicePixelRatio,1.65,adaptiveRatio+.10);if(Math.abs(next-adaptiveRatio)>.001){adaptiveRatio=next;renderer.setPixelRatio(next);resize();slowWindows=fastWindows=0}}frames=0;t0=t}});
-window.__zdd={version:'3.9.1-beta',seatBlocks:seatLOD.blocks,crowdBlocks:match.crowd.blocks,seatTotal,totals,gallerySeats:gallery.length,matchFans:match.count,matchPlayers:match.players,advertisingBoards:match.details.boards,flags:match.details.flags,surroundings,renderer:'Three.js r'+T.REVISION};
+let frames=0,t0=performance.now();document.addEventListener('visibilitychange',()=>{frames=0;t0=performance.now();slowWindows=fastWindows=0});renderer.setAnimationLoop(t=>{if(document.hidden)return;if(controls.enabled)controls.update();seatLOD.update(camera,t);match.update(t,camera);renderer.render(scene,camera);frames++;if(t-t0>1800){const fps=Math.round(frames*1000/(t-t0));$('status').textContent='Beta 3.9.2 · '+fps+' FPS · '+adaptiveRatio.toFixed(2)+'×';$('perf').textContent='Three.js r'+T.REVISION+' · '+renderer.info.render.calls+' llamadas · '+renderer.info.render.triangles.toLocaleString('es-CL')+' triángulos · '+seatLOD.nearSeats.toLocaleString('es-CL')+' asientos de alta definición · '+canvas.width+' × '+canvas.height+' px · '+pbrState;if($('quality').value==='auto'){slowWindows=fps<29?slowWindows+1:0;fastWindows=fps>53?fastWindows+1:0;let next=adaptiveRatio;if(slowWindows>=2)next=Math.max(Math.min(devicePixelRatio,1),adaptiveRatio-.15);else if(fastWindows>=4)next=Math.min(devicePixelRatio,1.65,adaptiveRatio+.10);if(Math.abs(next-adaptiveRatio)>.001){adaptiveRatio=next;renderer.setPixelRatio(next);resize();slowWindows=fastWindows=0}}frames=0;t0=t}});
+window.__zdd={version:'3.9.2-beta',seatBlocks:seatLOD.blocks,crowdBlocks:match.crowd.blocks,seatTotal,totals,gallerySeats:gallery.length,matchFans:match.count,matchPlayers:match.players,advertisingBoards:match.details.boards,flags:match.details.flags,surroundings,renderer:'Three.js r'+T.REVISION};
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();$('status').textContent='Contexto gráfico perdido · recarga la página';renderer.setAnimationLoop(null)});
 }
 try{start()}catch(e){$('status').textContent='Error al iniciar: '+e.message;console.error(e)}

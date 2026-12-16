@@ -54,3 +54,6 @@ Recuperación de geometría y coordenadas del HTML aportado Zorros_del_Desierto_
 
 ## Beta 3.9.1 · R14 — Recuperación de v2.11
 Se verificó igualdad fila por fila de la numeración del HTML de referencia (3948 Andes, 2523 Pacífico, 214 VIP); se conserva el archivo de butacas. Se recuperan los voladizos de 12/18 unidades de cubierta, cinco filas de focos en postes según v2.11, dimensiones y posición de palcos/galería técnica, apoyabrazos VIP, árboles explícitos, accesos exteriores, rakers, piscina, trazado de calles y fachada aproximada Matta/Bilbao. No se publican fotos del HTML. El original declara dimensiones estimadas, numeraciones terminales VIP reconstruidas y entorno esquemático no GIS. Pendiente de prueba visual.
+
+## Beta 3.9.2 · R15
+Se conserva una ficha de coordenadas del HTML original en reference/v211-layout.json. Se verifica identidad de los 17 sectores, todas las filas y números, y se conservan rangos inicial/final. Se traslada la regla de recortes de accesos entre asientos y las medidas, costillas y asientos de las dos bancas. El motor moderno permanece. Las medidas son aproximadas; no se redistribuyen fotos.

@@ -1,0 +1,214 @@
+{
+  "source": "Zorros_del_Desierto_3D_v211_compatible.html",
+  "coordinateSystem": {
+    "x": "Sur negativo / Norte positivo",
+    "z": "Pacífico negativo / Andes positivo",
+    "units": "unidades del modelo, aproximadamente metros"
+  },
+  "pitch": [
+    105,
+    68
+  ],
+  "stands": [
+    {
+      "name": "Andes",
+      "side": 1,
+      "length": 112,
+      "front": 39,
+      "rows": 21,
+      "roof": true
+    },
+    {
+      "name": "Pacífico",
+      "side": -1,
+      "length": 112,
+      "front": 39,
+      "rows": 22,
+      "numberedRows": 17,
+      "roof": true
+    },
+    {
+      "name": "Sur",
+      "side": -2,
+      "length": 77,
+      "front": 58,
+      "rows": 21,
+      "roof": false
+    },
+    {
+      "name": "Norte",
+      "side": 2,
+      "length": 77,
+      "front": 58,
+      "rows": 21,
+      "roof": false
+    }
+  ],
+  "seatPitch": 0.48,
+  "rowDepth": 0.86,
+  "rowRise": 0.49,
+  "firstRowY": 1,
+  "vip": {
+    "physicalRows": [
+      13,
+      14,
+      15,
+      16
+    ],
+    "seatPitch": 0.49,
+    "bridgeWidth": 28.8,
+    "bridgeFront": 49.76,
+    "frontRailHeight": 1.02,
+    "firstRowLetters": [
+      "A",
+      "B",
+      "A"
+    ]
+  },
+  "frontStairs": {
+    "longStandX": [
+      -42,
+      -24,
+      24,
+      42
+    ],
+    "galleryZ": [
+      -26,
+      -9,
+      9,
+      26
+    ],
+    "steps": 7,
+    "run": 0.27,
+    "totalRise": 1.14,
+    "landing": 0.98,
+    "direction": "parallel to stand"
+  },
+  "trees": {
+    "corner": [
+      -63,
+      44,
+      10.5
+    ],
+    "frontage": [
+      [
+        -80,
+        67,
+        10.8
+      ],
+      [
+        -78,
+        73,
+        9.6
+      ],
+      [
+        -80,
+        30,
+        9.2
+      ],
+      [
+        -82,
+        23,
+        8
+      ],
+      [
+        -93,
+        74,
+        5.4
+      ],
+      [
+        -93,
+        24,
+        5
+      ]
+    ],
+    "recreation": [
+      [
+        -51,
+        124,
+        5.6
+      ],
+      [
+        -34,
+        125,
+        5.5
+      ],
+      [
+        -15,
+        125,
+        6
+      ],
+      [
+        3,
+        126,
+        4.8
+      ],
+      [
+        20,
+        126,
+        5.3
+      ],
+      [
+        50,
+        126,
+        6
+      ],
+      [
+        -58,
+        95,
+        7
+      ],
+      [
+        -74,
+        92,
+        6
+      ],
+      [
+        63,
+        98,
+        6
+      ],
+      [
+        140,
+        57,
+        5
+      ],
+      [
+        128,
+        107,
+        5
+      ]
+    ],
+    "proceduralPerimeterCount": 24
+  },
+  "dugouts": {
+    "centers": [
+      [
+        -16,
+        -36.3
+      ],
+      [
+        16,
+        -36.3
+      ]
+    ],
+    "width": 10.4,
+    "depth": 2.05
+  },
+  "tunnel": {
+    "frontZ": -36.8,
+    "backZ": -40.4,
+    "radius": 1.25,
+    "spring": 1.05
+  },
+  "scoreboard": {
+    "center": [
+      -79.5,
+      15.1,
+      4.5
+    ],
+    "width": 8.7,
+    "height": 6.8
+  },
+  "limitations": "Source model uses approximate dimensions and some reconstructed VIP numbering; not an official survey."
+}
