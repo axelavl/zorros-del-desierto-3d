@@ -20,7 +20,7 @@ export function addSouthFront(T,scene,{S,beam,world,mat,renderer}){
    panel(l,r,f.base,y,v,v);panel(l,r,y,top,v,tip);
    for(const yy of [f.base+.04,f.base+.86,y])L([l,yy,v],[r,yy,v],.072);
    L([l,top,tip],[r,top,tip],.060);
-   for(const u of [l,r]){L([u,f.base-.14,v],[u,y,v],.085);L([u,y,v],[u,top,tip],.057);}
+   for(const u of [l,r]){L([u,f.base-.64,v],[u,y,v],.085);L([u,y,v],[u,top,tip],.057);S(-2,u,f.base-.48,v-.05,.14,.22,.045,frame,false);}
   }
  });
  spans(-37,37,f.aisles.map(a=>[a-3.05,a+1.35]),(a,b)=>{

@@ -119,3 +119,7 @@ Se conserva la corrección física del marcador de R31, situado delante de la ce
 
 ## 4.0.16 · R33 — bordes y accesos
 Capturas 99727/99728: bordes Andes/Pacífico junto a última columna, sin franja escalonada sobrante; borde de galerías ajustado. Accesos de Norte/Sur sin altos muros rectangulares, conservando apoyo escalonado bajo peldaños. Barandas solo hacia huecos de salida, sin duplicación ni anclajes al lado de las butacas; protecciones perimetrales conservadas. Bloqueo de selección de texto en visor móvil. Medidas estimadas; pruebas estáticas y geométricas, render y despliegue pendientes.
+
+
+## 4.0.17 · R34 — contraste con fotografías del estadio
+Referencias 99711–99714, 99392, 99387, 99389, 99377, 99380 y 99366. Se afina el acabado cobrizo de las cubiertas, perforación y transparencia de las pantallas laterales y traseras, parejas de mástiles Pacífico y soportes de luminarias en ambas tribunas, franjas de césped y patrón circular sutil, escaleras metálicas de borde de cancha, anclajes de rejas al murete, números de la fila VIP superior según plano, apoyabrazos neutros y escalinatas de plaza patrimonial con bordes rojizos y piedra gris verdosa. Cámaras plaza y cubiertaVIP. Se conserva el plano numerado y las barandas de acceso R33. Las cotas y acabados son inferencias visuales, no medidas oficiales; pruebas estáticas y de disposición, no render WebGL ni despliegue.

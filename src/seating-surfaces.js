@@ -5,7 +5,7 @@ export function seatingSurfaces(T,renderer){
  const ctx=canvas.getContext('2d'),im=ctx.createImageData(128,128);
  let seed=7358;for(let i=0;i<128*128;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const n=108+(seed>>>24)*.16;im.data[i*4]=im.data[i*4+1]=im.data[i*4+2]=n;im.data[i*4+3]=255}ctx.putImageData(im,0,0);
  const grain=new T.CanvasTexture(canvas);grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.repeat.set(2,2);grain.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
- const plastic=new T.MeshPhysicalMaterial({color:0xffffff,roughness:.49,metalness:0,clearcoat:.18,clearcoatRoughness:.43,bumpMap:grain,bumpScale:.0018});
+ const plastic=new T.MeshPhysicalMaterial({color:0xffffff,roughness:.54,metalness:0,clearcoat:.14,clearcoatRoughness:.47,bumpMap:grain,bumpScale:.0018});
  const fabric=new T.MeshStandardMaterial({color:0xffffff,roughness:.91,metalness:0,bumpMap:grain,bumpScale:.0045});
  // Continuous injection-moulded shell, with a curved transition from pan to back.
  // Local +Z points away from the pitch. The underside is closed with a thin wall.

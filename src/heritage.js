@@ -6,9 +6,15 @@ export function addHeritage(T,scene,renderer,{put,beam,concrete,steel,rust,roof,
  const group=new T.Group();group.name='Acceso Pacífico · patrimonio';scene.add(group);
  function mesh(g,m,x,y,z,s=[1,1,1]){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.scale.set(...s);o.castShadow=true;o.receiveShadow=true;group.add(o);return o;}
  // Raised plaza in the corner below the gallery, with three broad steps and a central ramp.
- const deck=.72,base=.40;
+ const deck=.72,base=.40,nosingRed=mat(0xba4931,.89);
+ // Broad lower staircase seen in 99366, plus the landing before the upper flight.
+ put(paving,-68.7,.20,-52.95,19,.40,1.40,0,false);
+ for(let i=0;i<3;i++){
+  const y=base*(3-i)/3,z=-53.88-i*.52;
+  put(concrete,-68.7,y/2,z,19,y,.52);put(nosingRed,-68.7,y+.009,z-.235,18.98,.018,.065,0,false);
+ }
  put(paving,-68.7,.56,-45.4,19,.32,11.7,0,false);
- for(let i=0;i<3;i++){let z=-51.45-i*.49,h=.32-i*.105;for(const [x,w] of [[-74.3,7.8],[-63.0,7.8]]){put(concrete,x,base+h/2,z,w,h,.50);put(edge,x,base+h+.006,z-.22,w,.018,.05,0,false);}}
+ for(let i=0;i<3;i++){let z=-51.45-i*.49,h=.32-i*.105;for(const [x,w] of [[-74.3,7.8],[-63.0,7.8]]){put(concrete,x,base+h/2,z,w,h,.50);put(nosingRed,x,base+h+.006,z-.22,w,.018,.065,0,false);}}
  const rampGeo=new T.BufferGeometry();rampGeo.setAttribute('position',new T.Float32BufferAttribute([-70.05,deck,-51.2,-67.25,deck,-51.2,-70.05,.40,-53.65,-67.25,.40,-53.65],3));rampGeo.setIndex([0,1,2,1,3,2]);rampGeo.computeVertexNormals();
  const ramp=mesh(rampGeo,new T.MeshStandardMaterial({color:0x89877e,roughness:.96,side:T.DoubleSide}),0,0,0);ramp.castShadow=false;
  // Paving expansion joints: not a shiny tiled floor.
@@ -21,7 +27,7 @@ export function addHeritage(T,scene,renderer,{put,beam,concrete,steel,rust,roof,
  // Exposed concrete jamb and construction joints visible alongside mural.
  put(concrete,-75.25,4.9,-38.78,.82,9.8,.46);
  for(let y=1.3;y<9.5;y+=1.5)put(edge,-75.25,y,-39.018,.77,.022,.022,0,false);
- for(let r=0;r<20;r++){const x=-(58+r*.86),y=1+r*.49;beam([x,y+.93,-38.55],[x-.86,y+1.42,-38.55],.045,steel);if(r%2===0)beam([x,y+.04,-38.55],[x,y+.95,-38.55],.045,steel);}
+ // Lateral guard is provided by the gallery's unified metal rail.
  // Canvas plaque remains readable when the portrait image is not available.
  const c=document.createElement('canvas');c.width=512;c.height=256;const ctx=c.getContext('2d');
  const grad=ctx.createLinearGradient(0,0,512,256);grad.addColorStop(0,'#cf9a59');grad.addColorStop(.55,'#ad7541');grad.addColorStop(1,'#d6a466');ctx.fillStyle=grad;ctx.fillRect(0,0,512,256);ctx.strokeStyle='#765131';ctx.lineWidth=5;ctx.strokeRect(9,9,494,238);ctx.textAlign='center';ctx.fillStyle='#48301d';ctx.font='bold 29px Georgia';ctx.fillText('Estadio Municipal',256,79);ctx.fillText('de Calama',256,116);ctx.font='bold 33px Georgia';ctx.fillText('ZORROS DEL DESIERTO',256,168,470);ctx.font='19px Georgia';ctx.fillText('CALAMA',256,208);for(const x of [21,491])for(const y of [21,235]){ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill();}
@@ -38,7 +44,7 @@ export function addHeritage(T,scene,renderer,{put,beam,concrete,steel,rust,roof,
  const sign=document.createElement('canvas');sign.width=512;sign.height=256;const sc=sign.getContext('2d');sc.strokeStyle='#763e31';sc.fillStyle='#763e31';sc.font='italic 58px cursive';sc.textAlign='center';sc.fillText('Cornejo',256,120);sc.font='italic 40px serif';sc.fillText('(8)',256,196);sc.lineWidth=4;sc.beginPath();sc.moveTo(110,145);sc.lineTo(390,145);sc.stroke();const st=new T.CanvasTexture(sign);st.colorSpace=T.SRGBColorSpace;const sig=mesh(new T.PlaneGeometry(2.8,1.4),new T.MeshStandardMaterial({map:st,transparent:true,depthWrite:false,roughness:1}),-62.7,1.30,wallZ-.03);sig.rotation.y=Math.PI;sig.castShadow=false;
  // Copper ore: asymmetric faceted volume with vertex patina, mineral veining and rough surface.
  const rockGeo=new T.IcosahedronGeometry(1,3),p=rockGeo.attributes.position,colors=[],co=new T.Color();
- for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),n=.92+.13*Math.sin(x*8+z*6)*Math.cos(y*9)+.07*Math.sin(z*17+x*12);p.setXYZ(i,x*n,Math.max(-.67,y*n),z*n);const vein=Math.sin(x*23+y*13+Math.sin(z*15)*2),oxide=Math.sin(z*10+y*9);co.set(vein>.83?0xc98752:oxide>.55?0x5d8477:0x785446).lerp(new T.Color(0xbba08b),.17+.13*Math.sin(x*37+y*24));colors.push(co.r,co.g,co.b);}
+ for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),n=.92+.13*Math.sin(x*8+z*6)*Math.cos(y*9)+.07*Math.sin(z*17+x*12);p.setXYZ(i,x*n,Math.max(-.67,y*n),z*n);const vein=Math.sin(x*23+y*13+Math.sin(z*15)*2),oxide=Math.sin(z*10+y*9);co.set(vein>.87?0xa2876b:oxide>.55?0x697d70:0x626b63).lerp(new T.Color(0x9a9c8a),.17+.13*Math.sin(x*37+y*24));colors.push(co.r,co.g,co.b);}
  rockGeo.setAttribute('color',new T.Float32BufferAttribute(colors,3));rockGeo.computeVertexNormals();stoneMat.vertexColors=true;
  mesh(rockGeo,stoneMat,-64.5,deck+.62,-44.9,[1.55,1.04,1.05]);
  put(dark,-64.5,deck+.018,-44.9,3.35,.036,2.65,0,false);

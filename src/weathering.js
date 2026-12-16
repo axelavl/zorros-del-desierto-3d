@@ -20,7 +20,10 @@ export function weatherMaterial(material,kind){
  float fine=zddNoise(p*9.0);
  float dry=smoothstep(.58,.91,broad);
  diffuseColor.rgb*=mix(vec3(.86,.91,.84),vec3(1.11,1.07,.97),broad)*(.96+.08*fine);
- diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.18,1.02,.74),dry*.21);
+ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.10,1.02,.83),dry*.21);
+ // Gentle concentric mowing pattern around the centre circle, like 99712.
+ float radius=length(p),ring=sin(radius*2.5)*.5+.5;
+ diffuseColor.rgb*=1.+.055*(ring-.5)*(1.-smoothstep(11.,15.,radius));
  `:`
  vec3 p=vZddWorld;
  float broad=zddNoise(vec2(p.x+p.z*.69,p.y*.7+p.z*.31)*.8);
@@ -33,6 +36,6 @@ export function weatherMaterial(material,kind){
  `;
  shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+effect);
  };
- material.customProgramCacheKey=()=> 'zdd-weather-r28-'+kind;
+ material.customProgramCacheKey=()=> 'zdd-weather-r34-'+kind;
  material.needsUpdate=true;
 }
