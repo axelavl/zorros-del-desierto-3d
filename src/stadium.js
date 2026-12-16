@@ -1,3 +1,4 @@
+import { galleryLayout as G, galleryPortal, galleryClear, galleryStairSpans, galleryRails } from './gallery-layout.js';
 import { addHeritage } from './heritage.js';
 import { seatAnchor, stairColumns } from './source-layout.js';
 import { weatherMaterial } from './weathering.js';
@@ -42,7 +43,7 @@ const lamp=new T.MeshStandardMaterial({color:0xe9e4d0,roughness:.26,metalness:.1
 const suiteGlow=new T.MeshStandardMaterial({color:0xb5a58c,roughness:.62,metalness:.10,emissive:0xffdcb0,emissiveIntensity:0});
 const corridorLamp=new T.MeshStandardMaterial({color:0xe8dfce,roughness:.5,emissive:0xffebcb,emissiveIntensity:.03});
 const floodlights=createStadiumLights(T,scene);
-const orange=0xe76637,ivory=0xe2e1da;addLandscape(T,scene);const surroundings=addSurroundings(T,scene,rng);weatherMaterial(concrete,'concrete');
+const orange=0xe97442,ivory=0xe9e7df;addLandscape(T,scene);const surroundings=addSurroundings(T,scene,rng);weatherMaterial(concrete,'concrete');
 const unit=new T.BoxGeometry(1,1,1),groups=new Map(),dummy=new T.Object3D(),Y=new T.Vector3(0,1,0);
 function put(m,x,y,z,w,h,d,rot=0,shadow=true){let key=m.uuid+':'+shadow;if(!groups.has(key))groups.set(key,{m,shadow,a:[]});groups.get(key).a.push([x,y,z,w,h,d,rot]);}
 function finish(){for(const {m,shadow,a} of groups.values()){const mesh=new T.InstancedMesh(unit,m,a.length);a.forEach((v,i)=>{dummy.position.set(v[0],v[1],v[2]);dummy.rotation.set(0,v[6],0);dummy.scale.set(v[3],v[4],v[5]);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)});mesh.castShadow=shadow;mesh.receiveShadow=true;scene.add(mesh)}}
@@ -87,16 +88,16 @@ function color(side,u,r,section){
 }
 const aislesAndes=[17.5,56.5,95.5,134.5,173.5,212.5].map(n=>(n-114.5)*.48),aislesPac=[16.5,56,95,134.5,173.5,212].map(n=>(n-114.5)*.48);
 for(const side of [-1,1,-2,2]){
-const end=Math.abs(side)===2,len=end?77:112,front=end?58:39,rows=side===-1?22:21,aisles=end?[-.337,-.12,.12,.337].map(x=>x*len):side===1?aislesAndes:aislesPac;
+const end=Math.abs(side)===2,len=end?77:112,front=end?58:39,rows=side===-1?22:21,aisles=end?G.aisles:side===1?aislesAndes:aislesPac;
 const regular=side===1?plan.andes:plan.pacifico;
-const portalRows=new Map(),stairPaint=mat(0xc6a64b,.85),stairRiser=mat(0xbc9334,.89);
+const portalRows=new Map(),stairPaint=mat(0xe5b522,.87),stairRiser=mat(0xc99b22,.89);
 for(let r=0;r<rows;r++){let y=1+r*.49,v=front+r*.86;
 if(side===-1&&r>=17)continue;
 // Recessed access shafts only where the existing numbered seating leaves a clear gap.
 const occupied=end?[]:regular.flatMap(sec=>(sec.rows[r]||[]).map(n=>(n-114.5)*.48));
 const portals=!end&&r>=5&&r<=11?aisles.filter(u=>!occupied.some(p=>Math.abs(p-u)<1.65)): [];
 portalRows.set(r,portals);
-const cuts=[];
+const cuts=end&&galleryPortal(r)?aisles.map(u=>[u-G.halfPortal,u+G.halfPortal]):[];
 // Exact seat-free cut rule in the source v2.11.
 if(!end&&r>=5&&r<=11){const occ=occupied.slice().sort((a,b)=>a-b);for(let j=1;j<occ.length;j++){const a=occ[j-1]+.33,b=occ[j]-.33;if(b-a>2.65&&aisles.some(k=>k>a-.8&&k<b+.8))cuts.push([a+.3,b-.3]);}}
 if(side===-1&&r<=4)cuts.push([-1.25,1.25]);
@@ -118,18 +119,49 @@ if(!end){
   S(side,u,y+.055,v+.04,.46,.035,.07,yellow,false);
  }
 }else{
- for(let u=-len/2+.48;u<len/2-.3;u+=.58){
-  if(aisles.some(a=>Math.abs(a-u)<1.0)){S(side,u,y+.025,v,.53,.05,.80,stairPaint,false);S(side,u,y+.055,v-.32,.53,.035,.16,yellow,false);continue}
-  gallery.push({side,u,y,v,col:color(side,u,r)});
+ // Two half-height yellow treads per seating tier, split around the four recessed accesses.
+ for(const a of aisles)for(const [l,h] of galleryStairSpans(a,r)){
+  const u=(l+h)/2,w=h-l;
+  S(side,u,y+.018,v-.215,w,.036,.43,stairPaint,false);
+  S(side,u,y+.1225,v+.215,w,.245,.43,stairRiser);
+  S(side,u,y+.255,v+.215,w,.026,.43,stairPaint,false);
+  S(side,u,y+.034,v-.40,w,.014,.048,yellow,false);
+  S(side,u,y+.269,v+.025,w,.014,.048,yellow,false);
  }
+ // Preserve circulation in the unnumbered seating and keep all fans out of the openings.
+ for(let u=-len/2+.48;u<len/2-.3;u+=.58)if(!galleryClear(u,r))gallery.push({side,u,y,v,col:color(side,u,r)});
 }
 if(!end)for(const sec of regular){for(const n of sec.rows[r]||[]){let u=(n-114.5)*.48;mapped.push({side,u,y,v,col:color(side,u,r,sec.section)});}}
 }
 const top=1+rows*.49,back=front+rows*.86;
 // Field-front walls and rail openings are built separately using the source coordinates.
-S(side,0,top+.45,back-.25,len,1.2,.22,rust);
+if(!end)S(side,0,top+.45,back-.25,len,1.2,.22,rust);
 // Stair rails are aligned to the source offsets, but omitted where they would intersect a mapped seat.
 for(const u of aisles){
+ if(end){
+  // Rails follow the actual stair edges, with independent segments around each entrance.
+  for(let r=0;r<rows-1;r++){
+   const y=1+r*.49,v=front+r*.86,here=galleryRails(u,r),next=galleryRails(u,r+1);
+   for(const x of here){if(!next.includes(x))continue;
+    beam(world(side,x,y+.96,v),world(side,x,y+1.45,v+.86),.052,steel);
+    beam(world(side,x,y+.22,v),world(side,x,y+.71,v+.86),.029,steel);
+    if(r%2===0)beam(world(side,x,y+.03,v),world(side,x,y+.99,v),.047,steel);
+    for(const t of [.25,.5,.75])beam(world(side,x,y+.22+t*.49,v+t*.86),world(side,x,y+.96+t*.49,v+t*.86),.014,steel);
+   }
+  }
+  // Portal is a recessed opening with a lower passage, side walls and a lintel.
+  const v0=front+G.portalFirst*.86-.43,v1=front+(G.portalLast+1)*.86-.43,y0=1+(G.portalFirst-1)*.49,y1=1+(G.portalLast+1)*.49;
+  const passageY=y0-.78;
+  S(side,u,passageY-.12,(v0+v1)/2,2*G.halfPortal,.24,v1-v0,concrete);
+  for(const dx of [-G.halfPortal,G.halfPortal]){
+   S(side,u+dx,(passageY+y1-.25)/2,(v0+v1)/2,.18,y1-.25-passageY,v1-v0,concrete);
+   beam(world(side,u+dx,y0+.96,v0),world(side,u+dx,y0+.96,v0+.45),.052,steel);
+  }
+  S(side,u,(passageY+y1-.38)/2,v1-.07,2*G.halfPortal-.20,y1-.38-passageY,.12,dark,false);
+  S(side,u,y1-.22,v1-.06,2*G.halfPortal+.32,.38,.48,concrete);
+  S(side,u,y0+.025,v0-.42,2*G.halfPortal,.05,.78,stairPaint,false);
+  continue;
+ }
  const offsets=side===1?[-.42,.42]:[-.92,.92];
  const maxRow=side===-1?16:rows-1;
  const clear=(x,r)=>end||!regular.some(sec=>(sec.rows[r]||[]).some(n=>Math.abs((n-114.5)*.48-x)<.245));
@@ -178,7 +210,8 @@ for(const v of [r0,mid,r1])beam(world(side,u,h+.36,v),world(side,b,h+.36,v),.20,
 for(const [v,w] of [[r0,mid],[mid,r1]]){beam(world(side,u,h+.36,v),world(side,b,h+.36,w),.105,rust);beam(world(side,b,h+.36,v),world(side,u,h+.36,w),.105,rust);}}
 S(side,(lo+hi)/2,h-.48,r0,hi-lo,.40,.28,rust);
 for(const v of [r0,r1])beam(world(side,far,top-1.1,v),world(side,far,h-.35,v),.22,rust);
-for(let v=r0;v<r1;v+=.55)beam(world(side,far,top-1.1,v),world(side,far,h-.35,v),.065,rust);
+S(side,far,(h-.35+top-1.1)/2,(r0+r1)/2,.065,h-.35-(top-1.1),r1-r0,roof,false);
+for(let v=r0;v<r1;v+=3.2){const endV=Math.min(v+3.2,r1);beam(world(side,far,top-1.1,v),world(side,far,h-.35,v),.105,rust);beam(world(side,far,top-1.1,v),world(side,far,h-.35,endV),.075,rust);}
 beam(world(side,far,top-1.1,r0),world(side,far,top-1.1,r1),.19,rust);
 beam(world(side,far,top-1.1,r0),world(side,far,h,r1),.13,rust);
 for(const center of [-len*.37,-len*.125,len*.125,len*.37]){
@@ -198,19 +231,20 @@ for(let u=-len/2+4;u<len/2;u+=8){S(side,u,h-.29,r1-2,1.0,.09,.18,corridorLamp,fa
 }
 }
 // Source v2.11: four front stairs per stand, running parallel to the face, not towards the pitch.
-const stairXs=[-42,-24,24,42],galleryStairs=[-26,-9,9,26];
+const stairXs=[-42,-24,24,42],galleryStairs=G.aisles.map(a=>a-2.45);
 function frontStair(cx,cz,axis){const P=(u,y,v)=>axis==='x'?[cx+u,y,cz+v]:[cx+v,y,cz+u];const B=(u,y,v,w,h,d,m)=>put(m,...P(u,y,v),axis==='x'?w:d,h,axis==='x'?d:w,0,false);const L=(a,b,r,m=steel)=>beam(P(...a),P(...b),r,m);const n=7,run=.27,rise=1.14/n;
 for(let i=0;i<n;i++){const u=(i+.5)*run,y=(i+1)*rise;B(u,y-.045,0,run-.012,.09,1.22,steel);B(u-run/2+.025,y+.006,0,.048,.018,1.2,yellow);}
 const wallSide=Math.sign(axis==='x'?cz:cx);B(n*run+.49,1.09,0,.98,.10,1.3,steel);B(n*run+.49,1.09,wallSide*.83,.98,.10,.44,steel);
 for(const v of [-.62,.62]){L([0,.06,v],[n*run,1.1,v],.065);L([0,.95,v],[n*run,2.09,v],.05);for(const h of [.27,.49,.71])L([0,h,v],[n*run,1.14+h,v],.012);for(let j=0;j<=n;j++)L([j*run,j*rise+.1,v],[j*run,j*rise+.95,v],j%3===0?.037:.012);if(Math.sign(v)!==wallSide){L([n*run,2.09,v],[n*run+.98,2.09,v],.05);L([n*run,1.22,v],[n*run+.98,1.22,v],.03);}L([n*run+.98,1.1,v],[n*run+.98,2.09,v],.042);L([n*run+.85,0,v],[n*run+.85,1.1,v],.048);}
 }
-function fenceSpan(side,a,b,v,h,base,metal=steel){for(let k=a;k<b-.001;k+=1.9){const w=Math.min(1.9,b-k),cy=(h+base)/2;S(side,k+w/2,cy,v,w,h-base,.022,fenceMesh,false);for(const yy of [base+.06,h-.025])S(side,k+w/2,yy,v,w,.045,.045,metal,false);for(const u of [k,k+w])S(side,u,cy,v,.052,h-base,.052,metal,false);}}
+const galleryMesh=fenceMesh.clone();galleryMesh.color.set(0x8f8980);galleryMesh.roughness=.73;
+function fenceSpan(side,a,b,v,h,base,metal=steel){for(let k=a;k<b-.001;k+=1.9){const w=Math.min(1.9,b-k),cy=(h+base)/2;S(side,k+w/2,cy,v,w,h-base,.022,Math.abs(side)===2?galleryMesh:fenceMesh,false);for(const yy of (Math.abs(side)===2?[base+.06,base+.72,h-.025]:[base+.06,h-.025]))S(side,k+w/2,yy,v,w,.052,.052,metal,false);for(const u of [k,k+w])S(side,u,cy,v,.052,h-base,.052,metal,false);}}
 function withGaps(a,b,gaps,fn){let cur=a;for(const k of gaps.sort((x,y)=>x-y)){const l=k-.60,r=k+.60;if(l>cur)fn(cur,l);cur=Math.max(cur,r)}if(cur<b)fn(cur,b)}
 for(const side of [-1,1,-2,2]){const end=Math.abs(side)===2,limit=end?37:54,v=end?57.6:38.65,stairs=end?galleryStairs:stairXs,wallV=end?57.8:38.85;
  const spans=side===-1?[[-55,-1.6],[1.6,55]]:[[-(end?38:55),end?38:55]];
  for(const [a,b] of spans)for(let u=a;u<b;u+=3.8){const w=Math.min(3.8,b-u);S(side,u+w/2,.57,wallV,w,1.14,.30,concrete);}
  const gaps=stairs.map(u=>u+2.45);if(side===-1)gaps.push(-1.05,0,1.05);
- withGaps(-limit,limit,gaps,(a,b)=>fenceSpan(side,a,b,v,end?2.78:2.15,1.14,end?rust:steel));
+ withGaps(-limit,limit,gaps,(a,b)=>fenceSpan(side,a,b,v,end?1.14+G.frontRailHeight:2.15,1.14,end?rust:steel));
  for(const u of stairs){const [x,,z]=world(side,u,0,v-(end?.98:.95));frontStair(x,z,end?'z':'x');}
 }
 // Sur–Andes paved access and tree planter (coordinates copied from v2.11).
@@ -287,25 +321,63 @@ const tunnelGeometry=new T.BufferGeometry();tunnelGeometry.setAttribute('positio
 const lining=new T.Mesh(tunnelGeometry,new T.MeshStandardMaterial({color:0xad532e,roughness:.79,side:T.DoubleSide}));lining.castShadow=true;lining.receiveShadow=true;scene.add(lining);
 for(let i=0;i<profile.length-1;i++){let a=profile[i],b=profile[i+1];beam([...a,-36.8],[...b,-36.8],.075,portalMat);for(let z=-39.55;z<-36.8;z+=.85)beam([...a,z],[...b,z],.037,steel);}
 S(-1,0,1.05,40.4,2.5,1.78,.10,dark);S(-1,0,.10,38.6,2.5,.14,3.6,track,false);
-// Scoreboard location recovered from v2.11: Sur, offset +4.5 in z.
-S(-2,4.5,15.1,79.5,8.7,6.8,.65,dark);
-for(const u of [.1,8.9])beam(world(-2,u,10.3,79.5),world(-2,u,19,79.5),.16,rust);
-beam(world(-2,.1,19,79.5),world(-2,8.9,19,79.5),.14,rust);
-// Rear facade: copper screen panels and braced supporting columns, with open corners.
-for(const side of [-1,1,-2,2]){
- const end=Math.abs(side)===2,len=end?77:112,front=end?58:39,rows=side===-1?22:21,v=front+rows*.86,top=1+rows*.49;
+// Compact LED screen in the upper centre of Sur, based on frontal reference proportions.
+const score=G.score;
+S(-2,score.u,score.y,score.v,score.w,score.h,.30,dark);
+for(const u of [score.u-score.w*.43,score.u+score.w*.43])beam(world(-2,u,10.85,score.v+.17),world(-2,u,score.y+score.h*.48,score.v+.17),.12,rust);
+beam(world(-2,score.u-score.w*.5,score.y-score.h*.5,score.v+.14),world(-2,score.u+score.w*.5,score.y-score.h*.5,score.v+.14),.15,rust);
+// Gallery rear wind screen: full-height perforated copper panels with visible steel framework.
+// The two uncovered ends keep their open sky; only the side canopy connects at the corner.
+const galleryScreen=roof.clone();galleryScreen.color.set(0x9a7164);galleryScreen.alphaMap=roof.alphaMap.clone();galleryScreen.alphaMap.repeat.set(3,3);galleryScreen.alphaMap.needsUpdate=true;
+const rearBase=1+20*.49+.48,rearTop=rearBase+G.rearScreenHeight,rearV=76.15;
+for(const side of [-2,2]){
+ for(let u=-38.5;u<38.5;u+=3.85){const w=Math.min(3.85,38.5-u),c=u+w/2;
+  S(side,c,(rearBase+rearTop)/2,rearV,w-.09,G.rearScreenHeight,.075,galleryScreen,false);
+  for(const y of [rearBase,rearBase+1.50,rearTop])beam(world(side,u,y,rearV-.08),world(side,u+w,y,rearV-.08),.105,rust);
+  beam(world(side,u,rearBase,rearV-.08),world(side,u,rearTop,rearV-.08),.14,rust);
+  if(Math.round((u+38.5)/3.85)%2===0)beam(world(side,u,rearBase,rearV-.10),world(side,u+w,rearTop,rearV-.10),.09,rust);
+ }
+ beam(world(side,38.5,rearBase,rearV-.08),world(side,38.5,rearTop,rearV-.08),.14,rust);
+ // Side screen follows the rake, not a large flat suspended rectangle.
+ for(const u of [-38.5,38.5])for(let r=0;r<20;r++){
+  const v=58+r*.86,y=1+r*.49;
+  beam(world(side,u,y+.08,v),world(side,u,y+1.05,v),.045,steel);
+  beam(world(side,u,y+1.05,v),world(side,u,y+1.54,v+.86),.055,steel);
+  beam(world(side,u,y+.26,v),world(side,u,y+.75,v+.86),.027,steel);
+ }
+}
+// Join the gallery rear screen to each existing canopy end, using a short braced corner bay.
+// Pacífico extends towards Sur, Andes towards Norte. Keep the other two corners open.
+for(const side of [-2,2]){
+ const sign=Math.sign(side),x=sign*rearV,z0=sign===-1?-38.5:38.5,z1=sign===-1?-61.02:60.16;
+ const roofY=sign===-1?17.05:14.66,roofX=sign===-1?-74:68;
+ const bottom=rearBase,top=rearTop;
+ // Connect the actual end of the overhang back to the gallery screen via a sloped steel truss.
+ const p0=[x,top,z0],p1=[roofX,roofY,sign===-1?-44.92:44.06],p2=[roofX,roofY,z1],p3=[x,top,z1];
+ for(const [a,b] of [[p0,p1],[p1,p2],[p2,p3],[p3,p0],[p0,p2]])beam(a,b,.19,rust);
+ for(let i=0;i<6;i++){
+  const t=i/6,q=(i+1)/6,lerp=(a,b,f)=>a+(b-a)*f;
+  const z=lerp(z0,p1[2],t),zz=lerp(z0,p1[2],q),xx=lerp(x,roofX,t),xxx=lerp(x,roofX,q),y=lerp(top,roofY,t),yy=lerp(top,roofY,q);
+  const vertices=[xx,bottom,z,xxx,bottom,zz,xxx,yy,zz,xx,y,z];
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.setAttribute('uv',new T.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));geo.setIndex([0,1,2,0,2,3]);geo.computeVertexNormals();
+  const panel=new T.Mesh(geo,galleryScreen);panel.receiveShadow=true;scene.add(panel);
+  beam([xx,bottom,z],[xx,y,z],.12,rust);beam([xx,bottom,z],[xxx,yy,zz],.075,rust);beam([xx,bottom,z],[xxx,bottom,zz],.12,rust);
+ }
+}
+// Retain the long-stand rear facade supports without duplicating gallery screens.
+for(const side of [-1,1]){
+ const len=112,rows=side===-1?22:21,v=39+rows*.86,top=1+rows*.49;
  for(let u=-len/2+2;u<len/2-1;u+=5.1){
   S(side,u,top+.63,v+.12,4.94,1.5,.085,roof,false);
   beam(world(side,u-2.43,top-.15,v+.17),world(side,u-2.43,top+1.42,v+.17),.055,rust);
   beam(world(side,u-2.4,top-.12,v+.20),world(side,u+2.4,top+1.35,v+.20),.04,rust);
-  beam(world(side,u,.0,v+2.8),world(side,u,top-.10,v+.4),.38,concrete);
+  beam(world(side,u,0,v+2.8),world(side,u,top-.10,v+.4),.38,concrete);
   beam(world(side,u,top-.1,v+.4),world(side,u,.3,v-.6),.24,concrete);
  }
  S(side,0,top+1.45,v+.16,len,.10,.14,rust,false);
 }
-
-function labelTexture(){const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d');x.fillStyle='#262b29';x.fillRect(0,0,1024,512);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;return tex}
-const screen=new T.Mesh(new T.PlaneGeometry(7.2,5.2),new T.MeshBasicMaterial({map:labelTexture()}));screen.position.set(-79.07,15.1,4.5);screen.rotation.y=Math.PI/2;scene.add(screen);
+function labelTexture(){const c=document.createElement('canvas');c.width=1024;c.height=656;const x=c.getContext('2d');x.fillStyle='#2a2c28';x.fillRect(0,0,c.width,c.height);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;return tex}
+const screen=new T.Mesh(new T.PlaneGeometry(score.w-.17,score.h-.17),new T.MeshBasicMaterial({map:labelTexture()}));screen.position.set(-score.v+.161,score.y,score.u);screen.rotation.y=Math.PI/2;scene.add(screen);
 // Open structural arcade beneath Sur: inclined rakers follow the seats; clear service bays.
 for(let z=-35;z<=35;z+=7){
  beam([-58.25,.52,z],[-75.4,10.3,z],.65,concrete);
@@ -363,7 +435,7 @@ const seatLOD=seats(mapped.concat(gallery));
 const match=addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen});
 $('match').onclick=()=>{match.setActive(!match.active);$('match').textContent=match.active?'Partido':'Estadio vacío';$('match').setAttribute('aria-pressed',String(match.active));renderer.shadowMap.needsUpdate=true};
 $('match').setAttribute('aria-pressed','true');
-const views={acceso:{name:'Acceso Pacífico · plaza patrimonial',p:[-69,2.5,-56.8],t:[-69.5,3.0,-38.7]},arbol:{name:'Esquina Sur–Andes · árbol',p:[-49,3.0,31],t:[-63,5,44]},vip:{name:'VIP central',p:[0,1+15*.49+1.18,-(39+15*.86)],t:[0,1,0]},general:{name:'Vista general',p:[150,115,145],t:[0,3,0]},cancha:{name:'Cancha',p:[-21,1.9,32],t:[12,2,-22]},andes:{name:'Tribuna Andes',p:[0,8.2,50],t:[0,3,-32]},pacifico:{name:'Tribuna Pacífico',p:[8,8.2,-50],t:[0,3,32]},norte:{name:'Galería Norte',p:[68,8.2,0],t:[-30,3,0]},sur:{name:'Galería Sur',p:[-68,8.2,0],t:[30,3,0]}};
+const views={frontalSur:{name:'Galería Sur · desde cancha',p:[-9,1.65,0],t:[-68,5.5,0]},frontalNorte:{name:'Galería Norte · desde cancha',p:[9,1.65,0],t:[68,5.5,0]},acceso:{name:'Acceso Pacífico · plaza patrimonial',p:[-69,2.5,-56.8],t:[-69.5,3.0,-38.7]},arbol:{name:'Esquina Sur–Andes · árbol',p:[-49,3.0,31],t:[-63,5,44]},vip:{name:'VIP central',p:[0,1+15*.49+1.18,-(39+15*.86)],t:[0,1,0]},general:{name:'Vista general',p:[150,115,145],t:[0,3,0]},cancha:{name:'Cancha',p:[-21,1.9,32],t:[12,2,-22]},andes:{name:'Tribuna Andes',p:[0,8.2,50],t:[0,3,-32]},pacifico:{name:'Tribuna Pacífico',p:[8,8.2,-50],t:[0,3,32]},norte:{name:'Galería Norte',p:[68,8.2,0],t:[-30,3,0]},sur:{name:'Galería Sur',p:[-68,8.2,0],t:[30,3,0]}};
 function choose(v){camera.position.set(...v.p);controls.target.set(...v.t);controls.update();$('location').textContent=v.name}
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-view]').forEach(n=>n.classList.toggle('active',n===b));choose(views[b.dataset.view])});
 choose(views.andes);
@@ -399,8 +471,8 @@ function rows(){let s=plan[$('tribune').value][+$('sector').value-1];fill($('row
 function nums(){let s=plan[$('tribune').value][+$('sector').value-1];fill($('seat'),s.rows[+$('row').value].map(n=>[n,n]))}
 $('tribune').onchange=sectors;$('sector').onchange=rows;$('row').onchange=nums;sectors();
 $('go').onclick=()=>{const tab=$('tribune').value,sector=+$('sector').value,r=+$('row').value,n=+$('seat').value,a=seatAnchor(tab,sector,r,n,plan);if(!a)return;enter({name:(tab==='vip'?'VIP':tab==='andes'?'Andes':'Pacífico')+' · sector '+sector+' · fila '+a.label+' · '+n,p:a.eye,t:[0,1,0]});document.querySelectorAll('[data-view]').forEach(b=>b.classList.remove('active'));canvas.scrollIntoView({block:'nearest'})};
-let frames=0,t0=performance.now();document.addEventListener('visibilitychange',()=>{frames=0;t0=performance.now();slowWindows=fastWindows=0});renderer.setAnimationLoop(t=>{if(document.hidden)return;if(controls.enabled)controls.update();seatLOD.update(camera,t);match.update(t,camera);renderer.render(scene,camera);frames++;if(t-t0>1800){const fps=Math.round(frames*1000/(t-t0));$('status').textContent='4.0.1 · '+fps+' FPS · '+adaptiveRatio.toFixed(2)+'×';$('perf').textContent='Three.js r'+T.REVISION+' · '+renderer.info.render.calls+' llamadas · '+renderer.info.render.triangles.toLocaleString('es-CL')+' triángulos · '+seatLOD.nearSeats.toLocaleString('es-CL')+' asientos de alta definición · '+canvas.width+' × '+canvas.height+' px · '+pbrState;if($('quality').value==='auto'){slowWindows=fps<29?slowWindows+1:0;fastWindows=fps>53?fastWindows+1:0;let next=adaptiveRatio;if(slowWindows>=2)next=Math.max(Math.min(devicePixelRatio,1),adaptiveRatio-.15);else if(fastWindows>=4)next=Math.min(devicePixelRatio,1.65,adaptiveRatio+.10);if(Math.abs(next-adaptiveRatio)>.001){adaptiveRatio=next;renderer.setPixelRatio(next);resize();slowWindows=fastWindows=0}}frames=0;t0=t}});
-window.__zdd={version:'4.0.1',seatBlocks:seatLOD.blocks,crowdBlocks:match.crowd.blocks,seatTotal,totals,gallerySeats:gallery.length,matchFans:match.count,matchPlayers:match.players,advertisingBoards:match.details.boards,flags:match.details.flags,heritage,surroundings,renderer:'Three.js r'+T.REVISION};
+let frames=0,t0=performance.now();document.addEventListener('visibilitychange',()=>{frames=0;t0=performance.now();slowWindows=fastWindows=0});renderer.setAnimationLoop(t=>{if(document.hidden)return;if(controls.enabled)controls.update();seatLOD.update(camera,t);match.update(t,camera);renderer.render(scene,camera);frames++;if(t-t0>1800){const fps=Math.round(frames*1000/(t-t0));$('status').textContent='4.0.2 · '+fps+' FPS · '+adaptiveRatio.toFixed(2)+'×';$('perf').textContent='Three.js r'+T.REVISION+' · '+renderer.info.render.calls+' llamadas · '+renderer.info.render.triangles.toLocaleString('es-CL')+' triángulos · '+seatLOD.nearSeats.toLocaleString('es-CL')+' asientos de alta definición · '+canvas.width+' × '+canvas.height+' px · '+pbrState;if($('quality').value==='auto'){slowWindows=fps<29?slowWindows+1:0;fastWindows=fps>53?fastWindows+1:0;let next=adaptiveRatio;if(slowWindows>=2)next=Math.max(Math.min(devicePixelRatio,1),adaptiveRatio-.15);else if(fastWindows>=4)next=Math.min(devicePixelRatio,1.65,adaptiveRatio+.10);if(Math.abs(next-adaptiveRatio)>.001){adaptiveRatio=next;renderer.setPixelRatio(next);resize();slowWindows=fastWindows=0}}frames=0;t0=t}});
+window.__zdd={version:'4.0.2',seatBlocks:seatLOD.blocks,crowdBlocks:match.crowd.blocks,seatTotal,totals,gallerySeats:gallery.length,matchFans:match.count,matchPlayers:match.players,advertisingBoards:match.details.boards,flags:match.details.flags,heritage,surroundings,renderer:'Three.js r'+T.REVISION};
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();$('status').textContent='Contexto gráfico perdido · recarga la página';renderer.setAnimationLoop(null)});
 }
 try{start()}catch(e){$('status').textContent='Error al iniciar: '+e.message;console.error(e)}

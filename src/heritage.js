@@ -57,9 +57,6 @@ export function addHeritage(T,scene,renderer,{put,beam,concrete,steel,rust,roof,
  // Low protective rail around the sculpture, not a solid obstruction.
  for(const z of [pedestalZ-1.08,pedestalZ+1.08]){for(const y of [deck+.08,deck+.64])beam([pedestalX-2.1,y,z],[pedestalX+2.1,y,z],.045,rust);for(let x=pedestalX-2.1;x<=pedestalX+2.11;x+=.26)beam([x,deck+.08,z],[x,deck+.64,z],.026,rust);}
  for(const x of [pedestalX-2.1,pedestalX+2.1]){for(const y of [deck+.08,deck+.64])beam([x,y,pedestalZ-1.08],[x,y,pedestalZ+1.08],.045,rust);for(let z=pedestalZ-1.08;z<=pedestalZ+1.09;z+=.27)beam([x,deck+.08,z],[x,deck+.64,z],.026,rust);}
- // Perforated metal screen on the roof continuation above the plaza.
- const screenMat=roof.clone();screenMat.alphaMap=roof.alphaMap.clone();screenMat.alphaMap.repeat.set(7,2);screenMat.alphaMap.needsUpdate=true;
- for(let z=-62;z<-46;z+=2.65){const width=Math.min(2.65,-46-z);const m=mesh(new T.PlaneGeometry(width,4.4),screenMat,-74,13.80,z+width/2);m.rotation.y=Math.PI/2;m.castShadow=false;beam([-74,11.58,z],[-74,16,z+width],.095,rust);}
- for(const z of [-62,-46])beam([-74,11.55,z],[-74,16,z],.18,rust);
+ // The unified gallery corner truss is now built in stadium.js.
  return {mural:true,plaque:true,fox:true,copperRock:true,plaza:true};
 }

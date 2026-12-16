@@ -66,3 +66,6 @@ Visor visual independiente en /visual.html con diez escenas ilustrativas IA, zoo
 
 ## 4.0.1 · R18 — acceso patrimonial 3D
 Plaza elevada, gradas y rampa, mural Cornejo (recorte de la imagen IA ya publicada), placa recreada, escultura de zorro de bronce procedural, roca mineral, baranda, cerramiento perforado superior, arcade abierto bajo Sur y árbol principal Sur–Andes de varios troncos con follaje por instancias. Vistas directas ?vista=acceso y ?vista=arbol. El modo visual enlaza a la vista 3D equivalente. Posiciones, dimensiones y esculturas aproximadas, sin medición en terreno; el mural no es una copia fotográfica auténtica. Sin cambios en el plano de 6685 butacas ni las diez imágenes. Pendiente de inspección visual y FPS.
+
+## 4.0.2 · R19 — galerías según fotografías
+Cuatro pasillos por galería con dos peldaños amarillos por fila, accesos hundidos en filas 6–10 y escaleras laterales, barandas segmentadas, malla frontal cobriza de 1.58 m sobre murete, pantalla LED Sur centrada aproximadamente en u=1, 6.65×4.25 m, celosías posteriores de 3.05 m y unión estructural con las prolongaciones de Pacífico/Andes. Vistas de inspección frontal ?vista=frontalSur y ?vista=frontalNorte. Las galerías no tienen plano numerado; su geometría y medidas son aproximaciones fotográficas. El plano numerado no cambia. Pendiente de comprobación de geometría y aspecto en WebGL.
