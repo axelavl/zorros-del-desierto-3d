@@ -4,3 +4,22 @@
 /* More useful canvas area on phones; keep controls and fallback link accessible. */
 @media(max-width:600px){.stage{height:clamp(340px,67svh,780px)}header{flex-wrap:wrap;gap:8px}header a{margin-left:0}header strong{font-size:17px}}
 @media(orientation:landscape) and (max-height:520px){.stage{height:76svh;min-height:260px}}
+
+/* Compact floating navigation. The image remains the main interaction surface. */
+.nav-toggle,.nav-panel button,.nav-panel select{background:#152328e8;border-color:#ffffff52;color:#fff;box-shadow:0 2px 8px #0003}
+.nav-toggle{position:absolute;top:12px;right:12px;font-size:11px;padding:8px 10px;z-index:4}
+#status{max-width:calc(100% - 150px);font-size:11px}
+.nav-panel{position:absolute;left:12px;bottom:52px;display:grid;grid-template-columns:auto auto;align-items:end;gap:5px 9px;z-index:3;pointer-events:none}
+.nav-panel[hidden]{display:none}
+.nav-panel button,.nav-panel select{pointer-events:auto;touch-action:none}
+.nav-pad{display:grid;grid-template-columns:repeat(3,42px);grid-template-rows:repeat(2,42px);gap:4px}
+.nav-pad button,.nav-height button{padding:0;font-size:23px;font-weight:650;line-height:1;border-radius:9px}
+.nav-forward{grid-area:1/2}.nav-left{grid-area:2/1}.nav-back{grid-area:2/2}.nav-right{grid-area:2/3}
+.nav-tools{display:grid;gap:4px;grid-template-columns:1fr;align-items:center}
+.nav-height{display:grid;grid-template-columns:repeat(2,38px);gap:4px}.nav-height button{height:32px;font-size:15px}
+.nav-tools select,.nav-tools>button{font-size:11px;padding:5px 4px;min-height:30px;width:100%}
+.nav-panel .moving{background:#d9671d;border-color:#ffbd87}
+.nav-readout{grid-column:1/-1;justify-self:start;color:#fff;background:#141c20c9;border-radius:5px;padding:3px 6px;font-size:10px}
+#location{bottom:10px;max-width:calc(100% - 76px);font-size:12px;white-space:normal}
+canvas:focus-visible{outline:2px solid #ef792d;outline-offset:-2px}
+@media(max-width:360px){.nav-pad{grid-template-columns:repeat(3,38px);grid-template-rows:repeat(2,38px)}.nav-panel{left:8px;gap:4px}.nav-height{grid-template-columns:repeat(2,34px)}}

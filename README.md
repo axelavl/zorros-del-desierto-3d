@@ -103,3 +103,7 @@ Acabados de referencia: cantos y juntas de hormigón por tramo, narices de pelda
 
 ## 4.0.12 · R29 — ambiente y acabados
 Sombras de contacto por tramo de grada (sin cubrir huecos), cielo nocturno gradual, focos con distribución más contenida y dos mapas de sombra opcionales HD, público con variaciones de cuerpo/ropa/tono, detalles de calzado y cuello de jugadores, bordillos y marcas viales sobre las alineaciones existentes, cámara exterior. Entorno y público procedurales, no reconstrucción geográfica ni personas reales; distribución numerada intacta. Pruebas estáticas; despliegue y render pendientes.
+
+
+## 4.0.13 · R30 — recorrido libre
+Controles de desplazamiento por cámara en todas las vistas 3D y butacas numeradas: flechas táctiles mantenidas, WASD/flechas de teclado, Q/E de altura, Mayús para acelerar, tres velocidades, retorno a la vista original, rumbo relativo y altura. La vista general conserva órbita y admite traslación. El zoom no se reinicia con ajustes automáticos de resolución. Cámara libre con límites exteriores, sin colisiones ni malla peatonal; no garantiza rutas transitables. Se conservan las vistas y la geometría. Validación de sintaxis y matemática de movimiento; no se verificó WebGL ni Cloudflare.
