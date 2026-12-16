@@ -39,3 +39,6 @@ Modo noche basado en las nuevas referencias: ocho haces de focos agrupados, 16 p
 
 ## Beta 3.8.1 · R09
 Referencias de graderías y accesos: mosaicos de color invertido, huecos de circulación en filas con suficiente separación de butacas, escalones amarillos a media altura, paneles de malla con pasos libres, diagonales de cubierta, cerramientos laterales, bancas naranja, marcador apagado en modo vacío y concentración variable de público. Las 6685 posiciones numeradas no se alteran; los accesos son una aproximación, no planos de obra. Pendiente de comprobación visual.
+
+## Beta 3.8.2 · R10
+Butaca plástica continua con transición curva entre asiento y respaldo, dos LOD instanciados (una malla por bloque en ambos niveles), palcos con cristales semitransparentes y volumen interior, baranda VIP de malla, nervaduras inferiores de cubierta y focos encendidos al atardecer. Se mantienen asientos VIP independientes y plano numerado. Aproximaciones procedurales basadas en referencias; no se redistribuyen fotos. Pendiente de prueba visual y de rendimiento.
