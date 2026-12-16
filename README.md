@@ -171,3 +171,7 @@ Selector Protegido/Libre en todas las vistas, con protección predeterminada en 
 
 ## 4.0.29 · R46 — modo A pie
 Cámara opcional a 1,62 m del suelo calculada sobre superficies de hormigón, césped, pavimentos y peldaños metálicos existentes. Subida hasta 34 cm y descenso hasta 55 cm con transición vertical y gravedad limitada; bloquea desniveles mayores y obstáculos mediante tres muestras corporales. Sin saltos, caídas largas ni colisiones dinámicas. Si no hay suelo próximo no se activa A pie; vistas aéreas conservadas. Q/E deshabilitados al caminar. Los módulos exteriores independientes no están completamente indexados. No modifica geometría ni asientos. Pruebas matemáticas de escalones y colisiones; sin comprobación WebGL/despliegue.
+
+
+## 4.0.30 · R47 — materiales y ventanales
+Hormigón con variación en escala mundial según cara dominante, acero gris con microvariación y estructura cobriza con pátina moderada. Perfiles visuales ligero/detallado: calidad baja o ahorro omiten ruido fino y clearcoat del vidrio. Vidrios de palcos con transparencia angular y opacidad ajustada al horario, agrupados en tramos de 12 m para ordenar mejor la transparencia sin una llamada por ventanal. Sin alterar geometría ni colores de butacas. Comprobaciones de JavaScript, generación de código shader y perfiles; GLSL/WebGL y mejora de FPS no verificados en dispositivo.

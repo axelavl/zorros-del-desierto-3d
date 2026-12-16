@@ -95,3 +95,22 @@ test('walking body cannot pass solid wall, can cross ordinary half-step',()=>{
  let p=startWalking([0,.1+EYE,0],f);p=walkStep(p,[1.5,0,0],.05,f,c.canWalk);assert.ok(!p.blocked&&Math.abs(p.foot[1]-.35)<1e-6);
  p=walkStep(p,[2,0,0],.05,f,c.canWalk);assert.ok(p.blocked&&p.foot[0]<3);
 });
+
+import {materialProfile,glassFresnel,glassBatches} from '../src/material-quality.js';
+import {weatherMaterial} from '../src/weathering.js';
+test('material presets reduce expensive detail and preserve clear glazing',()=>{
+ const low=materialProfile('low'),eco=materialProfile('high',true),high=materialProfile('high');
+ assert.equal(low.detail,0);assert.equal(eco.glassClearcoat,0);assert.equal(high.detail,1);
+ assert.ok(materialProfile('high',false,'night').glassOpacity<high.glassOpacity);
+ const a=[[-12,0],[-1,0],[0,0],[4,0],[25,0]],b=glassBatches(a);assert.equal(b.flat().length,a.length);
+});
+test('weather shader variants share detail uniform and retain shader includes',()=>{
+ const detail={value:1};
+ for(const kind of ['grass','concrete','steel','rust']){
+ const m={};weatherMaterial(m,kind,detail);
+ const sh={uniforms:{},vertexShader:'#include <worldpos_vertex>',fragmentShader:'#include <color_fragment>'};
+ m.onBeforeCompile(sh);assert.equal(sh.uniforms.uZddDetail,detail);
+ assert.ok(sh.fragmentShader.includes('uZddDetail>.5')&&sh.vertexShader.includes('instanceMatrix'));
+ }
+ const m={};glassFresnel(m);const sh={fragmentShader:'#include <color_fragment>'};m.onBeforeCompile(sh);assert.ok(sh.fragmentShader.includes('diffuseColor.a=clamp'));
+});

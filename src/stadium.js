@@ -7,6 +7,7 @@ import { galleryLayout as G, galleryPortal, galleryClear, galleryStairSpans, gal
 import { addHeritage } from './heritage.js';
 import { seatAnchor, stairColumns } from './source-layout.js';
 import { weatherMaterial } from './weathering.js';
+import {materialProfile,glassFresnel,glassBatches} from './material-quality.js';
 import { addSurroundings } from './surroundings.js';
 import { createStadiumLights } from './stadium-lights.js';
 import { seatingSurfaces } from './seating-surfaces.js';
@@ -70,18 +71,25 @@ const lamp=new T.MeshStandardMaterial({color:0xe9e4d0,roughness:.26,metalness:.1
 const suiteGlow=new T.MeshStandardMaterial({color:0xb5a58c,roughness:.62,metalness:.10,emissive:0xffdcb0,emissiveIntensity:0});
 const corridorLamp=new T.MeshStandardMaterial({color:0xe8dfce,roughness:.5,emissive:0xffebcb,emissiveIntensity:.03});
 const floodlights=createStadiumLights(T,scene);
-const orange=0xe87336,ivory=0xf0ede5;const concreteJoint=mat(0x9e9c94,.94),concreteEdge=mat(0xbdbab0,.94);addLandscape(T,scene);const surroundings=addSurroundings(T,scene,rng);weatherMaterial(concrete,'concrete');
+const orange=0xe87336,ivory=0xf0ede5;const concreteJoint=mat(0x9e9c94,.94),concreteEdge=mat(0xbdbab0,.94);addLandscape(T,scene);const surroundings=addSurroundings(T,scene,rng);const weatherDetail={value:1};weatherMaterial(concrete,'concrete',weatherDetail);weatherMaterial(steel,'steel',weatherDetail);weatherMaterial(rust,'rust',weatherDetail);weatherMaterial(roof,'rust',weatherDetail);weatherMaterial(windscreen,'rust',weatherDetail);
 const unit=new T.BoxGeometry(1,1,1),roofPlane=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),groups=new Map(),dummy=new T.Object3D(),Y=new T.Vector3(0,1,0);
 const roofDepth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,alphaMap:holeMap,alphaTest:roof.alphaTest,side:T.DoubleSide});
 function put(m,x,y,z,w,h,d,rot=0,shadow=true){let key=m.uuid+':'+shadow;if(!groups.has(key))groups.set(key,{m,shadow,a:[]});groups.get(key).a.push([x,y,z,w,h,d,rot]);}
-function finish(){for(const {m,shadow,a} of groups.values()){const skin=m===roof;const mesh=new T.InstancedMesh(skin?roofPlane:unit,m,a.length);a.forEach((v,i)=>{dummy.position.set(v[0],v[1],v[2]);dummy.rotation.set(0,v[6],0);dummy.scale.set(v[3],skin?1:v[4],v[5]);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)});mesh.castShadow=shadow;mesh.receiveShadow=true;if(skin)mesh.customDepthMaterial=roofDepth;mesh.computeBoundingSphere();scene.add(mesh)}}
+function finish(){for(const {m,shadow,a} of groups.values()){
+ const skin=m===roof,batches=m===suiteGlass?glassBatches(a):[a];
+ for(const items of batches){
+  const mesh=new T.InstancedMesh(skin?roofPlane:unit,m,items.length);
+  items.forEach((v,i)=>{dummy.position.set(v[0],v[1],v[2]);dummy.rotation.set(0,v[6],0);dummy.scale.set(v[3],skin?1:v[4],v[5]);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)});
+  mesh.castShadow=shadow;mesh.receiveShadow=true;if(skin)mesh.customDepthMaterial=roofDepth;mesh.computeBoundingSphere();scene.add(mesh);
+ }
+}}
 const beamGroups=new Map();
 function beam(a,b,r,m=steel){if(!beamGroups.has(m.uuid))beamGroups.set(m.uuid,{m,items:[]});beamGroups.get(m.uuid).items.push({a,b,r})}
 function finishBeams(){for(const {m,items} of beamGroups.values()){const mesh=new T.InstancedMesh(unit,m,items.length);items.forEach(({a,b,r},i)=>{const aa=new T.Vector3(...a),bb=new T.Vector3(...b),d=bb.clone().sub(aa);dummy.position.copy(aa.add(bb).multiplyScalar(.5));dummy.quaternion.setFromUnitVectors(Y,d.clone().normalize());dummy.scale.set(r,d.length(),r);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)});mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh)}}
 put(sand,0,-.7,0,850,1,850,0,false);put(concrete,0,-.12,0,180,.2,145,0,false);put(track,0,.02,0,120,.12,81,0,false);
-const grassMaterials=[],gtex=surfaceTexture(T,renderer,'grass');gtex.repeat.set(8,52);const stripeCount=13,stripeWidth=105/stripeCount;for(let i=0;i<stripeCount;i++){const m=mat(i%2?0xc3e0a5:0x91bc78,.97);m.map=gtex;m.bumpMap=gtex;m.bumpScale=.012;weatherMaterial(m,'grass');grassMaterials.push(m);put(m,-52.5+stripeWidth*(i+.5),.11,0,stripeWidth,.10,68,0,false)}
+const grassMaterials=[],gtex=surfaceTexture(T,renderer,'grass');gtex.repeat.set(8,52);const stripeCount=13,stripeWidth=105/stripeCount;for(let i=0;i<stripeCount;i++){const m=mat(i%2?0xc3e0a5:0x91bc78,.97);m.map=gtex;m.bumpMap=gtex;m.bumpScale=.012;weatherMaterial(m,'grass',weatherDetail);grassMaterials.push(m);put(m,-52.5+stripeWidth*(i+.5),.11,0,stripeWidth,.10,68,0,false)}
 // Turf continues beyond painted touchlines, leaving the concrete circulation strip.
-const apron=mat(0xa9cc89,.97),apronTex=gtex.clone(),apronRepeat=[8*113/stripeWidth,52*72.4/68];apronTex.repeat.set(...apronRepeat);apronTex.needsUpdate=true;apron.map=apronTex;apron.bumpMap=apronTex;apron.bumpScale=.008;weatherMaterial(apron,'grass');grassMaterials.push(apron);
+const apron=mat(0xa9cc89,.97),apronTex=gtex.clone(),apronRepeat=[8*113/stripeWidth,52*72.4/68];apronTex.repeat.set(...apronRepeat);apronTex.needsUpdate=true;apron.map=apronTex;apron.bumpMap=apronTex;apron.bumpScale=.008;weatherMaterial(apron,'grass',weatherDetail);grassMaterials.push(apron);
 put(apron,0,.095,0,113,.10,72.4,0,false);
 let pbrState='Materiales locales';
 loadPBR(T,renderer,{grass:{materials:grassMaterials,repeat:[8,52],materialRepeats:new Map([[apron,apronRepeat]]),normal:.48},concrete:{materials:[concrete],repeat:[30,3],normal:.55}},r=>{pbrState='PBR '+[r.grass?'césped':null,r.concrete?'hormigón':null].filter(Boolean).join(' + ');if(!r.grass&&!r.concrete)pbrState='Materiales locales';});
@@ -387,7 +395,7 @@ S(-1,0,slabY+2.22,bridgeV+2.52,3.75,.12,.14,steel,false);
 
 // Pacifico: continuous enclosed suite frontage, two mullions per module, balcony and VIP railing.
 const frame=steel,windowDark=mat(0x26383e,.76,.06),upholstery=mat(0xb9ad96,.91);
-const suiteGlass=new T.MeshPhysicalMaterial({color:0x9bb9c6,roughness:.13,metalness:.05,transparent:true,opacity:.33,depthWrite:false,clearcoat:.75,clearcoatRoughness:.13,envMapIntensity:1.2});
+const suiteGlass=new T.MeshPhysicalMaterial({color:0xa9c4ce,roughness:.15,metalness:.05,transparent:true,opacity:.26,depthWrite:false,clearcoat:.55,clearcoatRoughness:.19,envMapIntensity:1.16});glassFresnel(suiteGlass);
 const suiteCeiling=new T.MeshStandardMaterial({color:0xd0cec4,roughness:.92,emissive:0xffe2b4,emissiveIntensity:0}),suiteDesk=mat(0x6b6a61,.87),fascia=mat(0xd4d2c8,.85);
 const suiteInterior=new T.MeshStandardMaterial({color:0xd0c8ba,roughness:.9,emissive:0xffd8a3,emissiveIntensity:0});
 const sourceBack=39+22*.86,sourceTop=1+22*.49,cv=sourceBack-2.0,cy=sourceTop-1.02,py=sourceTop+1.55;
@@ -525,7 +533,7 @@ for(const u of [score.u-score.w*.43,score.u+score.w*.43]){
 beam(world(-2,score.u-score.w*.5,score.y-score.h*.5,score.v+.14),world(-2,score.u+score.w*.5,score.y-score.h*.5,score.v+.14),.15,rust);
 // Gallery rear wind screen: full-height perforated copper panels with visible steel framework.
 // The two uncovered ends keep their open sky; only the side canopy connects at the corner.
-const galleryScreen=windscreen.clone();galleryScreen.color.set(0x917369);
+const galleryScreen=windscreen.clone();galleryScreen.color.set(0x917369);weatherMaterial(galleryScreen,'rust',weatherDetail);
 const screenRibs=document.createElement('canvas');screenRibs.width=128;screenRibs.height=128;const gr=screenRibs.getContext('2d');gr.fillStyle='#000';gr.fillRect(0,0,128,128);gr.fillStyle='#fff';for(let x=0;x<128;x+=8)gr.fillRect(x,0,3,128);
 const ribAlpha=new T.CanvasTexture(screenRibs);ribAlpha.wrapS=ribAlpha.wrapT=T.RepeatWrapping;ribAlpha.repeat.set(2,1);ribAlpha.anisotropy=holeMap.anisotropy;galleryScreen.alphaMap=ribAlpha;galleryScreen.alphaTest=.40;
 const rearBase=1+20*.49+.48,rearTop=rearBase+G.rearScreenHeight,rearV=76.15;
@@ -689,6 +697,15 @@ function zoom(f){userZoom=true;camera.fov=T.MathUtils.clamp(camera.fov*f,28,acti
 canvas.addEventListener('pointermove',e=>{if(!inside||!touches.has(e.pointerId))return;let a=touches.get(e.pointerId);touches.set(e.pointerId,[e.clientX,e.clientY]);if(touches.size===2){let [p,q]=touches.values(),d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(lastPinch>0)zoom(lastPinch/Math.max(d,1));lastPinch=d;return}if(touches.size===1){yaw-=(e.clientX-a[0])*.004;pitch=T.MathUtils.clamp(pitch-(e.clientY-a[1])*.004,-1.35,1.35);look()}});
 for(const evt of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(evt,e=>{touches.delete(e.pointerId);lastPinch=0});canvas.addEventListener('wheel',e=>{if(inside){e.preventDefault();zoom(e.deltaY>0?1.08:.92)}},{passive:false});
 $('plus').onclick=()=>zoom(.86);$('minus').onclick=()=>zoom(1.16);
+function refreshMaterialQuality(){
+ const p=materialProfile($('quality').value,$('eco').checked,$('hour').value);
+ weatherDetail.value=p.detail;
+ const changed=(suiteGlass.clearcoat>0)!==(p.glassClearcoat>0);
+ suiteGlass.opacity=p.glassOpacity;suiteGlass.envMapIntensity=p.glassReflection;
+ suiteGlass.clearcoat=p.glassClearcoat;suiteGlass.roughness=p.glassRoughness;
+ if(changed)suiteGlass.needsUpdate=true;
+ return p.name;
+}
 function setHour(){
  const mode=$('hour').value,dusk=mode==='evening',night=mode==='night';
  sun.visible=!night;sun.position.set(dusk?-95:-72,dusk?28:95,40);sun.color.set(dusk?0xffc181:0xffedda);
@@ -698,7 +715,7 @@ function setHour(){
  floodlights.setActive(night||dusk,night?'night':'evening');treadShadows.setMode(mode);surroundings.setNight(night,dusk);lamp.emissiveIntensity=night?8:dusk?4:.08;corridorLamp.emissiveIntensity=night?3:dusk?1:.03;
  suiteCeiling.emissiveIntensity=night?.30:dusk?.08:0;suiteInterior.emissiveIntensity=night?.17:dusk?.035:0;
  suiteGlow.emissiveIntensity=night?1.15:dusk?.30:0;suiteGlow.color.set(0xc4b9a6);suiteGlow.roughness=.88;suiteGlow.metalness=.02;
- renderer.toneMappingExposure=night?1.15:dusk?1.06:1.02;sun.shadow.needsUpdate=true;renderer.shadowMap.needsUpdate=true;
+ refreshMaterialQuality();renderer.toneMappingExposure=night?1.15:dusk?1.06:1.02;sun.shadow.needsUpdate=true;renderer.shadowMap.needsUpdate=true;
 }
 $('hour').onchange=setHour;
 if(new URLSearchParams(location.search).get('hora')==='noche')$('hour').value='night';
@@ -715,7 +732,7 @@ function resize(){
 function applyQuality(){
  const q=$('quality').value;
  requestedRatio=Infinity;slowWindows=fastWindows=0;
- match.setQuality(q);seatLOD.setQuality(q);treadShadows.setQuality(q);floodlights.setQuality(q);
+ match.setQuality(q);seatLOD.setQuality(q);treadShadows.setQuality(q);floodlights.setQuality(q);refreshMaterialQuality();
  const size=shadowResolution(q,gpuMax);
  renderer.shadowMap.enabled=size>0;
  if(size&&sun.shadow.mapSize.x!==size){
@@ -735,8 +752,8 @@ function nums(){let s=plan[$('tribune').value][+$('sector').value-1];fill($('sea
 $('tribune').onchange=sectors;$('sector').onchange=rows;$('row').onchange=nums;sectors();
 $('go').onclick=()=>{const tab=$('tribune').value,sector=+$('sector').value,r=+$('row').value,n=+$('seat').value,a=seatAnchor(tab,sector,r,n,plan);if(!a)return;enter({name:(tab==='vip'?'VIP':tab==='andes'?'Andes':'Pacífico')+' · sector '+sector+' · fila '+a.label+' · '+n,p:a.eye,t:[0,1,0]});document.querySelectorAll('[data-view]').forEach(b=>b.classList.remove('active'));canvas.scrollIntoView({block:'nearest'})};
 let frames=0,t0=performance.now(),lastRender=-Infinity;
-$('eco').onchange=()=>{lastRender=-Infinity;frames=0;t0=performance.now();};document.addEventListener('visibilitychange',()=>{frames=0;t0=performance.now();slowWindows=fastWindows=0});renderer.setAnimationLoop(t=>{if(document.hidden)return;if(controls.enabled)controls.update();navigation.update(t);if($('eco').checked&&t-lastRender<1000/30-1)return;lastRender=t;seatLOD.update(camera,t);match.update(t,camera);renderer.render(scene,camera);frames++;if(t-t0>1800){const fps=Math.round(frames*1000/(t-t0));$('status').textContent='4.0.29 · '+fps+' FPS · '+adaptiveRatio.toFixed(2)+'×';$('perf').textContent='Three.js r'+T.REVISION+' · '+renderer.info.render.calls+' llamadas · '+renderer.info.render.triangles.toLocaleString('es-CL')+' triángulos · '+seatLOD.nearSeats.toLocaleString('es-CL')+' asientos de alta definición · '+canvas.width+' × '+canvas.height+' px · sombras '+(renderer.shadowMap.enabled?sun.shadow.mapSize.x+' px':'off')+' · '+pbrState;if($('quality').value==='auto'){const eco=$('eco').checked;slowWindows=fps<(eco?23:29)?slowWindows+1:0;fastWindows=fps>(eco?28:53)?fastWindows+1:0;let next=adaptiveRatio;if(slowWindows>=2)next=Math.max(Math.min(adaptiveRatio,.75),adaptiveRatio-.15);else if(fastWindows>=4)next=renderRatio('auto',canvas.clientWidth,canvas.clientHeight,devicePixelRatio,safeMax,adaptiveRatio+.12);if(Math.abs(next-adaptiveRatio)>.001){requestedRatio=next;resize();slowWindows=fastWindows=0}}frames=0;t0=t}});
-window.__zdd={version:'4.0.29',roofBayCount,rearArcade,portalCrowns,mattaFront,sectorSigns:sectorSigns.count,galleryGates,galleryMosaic:{north:galleryMosaics[2].panels,south:galleryMosaics[-2].panels},cornerPanelCount,vipNumberCount,stripeCount,navigation:'walking / free / protected camera · touch / keyboard',walkSurfaces:walkSurfaces.count,collisionObjects:cameraCollision.count,collisionCells:cameraCollision.cells,treadShadowCount,architecture,pitchDetail,seatBlocks:seatLOD.blocks,crowdBlocks:match.crowd.blocks,seatTotal,totals,gallerySeats:gallery.length,matchFans:match.count,matchPlayers:match.players,advertisingBoards:match.details.boards,flags:match.details.flags,heritage,surroundings,southFront,andesAccess,pacificoAccess,openExitCount,andesEdgeRails,mosaic:{letters:andesMosaic.panels.map(p=>p.word).join(''),paintedSeats:andesMosaic.pixels.size},renderer:'Three.js r'+T.REVISION};
+$('eco').onchange=()=>{refreshMaterialQuality();lastRender=-Infinity;frames=0;t0=performance.now();};document.addEventListener('visibilitychange',()=>{frames=0;t0=performance.now();slowWindows=fastWindows=0});renderer.setAnimationLoop(t=>{if(document.hidden)return;if(controls.enabled)controls.update();navigation.update(t);if($('eco').checked&&t-lastRender<1000/30-1)return;lastRender=t;seatLOD.update(camera,t);match.update(t,camera);renderer.render(scene,camera);frames++;if(t-t0>1800){const fps=Math.round(frames*1000/(t-t0));$('status').textContent='4.0.30 · '+fps+' FPS · '+adaptiveRatio.toFixed(2)+'×';$('perf').textContent='Three.js r'+T.REVISION+' · '+renderer.info.render.calls+' llamadas · '+renderer.info.render.triangles.toLocaleString('es-CL')+' triángulos · '+seatLOD.nearSeats.toLocaleString('es-CL')+' asientos de alta definición · '+canvas.width+' × '+canvas.height+' px · sombras '+(renderer.shadowMap.enabled?sun.shadow.mapSize.x+' px':'off')+' · '+pbrState+' · material '+(weatherDetail.value?'detallado':'ligero');if($('quality').value==='auto'){const eco=$('eco').checked;slowWindows=fps<(eco?23:29)?slowWindows+1:0;fastWindows=fps>(eco?28:53)?fastWindows+1:0;let next=adaptiveRatio;if(slowWindows>=2)next=Math.max(Math.min(adaptiveRatio,.75),adaptiveRatio-.15);else if(fastWindows>=4)next=renderRatio('auto',canvas.clientWidth,canvas.clientHeight,devicePixelRatio,safeMax,adaptiveRatio+.12);if(Math.abs(next-adaptiveRatio)>.001){requestedRatio=next;resize();slowWindows=fastWindows=0}}frames=0;t0=t}});
+window.__zdd={version:'4.0.30',materialProfiles:'ligero / detallado',roofBayCount,rearArcade,portalCrowns,mattaFront,sectorSigns:sectorSigns.count,galleryGates,galleryMosaic:{north:galleryMosaics[2].panels,south:galleryMosaics[-2].panels},cornerPanelCount,vipNumberCount,stripeCount,navigation:'walking / free / protected camera · touch / keyboard',walkSurfaces:walkSurfaces.count,collisionObjects:cameraCollision.count,collisionCells:cameraCollision.cells,treadShadowCount,architecture,pitchDetail,seatBlocks:seatLOD.blocks,crowdBlocks:match.crowd.blocks,seatTotal,totals,gallerySeats:gallery.length,matchFans:match.count,matchPlayers:match.players,advertisingBoards:match.details.boards,flags:match.details.flags,heritage,surroundings,southFront,andesAccess,pacificoAccess,openExitCount,andesEdgeRails,mosaic:{letters:andesMosaic.panels.map(p=>p.word).join(''),paintedSeats:andesMosaic.pixels.size},renderer:'Three.js r'+T.REVISION};
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();$('status').textContent='Contexto gráfico perdido · recarga la página';navigation.clear();renderer.setAnimationLoop(null)});
 }
 try{start()}catch(e){$('status').textContent='Error al iniciar: '+e.message;console.error(e)}
