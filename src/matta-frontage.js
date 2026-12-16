@@ -34,15 +34,6 @@ export function addMattaFrontage({S,put,beam,world,mat,concrete,rust,steel,corri
   if(p.l-.48>cursor)spans.push([cursor,p.l-.48]);cursor=p.h+.48;
  }
  if(cursor<38.05)spans.push([cursor,38.05]);
- for(const [a,b] of spans){
-  const w=b-a,u=(a+b)/2;
-  S(side,u,1.52,65.75,w,.16,.15,orange);
-  S(side,u,.57,65.72,w,.90,.14,orange);
-  S(side,u,2.25,65.80,w,1.30,.12,grey);
-  const panels=Math.max(1,Math.ceil(w/2.3));
- for(let i=1;i<panels;i++){const x=a+w*i/panels;S(side,x,.57,65.635,.036,.90,.022,dark,false);S(side,x,1.52,65.66,.036,.16,.022,dark,false);}
- for(let x=a+.85;x<b-.4;x+=2.2)L(x,1.92,65.70,x+.18,2.15,65.70,.028,dark);
- }
  // Opaque narrow lower skirt, upper perforated screen remains as modeled.
  S(side,0,10.98,76.19,77,.95,.14,rust,false);
  // Broad continuous concrete apron, stopping at Matta's existing curb.

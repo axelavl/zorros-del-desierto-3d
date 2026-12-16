@@ -444,3 +444,28 @@ test('Pacifico: two walkable side flights, continuous outer guards and open lowe
   }
  }
 });
+
+import {exteriorBoundary,exteriorGateBreaks,exteriorServiceBays,addExteriorDetails,exteriorDetailViews} from '../src/exterior-details.js';
+test('Exterior: service fronts leave existing passage mouths clear and boundary avoids road lanes',()=>{
+ const rows=Array.from({length:21},(_,r)=>andesRow(plan.andes,r));
+ const passages=openPassages(rows,pacificAccess(plan.pacifico),G),bays=exteriorServiceBays(passages);
+ for(const side of [-2,-1,1,2]){
+  const bs=bays.filter(b=>b.side===side);
+  assert.ok(bs.some(b=>b.kind==='wc')&&bs.some(b=>b.kind==='counter'));
+  for(const b of bs){
+   assert.ok(b.b-b.a>=2.35&&b.depth>0);
+   assert.ok(passages[side].every(p=>b.b<=p.l-.45||b.a>=p.h+.45));
+  }
+ }
+ for(const [a,b] of exteriorBoundary)for(let j=0;j<=20;j++){
+  const x=a[0]+(b[0]-a[0])*j/20,z=a[1]+(b[1]-a[1])*j/20;
+  assert.equal(overlapsRoad(x,z),false);
+ }
+ assert.equal(exteriorGateBreaks.length,3);
+ const check=(x,y,z,w,h,d)=>assert.ok([x,y,z,w,h,d].every(Number.isFinite)&&Math.min(w,h,d)>0);
+ const m={},world=(side,u,y,v)=>Math.abs(side)===2?[Math.sign(side)*v,y,u]:[u,y,Math.sign(side)*v];
+ const built=addExteriorDetails(null,null,passages,{S:(side,u,y,v,w,h,d)=>check(u,y,v,w,h,d),put:(m,x,y,z,w,h,d)=>check(x,y,z,w,h,d),beam:(a,b,w)=>assert.ok(w>0&&Math.hypot(...a.map((x,i)=>x-b[i]))>0),world,mat:()=>m,concrete:m,steel:m,corridorLamp:m});
+ assert.ok(built.fencePanels>100&&built.restroomFronts>0&&built.commercialFronts>0);
+ assert.equal(built.serviceBays,bays.length);
+ for(const k of Object.keys(exteriorDetailViews))assert.equal(cameraCategory(k),'exterior');
+});

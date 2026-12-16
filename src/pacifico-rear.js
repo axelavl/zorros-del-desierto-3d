@@ -67,7 +67,7 @@ export function addPacificoRear(T,scene,passages,{S,beam,world,mat,concrete,stee
  C(0,5.87,58.78,width,.068,.068,pipe,false);
  // The inner orange service enclosure is segmented at passage mouths.
  // The center shifts behind the existing lower VIP rooms.
- const panels=[];
+ const panels=[],restroomMarks=[];
  for(const [l,h] of solid){
   const cuts=[l,...[-11,11].filter(x=>x>l&&x<h),h];
   for(let i=1;i<cuts.length;i++){
@@ -80,6 +80,8 @@ export function addPacificoRear(T,scene,passages,{S,beam,world,mat,concrete,stee
      for(const dx of [-.49,.49])C(u+dx,floor+1.10,v+.124,.036,2.2,.05,trim,false);
      C(u,floor+2.19,v+.124,1.02,.045,.05,trim,false);
      C(u-.31,floor+1.04,v+.16,.13,.037,.06,steel,false);
+     if(panels.length%9===1)restroomMarks.push({u,v:v+.127});
+
     }
     C(u,floor+.06,v+.09,w-.02,.12,.035,trim,false);
     panels.push({u,v});
@@ -188,6 +190,14 @@ export function addPacificoRear(T,scene,passages,{S,beam,world,mat,concrete,stee
  }
  // Sign visible in supplied real photo; not used to infer the numbered seat map.
  if(T&&scene){
+  // The actual corridor photo shows large white restroom pictograms on orange doors.
+  const wc=document.createElement('canvas');wc.width=128;wc.height=224;
+  const w=wc.getContext('2d');w.fillStyle='#fff';w.beginPath();w.arc(64,30,13,0,Math.PI*2);w.fill();
+  w.fillRect(46,52,36,74);w.fillRect(46,120,14,68);w.fillRect(68,120,14,68);
+  w.fillRect(27,53,13,65);w.fillRect(88,53,13,65);w.font='bold 17px sans-serif';w.textAlign='center';w.fillText('BAÑOS',64,211);
+  const wt=new T.CanvasTexture(wc);wt.colorSpace=T.SRGBColorSpace;
+  const wm=new T.MeshStandardMaterial({map:wt,transparent:true,depthWrite:false,roughness:.85,side:T.DoubleSide});
+  for(const {u,v} of restroomMarks){const o=new T.Mesh(new T.PlaneGeometry(.44,.77),wm);o.position.set(u,floor+1.44,-v);o.rotation.y=Math.PI;scene.add(o);}
   const cv=document.createElement('canvas');cv.width=512;cv.height=256;
   const ctx=cv.getContext('2d');ctx.fillStyle='#e4e2db';ctx.fillRect(0,0,512,256);
   ctx.fillStyle='#353532';ctx.textAlign='center';ctx.font='bold 52px sans-serif';ctx.fillText('PACÍFICO',256,86);
