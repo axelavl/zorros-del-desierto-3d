@@ -80,3 +80,18 @@ test('camera collision detects rotated boxes and slim railing beams',()=>{
  assert.ok(b.resolve([0,1,-2],[0,1,2]).blocked);
  assert.equal(b.resolve([0,2,-2],[0,2,2]).blocked,false);
 });
+
+import {createWalkSurfaces,startWalking,walkStep,EYE} from '../src/walking.js';
+test('walk follows half steps in both directions, rejects ledges and airborne start',()=>{
+ const f=createWalkSurfaces();f.addBox(0,0,0,2,.2,2);f.addBox(1.5,.125,0,1,.45,2);f.addBox(2.5,.25,0,1,.7,2);f.addBox(3.5,1.3,0,1,1,2);
+ let p=startWalking([0,.1+EYE,0],f);assert.ok(p);
+ p=walkStep(p,[2.5,0,0],.05,f);assert.ok(Math.abs(p.foot[1]-.6)<1e-6&&!p.blocked);
+ p=walkStep(p,[1,0,0],.05,f);assert.ok(p.blocked&&p.foot[0]<3.01);
+ p=walkStep(p,[-2.3,0,0],.05,f);assert.ok(Math.abs(p.foot[1]-.1)<1e-6);
+ assert.equal(startWalking([0,40,0],f),null);
+});
+test('walking body cannot pass solid wall, can cross ordinary half-step',()=>{
+ const f=createWalkSurfaces(),c=createCollisionIndex();f.addBox(0,0,0,10,.2,4);f.addBox(1.5,.125,0,1,.45,4);c.addBox(1.5,.125,0,1,.45,4);c.addBox(3,1.5,0,.15,3,4);
+ let p=startWalking([0,.1+EYE,0],f);p=walkStep(p,[1.5,0,0],.05,f,c.canWalk);assert.ok(!p.blocked&&Math.abs(p.foot[1]-.35)<1e-6);
+ p=walkStep(p,[2,0,0],.05,f,c.canWalk);assert.ok(p.blocked&&p.foot[0]<3);
+});

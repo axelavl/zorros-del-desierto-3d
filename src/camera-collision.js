@@ -61,5 +61,7 @@ export function createCollisionIndex(radius=RADIUS){
   }
   return {position:p,blocked:Math.hypot(...p.map((v,i)=>v-target[i]))>1e-5};
  }
- return {addBox,addBeam,resolve,overlaps,get count(){return items.length;},get cells(){return cells.size;}};
+ // Body samples for walking; low sample clears a normal half-step riser.
+ function canWalk(a,b){return [.54,1.02,1.62].every(h=>valid([a[0],a[1]+h,a[2]],[b[0],b[1]+h,b[2]]));}
+ return {addBox,addBeam,resolve,overlaps,canWalk,get count(){return items.length;},get cells(){return cells.size;}};
 }
