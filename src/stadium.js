@@ -1,3 +1,4 @@
+import { seatAnchor, stairColumns } from './source-layout.js';
 import { weatherMaterial } from './weathering.js';
 import { addSurroundings } from './surroundings.js';
 import { createStadiumLights } from './stadium-lights.js';
@@ -87,14 +88,14 @@ const aislesAndes=[17.5,56.5,95.5,134.5,173.5,212.5].map(n=>(n-114.5)*.48),aisle
 for(const side of [-1,1,-2,2]){
 const end=Math.abs(side)===2,len=end?77:112,front=end?58:39,rows=side===-1?22:21,aisles=end?[-.337,-.12,.12,.337].map(x=>x*len):side===1?aislesAndes:aislesPac;
 const regular=side===1?plan.andes:plan.pacifico;
-const portalRows=new Map();
+const portalRows=new Map(),stairPaint=mat(0xc6a64b,.85),stairRiser=mat(0xbc9334,.89);
 for(let r=0;r<rows;r++){let y=1+r*.49,v=front+r*.86;
 if(side===-1&&r>=17)continue;
 // Recessed access shafts only where the existing numbered seating leaves a clear gap.
 const occupied=end?[]:regular.flatMap(sec=>(sec.rows[r]||[]).map(n=>(n-114.5)*.48));
-const portals=r>=5&&r<=11?aisles.filter(u=>end||!occupied.some(p=>Math.abs(p-u)<1.65)): [];
+const portals=!end&&r>=5&&r<=11?aisles.filter(u=>!occupied.some(p=>Math.abs(p-u)<1.65)): [];
 portalRows.set(r,portals);
-const cuts=end?portals.map(u=>[u-1.25,u+1.25]):[];
+const cuts=[];
 // Exact seat-free cut rule in the source v2.11.
 if(!end&&r>=5&&r<=11){const occ=occupied.slice().sort((a,b)=>a-b);for(let j=1;j<occ.length;j++){const a=occ[j-1]+.33,b=occ[j]-.33;if(b-a>2.65&&aisles.some(k=>k>a-.8&&k<b+.8))cuts.push([a+.3,b-.3]);}}
 if(side===-1&&r<=4)cuts.push([-1.25,1.25]);
@@ -102,30 +103,47 @@ if(side===-1&&r>=5&&r<=12){const a=occupied.filter(x=>x<0).sort((a,b)=>a-b).at(-
 cuts.sort((a,b)=>a[0]-b[0]);let cursor=-len/2;
 function tread(l,h){if(h<=l)return;const boundaries=side===-1&&r>=13&&r<=16?[l,...[-14.5,14.5].filter(k=>k>l&&k<h),h]:[l,h];for(let j=1;j<boundaries.length;j++){const a=boundaries[j-1],b=boundaries[j],c=(a+b)/2,elevated=side===-1&&r>=13&&r<=16&&Math.abs(c)<14.5;S(side,c,elevated?y-.17:y/2,v,b-a,elevated?.34:y,.87,concrete);}}
 for(const [a,b] of cuts){tread(cursor,a);cursor=Math.max(cursor,b)}tread(cursor,len/2);
-for(const u of aisles){
- const portal=portals.includes(u),width=portal?.51:1.05,offsets=portal?[-1.53,1.53]:[0];
- for(const offset of offsets){const a=u+offset;if(!end&&occupied.some(p=>Math.abs(p-a)<width/2+.22))continue;
- // Yellow paint covers both half-height stair treads; no raised block over the next row.
- S(side,a,y+.018,v-.215,width,.036,.43,yellow,false);
- S(side,a,y+.1225,v+.215,width,.245,.43,concrete);
- S(side,a,y+.255,v+.215,width,.025,.43,yellow,false);
+// Match the source's empty-column stair rule. Galleries retain continuous treads.
+if(!end){
+ const numbers=regular.flatMap(sec=>sec.rows[r]||[]);
+ for(const u of stairColumns(numbers,aisles)){
+  S(side,u,y+.025,v,.46,.05,.80,stairPaint,false);
+  S(side,u,y+.13,v-.22,.46,.24,.39,stairRiser);
+  S(side,u,y+.253,v-.38,.46,.018,.07,yellow,false);
+  S(side,u,y+.055,v+.04,.46,.035,.07,yellow,false);
  }
- if(portal){S(side,u,1.30,v,2.42,.16,.86,concrete);for(const dx of [-1.25,1.25])S(side,u+dx,(1.38+y)/2,v,.12,Math.max(.1,y-1.38),.86,concrete);}
+}else{
+ for(let u=-len/2+.48;u<len/2-.3;u+=.58){
+  if(aisles.some(a=>Math.abs(a-u)<1.0)){S(side,u,y+.025,v,.53,.05,.80,stairPaint,false);S(side,u,y+.055,v-.32,.53,.035,.16,yellow,false);continue}
+  gallery.push({side,u,y,v,col:color(side,u,r)});
+ }
 }
-if(end){for(let u=-len/2+.48;u<len/2-.3;u+=.58)if(!aisles.some(a=>Math.abs(a-u)<(portals.includes(a)?1.85:1.0)))gallery.push({side,u,y,v,col:color(side,u,r)});}
-else for(const sec of regular){for(const n of sec.rows[r]||[]){let u=(n-114.5)*.48;mapped.push({side,u,y,v,col:color(side,u,r,sec.section)});}}
+if(!end)for(const sec of regular){for(const n of sec.rows[r]||[]){let u=(n-114.5)*.48;mapped.push({side,u,y,v,col:color(side,u,r,sec.section)});}}
 }
 const top=1+rows*.49,back=front+rows*.86;
 // Field-front walls and rail openings are built separately using the source coordinates.
 S(side,0,top+.45,back-.25,len,1.2,.22,rust);
+// Stair rails are aligned to the source offsets, but omitted where they would intersect a mapped seat.
 for(const u of aisles){
- for(const delta of [-.65,.65]){
- // Rails follow actual tread heights, splitting around the recessed openings.
- for(let r=0;r<rows-1;r++){if(side===-1&&r>=16)break;const a=(portalRows.get(r)||[]).includes(u),b=(portalRows.get(r+1)||[]).includes(u);if(a!==b)continue;const d=a?Math.sign(delta)*1.32:delta,y=1+r*.49,v=front+r*.86;beam(world(side,u+d,y+.96,v),world(side,u+d,y+1.45,v+.86),.045,steel);if(r%2===0)beam(world(side,u+d,y,v),world(side,u+d,y+.96,v),.045,steel);}
+ const offsets=side===1?[-.42,.42]:[-.92,.92];
+ const maxRow=side===-1?16:rows-1;
+ const clear=(x,r)=>end||!regular.some(sec=>(sec.rows[r]||[]).some(n=>Math.abs((n-114.5)*.48-x)<.245));
+ for(const delta of offsets){const x=u+delta;
+  for(let r=0;r<maxRow;r++){
+   const y=1+r*.49,v=front+r*.86;
+   if(!clear(x,r)||!clear(x,r+1))continue;
+   beam(world(side,x,y+.95,v),world(side,x,y+1.44,v+.86),.055,steel);
+   beam(world(side,x,y+.23,v),world(side,x,y+.72,v+.86),.027,steel);
+   if(r%2===0)beam(world(side,x,y+.08,v),world(side,x,y+1.02,v),.045,steel);
+   for(const t of [.25,.5,.75])beam(world(side,x,y+t*.49+.23,v+t*.86),world(side,x,y+t*.49+.95,v+t*.86),.012,steel);
+  }
  }
- const open=[...portalRows].filter(([r,a])=>a.includes(u)).map(([r])=>r);
- if(open.length){const r=Math.max(...open),v=front+r*.86+.32,y=1+r*.49;S(side,u,(1.42+y)/2,v,2.28,Math.max(.1,y-1.42),.08,dark,false);
- for(const dx of [-1.32,1.32]){for(let k=0;k<open.length;k++){const row=open[k],yy=1+row*.49,vv=front+row*.86;S(side,u+dx,yy+.48,vv,.045,.94,.045,steel,false);}}}
+ // Source mid-tier landing and portal front: place only if the span has no numbered seats.
+ if(!end){
+  const r=8,y=1+r*.49,v=front+r*.86,clearSpan=(half,rows)=>rows.every(row=>regular.every(sec=>(sec.rows[row]||[]).every(n=>Math.abs((n-114.5)*.48-u)>half+.22)));
+  if(clearSpan(1.05,[7,8,9])){S(side,u,y+.04,v,2.1,.10,2,concrete);for(const dx of [-1.02,1.02]){S(side,u+dx,y+.45,v,.16,.85,1.8,concrete);beam(world(side,u+dx,y+.95,v-1),world(side,u+dx,y+.95,v+1),.05,steel);}}
+  if(side===-1&&clearSpan(1.55,[7,8,9,10])){S(side,u,y+.77,v+1.05,2.8,1.65,.13,dark);S(side,u,y+1.75,v+.7,3.1,.24,1.8,concrete);for(const dx of [-1.47,1.47]){S(side,u+dx,y+.84,v+.15,.22,1.8,2.3,concrete);beam(world(side,u+dx,y+1.78,v-1),world(side,u+dx,y+1.78,v+1.25),.075,steel);}}
+ }
 }
 if(!end){
 const h=top+(side===-1?5:3.1),r0=back-13,r1=back+3.1;
@@ -239,9 +257,10 @@ for(const seat of mapped.filter(s=>s.vip)){
 }
 const vipFront=bridgeV-.13,vipFloor=bridgeY;
 S(-1,0,vipFloor-.17,vipFront,30.1,.25,.7,concrete);
-for(let u=-15;u<=15.01;u+=1.5){S(-1,u,vipFloor+.59,vipFront,.055,1.10,.055,frame,false)}
-for(const y of [.14,.55,1.13])S(-1,0,vipFloor+y,vipFront,30.1,.045,.045,frame,false);
-for(let u=-14.25;u<15;u+=1.5)S(-1,u,vipFloor+.60,vipFront,1.44,.85,.018,fenceMesh,false);
+for(let u=-14.3;u<14.4;u+=1.3)S(-1,u,vipFloor+.575,vipFront,.058,.91,.058,frame,false);
+for(const y of [.14,1.02])S(-1,0,vipFloor+y,vipFront,28.7,.066,.066,frame,false);
+for(let u=-14.35;u<14.35;u+=1.3){const w=Math.min(1.3,14.35-u);S(-1,u+w/2,vipFloor+.54,vipFront,w-.035,.76,.018,fenceMesh,false);}
+for(const u of [-14.35,14.35])beam(world(-1,u,vipFloor+.14,vipFront),world(-1,u,vipFloor+1.03,bridgeV+2.5),.05,frame);
 
 // Front fencing is now built as framed mesh panels above.
 // Recessed team benches with open fronts and individual upholstered seats.
@@ -332,7 +351,7 @@ const seatLOD=seats(mapped.concat(gallery));
 const match=addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen});
 $('match').onclick=()=>{match.setActive(!match.active);$('match').textContent=match.active?'Partido':'Estadio vacío';$('match').setAttribute('aria-pressed',String(match.active));renderer.shadowMap.needsUpdate=true};
 $('match').setAttribute('aria-pressed','true');
-const views={general:{name:'Vista general',p:[150,115,145],t:[0,3,0]},cancha:{name:'Cancha',p:[-21,1.9,32],t:[12,2,-22]},andes:{name:'Tribuna Andes',p:[0,8.2,50],t:[0,3,-32]},pacifico:{name:'Tribuna Pacífico',p:[8,8.2,-50],t:[0,3,32]},norte:{name:'Galería Norte',p:[68,8.2,0],t:[-30,3,0]},sur:{name:'Galería Sur',p:[-68,8.2,0],t:[30,3,0]}};
+const views={vip:{name:'VIP central',p:[0,1+15*.49+1.18,-(39+15*.86)],t:[0,1,0]},general:{name:'Vista general',p:[150,115,145],t:[0,3,0]},cancha:{name:'Cancha',p:[-21,1.9,32],t:[12,2,-22]},andes:{name:'Tribuna Andes',p:[0,8.2,50],t:[0,3,-32]},pacifico:{name:'Tribuna Pacífico',p:[8,8.2,-50],t:[0,3,32]},norte:{name:'Galería Norte',p:[68,8.2,0],t:[-30,3,0]},sur:{name:'Galería Sur',p:[-68,8.2,0],t:[30,3,0]}};
 function choose(v){camera.position.set(...v.p);controls.target.set(...v.t);controls.update();$('location').textContent=v.name}
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-view]').forEach(n=>n.classList.toggle('active',n===b));choose(views[b.dataset.view])});
 choose(views.andes);
@@ -367,9 +386,9 @@ function sectors(){fill($('sector'),plan[$('tribune').value].map(s=>[s.section,'
 function rows(){let s=plan[$('tribune').value][+$('sector').value-1];fill($('row'),s.rows.flatMap((r,i)=>r.length?[[i,'Fila '+String.fromCharCode(65+i+s.first)]]:[]));nums()}
 function nums(){let s=plan[$('tribune').value][+$('sector').value-1];fill($('seat'),s.rows[+$('row').value].map(n=>[n,n]))}
 $('tribune').onchange=sectors;$('sector').onchange=rows;$('row').onchange=nums;sectors();
-$('go').onclick=()=>{let tab=$('tribune').value,r=+$('row').value,n=+$('seat').value,side=tab==='andes'?1:-1,rr=tab==='vip'?16-r:r,u=tab==='vip'?(n-29)*.49:(n-114.5)*.48;enter({name:tab.toUpperCase()+' · sector '+$('sector').value+' · '+$('row').selectedOptions[0].text+' · '+n,p:world(side,u,1+rr*.49+1.18,39+rr*.86),t:[0,1,0]});document.querySelectorAll('[data-view]').forEach(b=>b.classList.remove('active'));canvas.scrollIntoView({block:'nearest'})};
-let frames=0,t0=performance.now();document.addEventListener('visibilitychange',()=>{frames=0;t0=performance.now();slowWindows=fastWindows=0});renderer.setAnimationLoop(t=>{if(document.hidden)return;if(controls.enabled)controls.update();seatLOD.update(camera,t);match.update(t,camera);renderer.render(scene,camera);frames++;if(t-t0>1800){const fps=Math.round(frames*1000/(t-t0));$('status').textContent='Beta 3.9.2 · '+fps+' FPS · '+adaptiveRatio.toFixed(2)+'×';$('perf').textContent='Three.js r'+T.REVISION+' · '+renderer.info.render.calls+' llamadas · '+renderer.info.render.triangles.toLocaleString('es-CL')+' triángulos · '+seatLOD.nearSeats.toLocaleString('es-CL')+' asientos de alta definición · '+canvas.width+' × '+canvas.height+' px · '+pbrState;if($('quality').value==='auto'){slowWindows=fps<29?slowWindows+1:0;fastWindows=fps>53?fastWindows+1:0;let next=adaptiveRatio;if(slowWindows>=2)next=Math.max(Math.min(devicePixelRatio,1),adaptiveRatio-.15);else if(fastWindows>=4)next=Math.min(devicePixelRatio,1.65,adaptiveRatio+.10);if(Math.abs(next-adaptiveRatio)>.001){adaptiveRatio=next;renderer.setPixelRatio(next);resize();slowWindows=fastWindows=0}}frames=0;t0=t}});
-window.__zdd={version:'3.9.2-beta',seatBlocks:seatLOD.blocks,crowdBlocks:match.crowd.blocks,seatTotal,totals,gallerySeats:gallery.length,matchFans:match.count,matchPlayers:match.players,advertisingBoards:match.details.boards,flags:match.details.flags,surroundings,renderer:'Three.js r'+T.REVISION};
+$('go').onclick=()=>{const tab=$('tribune').value,sector=+$('sector').value,r=+$('row').value,n=+$('seat').value,a=seatAnchor(tab,sector,r,n,plan);if(!a)return;enter({name:(tab==='vip'?'VIP':tab==='andes'?'Andes':'Pacífico')+' · sector '+sector+' · fila '+a.label+' · '+n,p:a.eye,t:[0,1,0]});document.querySelectorAll('[data-view]').forEach(b=>b.classList.remove('active'));canvas.scrollIntoView({block:'nearest'})};
+let frames=0,t0=performance.now();document.addEventListener('visibilitychange',()=>{frames=0;t0=performance.now();slowWindows=fastWindows=0});renderer.setAnimationLoop(t=>{if(document.hidden)return;if(controls.enabled)controls.update();seatLOD.update(camera,t);match.update(t,camera);renderer.render(scene,camera);frames++;if(t-t0>1800){const fps=Math.round(frames*1000/(t-t0));$('status').textContent='Beta 3.9.3 · '+fps+' FPS · '+adaptiveRatio.toFixed(2)+'×';$('perf').textContent='Three.js r'+T.REVISION+' · '+renderer.info.render.calls+' llamadas · '+renderer.info.render.triangles.toLocaleString('es-CL')+' triángulos · '+seatLOD.nearSeats.toLocaleString('es-CL')+' asientos de alta definición · '+canvas.width+' × '+canvas.height+' px · '+pbrState;if($('quality').value==='auto'){slowWindows=fps<29?slowWindows+1:0;fastWindows=fps>53?fastWindows+1:0;let next=adaptiveRatio;if(slowWindows>=2)next=Math.max(Math.min(devicePixelRatio,1),adaptiveRatio-.15);else if(fastWindows>=4)next=Math.min(devicePixelRatio,1.65,adaptiveRatio+.10);if(Math.abs(next-adaptiveRatio)>.001){adaptiveRatio=next;renderer.setPixelRatio(next);resize();slowWindows=fastWindows=0}}frames=0;t0=t}});
+window.__zdd={version:'3.9.3-beta',seatBlocks:seatLOD.blocks,crowdBlocks:match.crowd.blocks,seatTotal,totals,gallerySeats:gallery.length,matchFans:match.count,matchPlayers:match.players,advertisingBoards:match.details.boards,flags:match.details.flags,surroundings,renderer:'Three.js r'+T.REVISION};
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();$('status').textContent='Contexto gráfico perdido · recarga la página';renderer.setAnimationLoop(null)});
 }
 try{start()}catch(e){$('status').textContent='Error al iniciar: '+e.message;console.error(e)}
