@@ -32,3 +32,6 @@ Run 49722940852: npm install, npm test y compilación Vite aprobados. La instala
 
 ## R56
 Corrección solicitada por captura móvil R53 (63 FPS indicados en el visor, no benchmark). Se elimina el desplazamiento fijo de 19 cm del público sentado, se adapta la pelvis a la carcasa o cojín VIP, se preserva el apoyo de los pies y se cierra el desnivel visual de los soportes de Pacífico sin cerrar el acceso. Se conservan coordenadas y numeración. Apoyo simplificado añade instancias en LOD bajo; comprobar coste real y acabado. La geometría es aproximada, no cálculo estructural. 
+
+## R57
+R56 build aprobado al iniciar la revisión. R57 incorpora un lote adicional de sombra vertical (solo auto/HD), sombra superior existente conservada, alpha-to-coverage condicionado a MSAA, atenuación de ruido por huella del píxel y separación espacial de lotes de vidrio. La separación puede añadir llamadas de renderizado; se evita un postproceso de pantalla completa. Sin medición A/B física ni confirmación visual todavía. 

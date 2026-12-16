@@ -1,0 +1,16 @@
+// Presentation settings, not surveyed lighting measurements.
+export function visualLight(mode){
+ if(mode==='night')return {hemi:.40,sun:0,exposure:1.13,env:.10,contact:.75};
+ if(mode==='evening')return {hemi:.77,sun:2.65,exposure:1.04,env:.38,contact:.92};
+ return {hemi:.86,sun:3.30,exposure:1.02,env:.43,contact:1};
+}
+// A shallow gradient on the upper part of an existing concrete riser.
+// The strip never spans a cut opening: its width comes from splitDeck.
+export function riserContact(side,u,w,y,v){
+ if(y<1.48||w<=.18)return null;
+ return {side,u,w:w-.025,y:y-.102,v:v-.456,h:.184,
+ angle:side===1?Math.PI:side===-1?0:side===2?-Math.PI/2:Math.PI/2};
+}
+export function glassGroupKey(item,span=12){
+ return Math.floor(item[0]/span)+':'+Math.round(item[1]/1.5)+':'+Math.round(item[2]/1.5);
+}

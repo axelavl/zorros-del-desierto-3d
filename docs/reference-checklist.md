@@ -1,4 +1,4 @@
-# Control de fidelidad por zona — R56
+# Control de fidelidad por zona — R57
 Fuentes: fotos reales aportadas, Street View julio 2026 y vídeo de proyecto de 124 s. Prevalece lo construido; cotas estimadas.
 
 | Zona | Aplicado | Por confirmar |
@@ -25,3 +25,5 @@ Puntos dependientes de medición real o renderizado siguen abiertos. Navegación
 
 
 R56: corrección del apoyo y continuidad de plataforma central de Pacífico, conexión de pilares y vidrio enmarcado, anclaje del público a peldaños y asientos. Pendiente revisar en capturas de navegador y cotejar dimensiones reales.
+
+R57: acabado de graderías con sombra vertical por tramo, vidrio por profundidad/altura, reducción de aliasing de microtextura y perfiles de iluminación. Integración de intradós y marcos en Pacífico. Pendiente comparar capturas reales.

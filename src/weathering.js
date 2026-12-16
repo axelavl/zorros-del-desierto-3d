@@ -14,6 +14,8 @@ export function weatherMaterial(material,kind,detail={value:1}){
  uniform float uZddDetail;
  float zddHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  float zddNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(zddHash(i),zddHash(i+vec2(1.,0.)),f.x),mix(zddHash(i+vec2(0.,1.)),zddHash(i+vec2(1.,1.)),f.x),f.y);}
+ // Fade procedural grain as its projected frequency exceeds pixel density.
+ float zddGrain(vec2 q,float f){vec2 p=q*f;float footprint=max(length(dFdx(p)),length(dFdy(p)));return mix(zddNoise(p),.5,smoothstep(.32,1.0,footprint));}
  `+shader.fragmentShader;
  const effects={
  grass:`
@@ -21,7 +23,7 @@ export function weatherMaterial(material,kind,detail={value:1}){
  float broad=zddNoise(p*.31);
  diffuseColor.rgb*=mix(vec3(.86,.91,.84),vec3(1.11,1.07,.97),broad);
  if(uZddDetail>.5){
-  float fine=zddNoise(p*9.),micro=zddNoise(p*43.);
+  float fine=zddGrain(p,9.),micro=zddGrain(p,43.);
   diffuseColor.rgb*=(.96+.08*fine)*(.975+.05*micro);
   float dry=smoothstep(.58,.91,broad*.65+zddNoise(p*1.23)*.35);
   diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.10,1.02,.83),dry*.21);
@@ -37,7 +39,7 @@ export function weatherMaterial(material,kind,detail={value:1}){
  float broad=zddNoise(q*.8);
  diffuseColor.rgb*=.92+.16*broad;
  if(uZddDetail>.5){
-  float grain=zddNoise(q*23.);
+  float grain=zddGrain(q,23.);
   float streak=smoothstep(.68,.95,zddNoise(vec2(q.x*2.8,q.y*.24)));
   float form=zddNoise(vec2(q.x*.6,q.y*.13));
   diffuseColor.rgb*=(.96+.08*grain)*(1.-.07*streak*(1.-n.y))*(.97+.06*form);
@@ -49,17 +51,17 @@ export function weatherMaterial(material,kind,detail={value:1}){
  vec3 p=vZddWorld;
  float dust=zddNoise(vec2(p.x+p.z*.63,p.y)*1.4);
  diffuseColor.rgb*=.93+.12*dust;
- if(uZddDetail>.5){float brushed=zddNoise(vec2((p.x+p.z)*18.,p.y*.7));diffuseColor.rgb*=.98+.04*brushed;}
+ if(uZddDetail>.5){float brushed=zddGrain(vec2(p.x+p.z,p.y*.039),18.);diffuseColor.rgb*=.98+.04*brushed;}
  `,
  rust:`
  vec3 p=vZddWorld;
  float patina=zddNoise(vec2(p.x+p.z*.71,p.y+p.z*.19)*1.1);
  diffuseColor.rgb*=mix(vec3(.87,.87,.84),vec3(1.09,1.05,1.01),patina);
- if(uZddDetail>.5){float fleck=zddNoise(vec2(p.x+p.z*.67,p.y+p.z*.33)*17.);diffuseColor.rgb*=.95+.10*fleck;}
+ if(uZddDetail>.5){float fleck=zddGrain(vec2(p.x+p.z*.67,p.y+p.z*.33),17.);diffuseColor.rgb*=.95+.10*fleck;}
  `
  };
  shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+(effects[kind]||effects.concrete));
  };
- material.customProgramCacheKey=()=> 'zdd-weather-r47-'+kind;
+ material.customProgramCacheKey=()=> 'zdd-weather-r57-'+kind;
  material.needsUpdate=true;
 }

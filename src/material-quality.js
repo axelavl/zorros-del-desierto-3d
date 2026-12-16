@@ -1,10 +1,11 @@
+import {glassGroupKey} from './visual-finish.js';
 // Visual presets, not measured material properties. A shared shader uniform
 // skips the optional fine-noise passes without reallocating geometry.
 export function materialProfile(quality,eco=false,mode='day'){
  const reduced=quality==='low'||eco;
  const night=mode==='night',evening=mode==='evening';
- return {detail:reduced?0:1,glassOpacity:night?.17:evening?.23:.26,
- glassReflection:night?.68:evening?1.02:1.16,
+ return {detail:reduced?0:1,glassOpacity:night?.15:evening?.20:.23,
+ glassReflection:night?.62:evening?.94:1.02,
  glassClearcoat:reduced?0:.55,glassRoughness:reduced?.24:.15,
  name:reduced?'Ligero':'Detallado'};
 }
@@ -25,7 +26,7 @@ export function glassFresnel(material){
 export function glassBatches(items,span=12){
  const groups=new Map();
  for(const item of items){
-  const key=Math.floor(item[0]/span);
+  const key=glassGroupKey(item,span);
   if(!groups.has(key))groups.set(key,[]);
   groups.get(key).push(item);
  }

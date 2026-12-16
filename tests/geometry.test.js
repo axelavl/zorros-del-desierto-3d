@@ -215,3 +215,12 @@ test('spectator feet and pelvis align with standard and VIP seating',()=>{
  const s={u:3,y:7.37,v:50};assert.equal(fanPlacement(s,false).y,s.y);assert.ok(fanPlacement(s,true).v<s.v);
  const g=vipIntegration();assert.equal(g.extension.front,g.back);assert.ok(g.extension.back>g.glassV);assert.ok(g.deckBottom>g.colTop);assert.equal(g.piers.length,4);
 });
+
+import {visualLight,riserContact,glassGroupKey} from '../src/visual-finish.js';
+test('visual finish profiles and riser shadows preserve openings and face orientation',()=>{
+ assert.ok(visualLight('day').hemi<1);assert.equal(visualLight('night').sun,0);
+ assert.equal(riserContact(1,0,1,1,39),null);assert.equal(riserContact(1,0,.1,2,40),null);
+ for(const side of [-2,-1,1,2]){const p=riserContact(side,2,1.2,2.47,41.58);assert.ok(p.w<1.2&&p.y+p.h/2<2.47&&p.v<41.58-.43);assert.ok(Number.isFinite(p.angle));}
+ assert.ok(glassGroupKey([0,5,50])!==glassGroupKey([0,12,50]));
+ assert.ok(glassGroupKey([0,5,50])!==glassGroupKey([0,5,55]));
+});
