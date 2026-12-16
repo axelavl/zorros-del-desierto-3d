@@ -99,3 +99,7 @@ Portería cilíndrica y red fina tensada, más detalle del césped y acabado de 
 
 ## 4.0.11 · R28 — detalles constructivos
 Acabados de referencia: cantos y juntas de hormigón por tramo, narices de peldaños amarillos, placas y pernos de anclaje de barandas, perfiles y dinteles de accesos, remates de cubierta y estructura inferior en ambos laterales, marcos de palcos más finos, extremos abiertos de galería técnica, barandas traseras y luminarias de paso. Cámaras palcos y cubiertaAndes. Las posiciones y medidas son aproximadas; se conserva el plano numerado. Validación estática y prueba de generación de acabados, no render WebGL ni compilación.
+
+
+## 4.0.12 · R29 — ambiente y acabados
+Sombras de contacto por tramo de grada (sin cubrir huecos), cielo nocturno gradual, focos con distribución más contenida y dos mapas de sombra opcionales HD, público con variaciones de cuerpo/ropa/tono, detalles de calzado y cuello de jugadores, bordillos y marcas viales sobre las alineaciones existentes, cámara exterior. Entorno y público procedurales, no reconstrucción geográfica ni personas reales; distribución numerada intacta. Pruebas estáticas; despliegue y render pendientes.

@@ -18,10 +18,13 @@ export function addSurroundings(T,scene,rng){
  leaf.castShadow=true;leaf.receiveShadow=true;scene.add(leaf);
  const trunk=new T.InstancedMesh(new T.CylinderGeometry(.64,1,1,7),new T.MeshStandardMaterial({color:0x74604b,roughness:1}),branches.length);
  branches.forEach((v,i)=>{const a=new T.Vector3(...v.a),b=new T.Vector3(...v.b),dir=b.clone().sub(a);dummy.position.copy(a.add(b).multiplyScalar(.5));dummy.quaternion.setFromUnitVectors(up,dir.clone().normalize());dummy.scale.set(v.r,dir.length(),v.r);dummy.updateMatrix();trunk.setMatrixAt(i,dummy.matrix)});trunk.castShadow=true;scene.add(trunk);
- const buildings=[],windows=[],roofs=[];
+ const buildings=[],windows=[],roofs=[],roadMarks=[],curbs=[];
  // Source road alignments, deck and schematic municipal pool.
  function slab(x,y,z,w,h,d,c,angle=0){const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color:c,roughness:.92}));mesh.position.set(x,y,z);mesh.rotation.y=angle;mesh.receiveShadow=true;scene.add(mesh);}
- function street(points,half){for(let i=0;i<points.length-1;i++){const [x,z]=points[i],[X,Z]=points[i+1],dx=X-x,dz=Z-z,len=Math.hypot(dx,dz),angle=-Math.atan2(dz,dx);slab((x+X)/2,-.095,(z+Z)/2,len,.12,2*(half+2.3),0xc3b9a7,angle);slab((x+X)/2,-.015,(z+Z)/2,len+.03,.06,2*half,0x656662,angle);}}
+ function street(points,half){for(let i=0;i<points.length-1;i++){const [x,z]=points[i],[X,Z]=points[i+1],dx=X-x,dz=Z-z,len=Math.hypot(dx,dz),angle=-Math.atan2(dz,dx);slab((x+X)/2,-.095,(z+Z)/2,len,.12,2*(half+2.3),0xc3b9a7,angle);slab((x+X)/2,-.015,(z+Z)/2,len+.03,.06,2*half,0x656662,angle);
+ const ux=dx/len,uz=dz/len;
+ for(let t=5;t<len-5;t+=7){roadMarks.push({x:x+ux*t,y:.025,z:z+uz*t,w:2.8,h:.012,d:.12,c:0xdad8ca,angle});}
+ for(const sign of [-1,1])curbs.push({x:(x+X)/2-sign*uz*(half+.16),y:.065,z:(z+Z)/2+sign*ux*(half+.16),w:Math.max(.1,len-.6),h:.13,d:.22,c:0xb9b2a5,angle});}}
  street([[-175,-78],[-80,-78],[15,-78],[62,-78],[79,-72],[92,-56],[105,-31],[114,0],[120,37],[125,90],[130,145]],5.8);
  street([[-98,-123],[-98,-78],[-98,0],[-98,94],[-98,145]],5.8);
  street([[-220,145],[-98,145],[35,145],[130,145],[220,145]],5.4);
@@ -39,7 +42,8 @@ export function addSurroundings(T,scene,rng){
  buildings.push({x:xx,y:h/2-.1,z:zz,w,h,d:depth,c:[0xc7c3b8,0xb5b3ac,0xe0d7c4,0xa9a69d][id%4]});roofs.push({x:xx,y:h-.01,z:zz,w:w+.25,h:.14,d:depth+.25,c:0xa4a29a});
  for(let k=0;k<Math.floor(w/2.1);k++){const wx=xx-w/2+1.1+k*2.1;for(let level=1.6;level<h-.45;level+=2.5)for(const sign of [-1,1])windows.push({x:wx,y:level,z:zz+sign*(depth/2+.012),w:1.03,h:.76,d:.035,c:0x5d6d70});}
  }
- function boxes(items,rough){const mesh=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({color:0xffffff,roughness:rough}),items.length);items.forEach((b,i)=>{dummy.position.set(b.x,b.y,b.z);dummy.rotation.set(0,0,0);dummy.scale.set(b.w,b.h,b.d);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,color.set(b.c))});scene.add(mesh)}
- boxes(buildings,.94);boxes(roofs,.9);boxes(windows,.43);
- return {trees:trees.length,buildings:buildings.length};
+ function boxes(items,rough){const mesh=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({color:0xffffff,roughness:rough}),items.length);items.forEach((b,i)=>{dummy.position.set(b.x,b.y,b.z);dummy.rotation.set(0,b.angle||0,0);dummy.scale.set(b.w,b.h,b.d);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,color.set(b.c))});scene.add(mesh);return mesh}
+ boxes(buildings,.94);boxes(roofs,.9);const win=boxes(windows,.43);boxes(roadMarks,.96);boxes(curbs,.95);
+ function setNight(night,dusk){win.material.emissive.set(night?0x33291c:dusk?0x1c1914:0x000000);win.material.emissiveIntensity=night?.35:dusk?.15:0;}
+ return {trees:trees.length,buildings:buildings.length,roadMarkings:roadMarks.length,curbs:curbs.length,setNight};
 }

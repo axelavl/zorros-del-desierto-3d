@@ -20,10 +20,10 @@ export function surfaceTexture(T,renderer,type){
 export function createSky(T){
  const cache=new Map();
  return function sky(dusk){
- const key=dusk?'evening':'day';if(cache.has(key))return cache.get(key);
+ const key=dusk==='night'?'night':dusk?'evening':'day';if(cache.has(key))return cache.get(key);
  const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d');
  const g=x.createLinearGradient(0,0,0,512);
- const stops=dusk?[[0,'#3c6696'],[.28,'#719bc0'],[.43,'#e3b59a'],[.49,'#ffcf9a'],[.53,'#d6b69d'],[.72,'#a2927b'],[1,'#8b7e6c']]:[[0,'#245f9c'],[.22,'#428bcd'],[.40,'#8dbce1'],[.49,'#d0e0e8'],[.53,'#d6c8b0'],[.76,'#b6a084'],[1,'#a18b71']];
+ const stops=key==='night'?[[0,'#070e20'],[.30,'#101b30'],[.49,'#28364a'],[.55,'#24272e'],[1,'#111419']]:dusk?[[0,'#3c6696'],[.28,'#719bc0'],[.43,'#e3b59a'],[.49,'#ffcf9a'],[.53,'#d6b69d'],[.72,'#a2927b'],[1,'#8b7e6c']]:[[0,'#245f9c'],[.22,'#428bcd'],[.40,'#8dbce1'],[.49,'#d0e0e8'],[.53,'#d6c8b0'],[.76,'#b6a084'],[1,'#a18b71']];
  stops.forEach(([p,v])=>g.addColorStop(p,v));x.fillStyle=g;x.fillRect(0,0,1024,512);
  const tex=new T.CanvasTexture(c);tex.mapping=T.EquirectangularReflectionMapping;tex.colorSpace=T.SRGBColorSpace;cache.set(key,tex);return tex;
  }
@@ -109,10 +109,11 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen}
  }
  // +Z faces pitch. Legs extend forwards from hips, feet remain on tread.
  ell([0,.66*height,-.025],[shoulder,.235*height,.105],shirt);
+ if(!far){ell([0,.83*height,.056],[.068,.030,.028],k%3===0?0x242629:shirt);if(k%3===1)ell([0,.69*height,.079],[.092,.024,.020],0xeee8df);}
  if(!far)ell([0,.43,-.018],[.155,.11,.12],pants);
  if(!far)ell([0,.86*height,.005],[.056,.075,.055],skin);
  ell([0,.99*height,.015],[.085,.116,.087],skin);
- if(!far)ell([0,1.035*height,-.005],[.089,.078,.091],hair);
+ ell([0,1.035*height,-.005],[.089,.078,.091],hair);
  if(near){ell([0,.982*height,.095],[.024,.034,.022],skin);for(const s of [-1,1]){ell([s*.030,.998*height,.092],[.011,.006,.004],0x4e3830);ell([s*.030,1.014*height,.086],[.014,.003,.005],hair)}ell([0,.945*height,.095],[.024,.004,.005],0x8b5844);for(const s of [-1,1])ell([s*.084,.977*height,.01],[.015,.027,.02],skin);
  if(k%4===0){ell([0,1.07*height,.005],[.096,.048,.095],shirt);ell([0,1.045*height,.085],[.091,.012,.065],shirt)}
  if(k%3===0){ell([0,.80*height,.09],[.09,.055,.023],0x282829)}}
@@ -135,7 +136,7 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen}
  for(let k=0;k<variants;k++){const people=block.people[k];if(!people.length)continue;
  // Far mesh only; swap shared geometry on LOD transition (no duplicate buffers).
  const mesh=new T.InstancedMesh(geoms[k][0],material,people.length);mesh.receiveShadow=true;mesh.castShadow=false;
- people.forEach(({s,i},j)=>{const p=world(s.side,s.u+(rng(i+900)-.5)*.045,s.y+(k>=seatedVariants?.025:.19),s.v-(k>=seatedVariants?.30:.02));dummy.position.set(...p);const angle=s.side===1?Math.PI:s.side===-1?0:s.side===2?-Math.PI/2:Math.PI/2;dummy.rotation.set(0,angle+(rng(i+800)-.5)*.18,0);const sz=.88+.19*rng(i+77);dummy.scale.set(sz,sz,sz);dummy.updateMatrix();mesh.setMatrixAt(j,dummy.matrix)});
+ people.forEach(({s,i},j)=>{const p=world(s.side,s.u+(rng(i+900)-.5)*.045,s.y+(k>=seatedVariants?.025:.19),s.v-(k>=seatedVariants?.30:.02));dummy.position.set(...p);const angle=s.side===1?Math.PI:s.side===-1?0:s.side===2?-Math.PI/2:Math.PI/2;dummy.rotation.set(0,angle+(rng(i+800)-.5)*.18,0);const sz=.88+.19*rng(i+77),build=.88+.22*rng(i+176);dummy.scale.set(sz*build,sz,sz*(.94+.12*rng(i+296)));dummy.updateMatrix();mesh.setMatrixAt(j,dummy.matrix);const tint=.84+.22*rng(i+715);mesh.setColorAt(j,new T.Color().setRGB(tint,tint,tint))});
  mesh.computeBoundingSphere();group.add(mesh);block.meshes.push({mesh,k})}
  }
  let last=-Infinity,quality='auto';

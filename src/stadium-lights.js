@@ -7,14 +7,24 @@ export function createStadiumLights(T,scene){
  g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.07,'rgba(244,249,255,.95)');g.addColorStop(.17,'rgba(213,232,255,.34)');g.addColorStop(.40,'rgba(163,194,244,.075)');g.addColorStop(1,'rgba(143,181,240,0)');x.fillStyle=g;x.fillRect(0,0,128,128);
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
  const glowMat=new T.SpriteMaterial({map,color:0xffffff,transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false,depthTest:true,toneMapped:false});
- const emitters=[],lights=[];
+ const emitters=[],lights=[];let mode='night',quality='auto';
  function pair(side,u,y,v){
   // One broad beam per pair, not one costly light per individual lamp.
-  const sign=Math.sign(side),light=new T.SpotLight(0xeaf1ff,6900,175,.84,.74,2);
-  light.position.set(u,y-.45,sign*(v-.9));light.target.position.set(u*.62,0,-sign*8);
+  const sign=Math.sign(side),light=new T.SpotLight(0xeef3ff,9500,165,.78,.68,2);
+  light.position.set(u,y-.45,sign*(v-.9));light.target.position.set(u*.84,.1,-sign*5);
   light.castShadow=false;group.add(light,light.target);lights.push(light);
  }
- function glow(p){const sprite=new T.Sprite(glowMat);sprite.position.set(...p);sprite.scale.set(5.1,5.1,1);group.add(sprite);emitters.push(sprite)}
- function setActive(active){group.visible=active}
- return {pair,glow,setActive,lights,emitters};
+ function glow(p){const sprite=new T.Sprite(glowMat);sprite.position.set(...p);sprite.scale.set(3.3,3.3,1);group.add(sprite);emitters.push(sprite)}
+ function refresh(){
+  const night=mode==='night';glowMat.opacity=night?.75:.46;
+  for(const light of lights){light.intensity=night?10500:3600;light.castShadow=false;}
+  // Two representative banks supply cached architectural shadow maps at HD.
+  // Avoid rendering eight independent shadow maps on a phone.
+  if(quality==='high'&&night)for(const light of [lights[1],lights[5]])if(light){
+   light.castShadow=true;light.shadow.mapSize.set(1024,1024);light.shadow.bias=-.00015;light.shadow.normalBias=.045;light.shadow.camera.near=2;light.shadow.camera.far=115;light.shadow.needsUpdate=true;
+  }
+ }
+ function setActive(active,m='night'){group.visible=active;mode=m;refresh();}
+ function setQuality(q){quality=q;refresh();}
+ return {pair,glow,setActive,setQuality,lights,emitters};
 }
