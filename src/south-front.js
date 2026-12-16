@@ -1,3 +1,4 @@
+import {FIELD_GATE_HALF} from './field-access.js';
 // Galería Sur, reference 99694.jpg. Approximate model dimensions; no photo redistributed.
 export const southFront={"v":57.6,"base":1.14,"vertical":1.84,"topRise":0.4,"topLean":0.28,"barrierV":56.94,"barrierHeight":1.32,"aisles":[-26,-9,9,26]};
 export const southBanners=[{"u":-18.35,"w":10.8,"words":"VAMOS ZORROS"},{"u":-0.85,"w":12,"words":"TE ALENTARÉ HASTA LA MUERTE"},{"u":16.65,"w":10.8,"words":"ARRIBA COBRELOA"}];
@@ -15,7 +16,7 @@ export function addSouthFront(T,scene,{S,beam,world,mat,renderer}){
  }
  function spans(a,b,holes,fn){let left=a;for(const [l,r] of holes){if(l>left)fn(left,Math.min(l,b));left=Math.max(left,r);}if(left<b)fn(left,b);}
  const y=f.base+f.vertical,top=y+f.topRise,v=f.v,tip=v-f.topLean;
- spans(-37,37,f.aisles.map(a=>[a-.73,a+.73]),(a,b)=>{
+ spans(-37,37,f.aisles.map(a=>[a-FIELD_GATE_HALF,a+FIELD_GATE_HALF]),(a,b)=>{
   for(let l=a;l<b-.001;l+=2.1){const r=Math.min(l+2.1,b);
    panel(l,r,f.base,y,v,v);panel(l,r,y,top,v,tip);
    for(const yy of [f.base+.04,f.base+.86,y])L([l,yy,v],[r,yy,v],.072);
@@ -23,7 +24,7 @@ export function addSouthFront(T,scene,{S,beam,world,mat,renderer}){
    for(const u of [l,r]){L([u,f.base-.64,v],[u,y,v],.085);L([u,y,v],[u,top,tip],.057);S(-2,u,f.base-.48,v-.05,.14,.22,.045,frame,false);}
   }
  });
- spans(-37,37,f.aisles.map(a=>[a-3.05,a+1.35]),(a,b)=>{
+ spans(-37,37,f.aisles.map(a=>[a-3.80,a+1.35]),(a,b)=>{
   for(let l=a;l<b-.001;l+=2.4){const r=Math.min(l+2.4,b),vb=f.barrierV,h=f.barrierHeight;
    panel(l,r,.12,h,vb,vb);
    for(const yy of [.13,h])L([l,yy,vb],[r,yy,vb],.042,foot);

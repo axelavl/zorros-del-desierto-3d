@@ -41,3 +41,5 @@ R61: interfaz simplificada, ocho localidades principales y 42 detalles bajo dema
 [Plan de fidelidad visual y criterios de aceptación](fidelity-roadmap-r62.md): 18 tareas contrastadas con fotos 8044/8045/8057/8062 y video 10017; diferencia entre ajustes pendientes y elementos ya implementados.
 
 R63: atardecer direccional según fotos, noche más oscura, focos orientados a cancha y serie de capturas reproducibles. F06/F07 implementación; F15 protocolo, pendientes imágenes y comparación.
+
+R64: continuidad de escaleras y puertas, remate de bancas y acceso despejado, apoyo de corredor bajo VIP y cierres de esquina permeables. F01–F05 ajustados parcialmente; falta inspección visual y recorrido.

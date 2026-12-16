@@ -290,3 +290,19 @@ test('directional twilight faces Pacifico and floodlights stay aimed at the pitc
  let data;paintTwilight({createImageData(w,h){return {data:new Uint8ClampedArray(w*h*4)}},putImageData(im){data=im.data}},32,16,'evening');
  for(let j=0;j<16;j++){assert.equal(data[(j*32)*4+3],255);assert.deepEqual([...data.slice(j*128,j*128+4)],[...data.slice(j*128+124,j*128+128)]);}
 });
+
+import {FIELD_GATE_HALF,FIELD_FENCE_OFFSET,FIELD_LANDING_BACK,fieldGateLayout,benchSection,addFieldStair} from '../src/field-access.js';
+test('front gates align with retaining walls and low gates have no fixed lintel',()=>{
+ const p=fieldStairLayout();
+ for(const side of [-2,-1,1,2]){
+  const v=Math.abs(side)===2?57.6:38.65,wallFront=v+.05,boxes=[],beams=[];
+  const gate=fieldGateLayout(side),a=addFieldStair(side,-p.landing,v-FIELD_FENCE_OFFSET,{S:(...a)=>boxes.push(a),beam:(...a)=>beams.push(a),world:(side,u,y,v)=>[u,y,v],steel:'steel',yellow:'yellow',gateFrame:'gate',gateMesh:'mesh',temporary:'temp'});
+  assert.equal(a.center,0);assert.ok(Math.abs(a.gateV-v)<1e-8);
+  assert.ok(a.landingBack>=wallFront&&gate.leafHalf<FIELD_GATE_HALF);
+  const headers=beams.filter(([a,b,w,m])=>m==='gate'&&Math.abs(a[2]-v)<1e-8&&Math.abs(b[2]-v)<1e-8&&Math.abs(a[0]-b[0])>1&&Math.abs(a[1]-b[1])<1e-8);
+  assert.equal(headers.length,Math.abs(side)===2?1:0);
+  assert.ok(boxes.every(a=>a.slice(1,7).every(Number.isFinite)&&a.slice(4,7).every(x=>x>0)));
+ }
+ const b=benchSection();assert.ok(b.canopyFront>b.front+b.accessDepth&&b.canopyBack>b.back);
+ assert.ok(b.canopyUnderside-b.floor>1.5);
+});

@@ -47,3 +47,6 @@ Excavación de cuatro capas horizontales, geometría de escaleras con puertas, a
 
 ## R63
 R62 run 49807785148 completado con éxito. R63 modifica cielo y perfiles luminosos sin añadir luces dinámicas ni cambiar geometría. Smoke genera 8 capturas por perfil y navegador (hasta 48 PNG), metadatos de cámara y métricas, usando calidad baja y partido activo. No se dispone de una serie de referencia R62 equivalente; R63 será la primera base del nuevo protocolo. Pendientes ejecución, inspección y medición física.
+
+## R64
+R63 run 49811856003: compilación y 34/34 tests aprobados, Firefox completado al iniciar. R64 corrige continuidad geométrica de descansos y marcos de puertas bajas, alinea huecos de Galería Sur, libera descenso de bancas y mejora apoyos de corredor. Se introduce una geometría redondeada compartida para cojines técnicos. No se agregan cámaras ni luces. Pendiente CI, inspección de imágenes y navegación real; no se declara cumplimiento normativo.

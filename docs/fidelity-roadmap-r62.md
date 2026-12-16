@@ -45,3 +45,10 @@ Los 18 puntos son tareas pendientes de ajuste o confirmación, no 18 fallos demo
 - F15: automatizada serie de 8 capturas PNG por perfil y motor con metadatos de cámara y render. Pendiente ejecución y revisión; no existe serie base completa R62 bajo este protocolo.
 - F16: pruebas matemáticas adicionales; R62 CI aprobada, R63 pendiente.
 - R64: siguiente prioridad F01–F05. No se dan por resueltos los puntos estructurales sin inspección visual.
+
+## Seguimiento R64 (4.0.47)
+- F01/F05: soporte del tramo posterior del corredor y junta superior de puertas. No se cambian proporciones generales ni posiciones de butacas. Pendiente cotejo de capturas.
+- F02: hueco, puerta y descanso comparten referencia; solape del descanso con muro, eliminación de dintel bajo fijo y separación de barreras en Sur. Prueba de cotas y ausencia de dintel; aún falta prueba de recorrido completo a pie.
+- F03: voladizo retranqueado para liberar descenso, asientos redondeados y borde rematado. Pendiente cotejo fotográfico de profundidad.
+- F04: material específico más oscuro para cierres de esquina, misma permeabilidad y geometría; vacío inferior intacto.
+- F15/F16: R63 build y Firefox aprobados al iniciar R64. Capturas R63 no inspeccionadas aún. R64 utiliza el mismo protocolo de capturas.

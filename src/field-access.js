@@ -11,6 +11,11 @@ export function excavatedRects(w,h){
  });
  return rects;
 }
+export const FIELD_GATE_HALF=.60;
+export const FIELD_FENCE_OFFSET=.95;
+export const FIELD_LANDING_FRONT=-.66,FIELD_LANDING_BACK=1.04;
+export function fieldGateLayout(side){return {half:FIELD_GATE_HALF,leafHalf:.57,header:Math.abs(side)===2,openingHeight:Math.abs(side)===2?1.84:1.01};}
+export function benchSection(){return {floor:BENCH_FLOOR,front:36,back:38.3,canopyFront:37.22,canopyBack:38.85,canopyUnderside:.98,accessDepth:1.12};}
 export function fieldStairLayout(){
  const n=7,run=.27,base=.08,top=1.14,rise=(top-base)/n,flight=n*run,landing=2.45;
  return {n,run,base,top,rise,flight,landing,length:2*(landing-flight),steps:Array.from({length:n},(_,i)=>({u:(i+.5)*run,y:base+(i+1)*rise}))};
@@ -19,8 +24,9 @@ export function addFieldStair(side,start,v,{S,beam,world,steel,yellow,gateFrame,
  const {base,top,flight,landing,length,run,steps}=fieldStairLayout();
  const B=(u,y,d,w,h,l,m=steel,shadow=true)=>S(side,start+u,y,v+d,w,h,l,m,shadow);
  const L=(a,b,w,m=steel)=>beam(world(side,start+a[0],a[1],v+a[2]),world(side,start+b[0],b[1],v+b[2]),w,m);
- for(const p of steps){B(p.u,p.y-.045,0,run-.008,.09,1.22);B(p.u-run/2+.024,p.y+.006,0,.048,.014,1.185,yellow,false);}
- B(landing,top-.055,.16,length,.11,1.64);
+ for(const p of steps){B(p.u,p.y-.045,0,run+.001,.09,1.22);B(p.u-run/2+.024,p.y+.006,0,.048,.014,1.185,yellow,false);}
+ // Extend the landing to overlap the retaining-wall top, not stop short of it.
+ B(landing,top-.055,(FIELD_LANDING_FRONT+FIELD_LANDING_BACK)/2,length,.11,FIELD_LANDING_BACK-FIELD_LANDING_FRONT);
  for(const z of [-.645,.645]){
   L([0,base-.025,z],[flight,top-.065,z],.12);
   L([flight,top-.09,z],[flight+length,top-.09,z],.13);
@@ -36,9 +42,11 @@ export function addFieldStair(side,start,v,{S,beam,world,steel,yellow,gateFrame,
  }
  for(let j=0;j<=10;j++){const t=j/10;L([flight+t*length,top+.09,-.66],[flight+t*length,top+1.04,-.66],.012);L([flight+length,top+.09,-.66+t*1.61],[flight+length,top+1.04,-.66+t*1.61],.012);}
  // Gate at the existing opening, with leaf folded along the far side of the landing.
- const h=Math.abs(side)===2?1.84:1.08,hinge=landing+.57,g=.95,e=-.13;
- for(const u of [landing-.57,hinge])L([u,top,g],[u,top+h,g],.061,gateFrame);
- L([landing-.57,top+h,g],[hinge,top+h,g],.06,gateFrame);
+ const gate=fieldGateLayout(side),h=gate.openingHeight,hinge=landing+gate.leafHalf,g=FIELD_FENCE_OFFSET,e=-.13;
+ for(const u of [landing-gate.leafHalf,hinge])L([u,top,g],[u,top+h,g],.061,gateFrame);
+ // Low fence gates have no fixed lintel across the walking path.
+ // Tall gallery gates retain their upper frame.
+ if(gate.header)L([landing-gate.leafHalf,top+h,g],[hinge,top+h,g],.06,gateFrame);
  for(const y of [.07,h-.07])L([hinge,top+y,g],[hinge,top+y,e],.045,gateFrame);
  L([hinge,top+.07,e],[hinge,top+h-.07,e],.045,gateFrame);
  B(hinge,top+h/2,(g+e)/2,.022,h-.17,1.02,gateMesh,false);
@@ -46,5 +54,5 @@ export function addFieldStair(side,start,v,{S,beam,world,steel,yellow,gateFrame,
  B(-.68,base+.53,-.84,1.18,.96,.022,gateMesh,false);
  for(const y of [base+.05,base+1.06])B(-.68,y,-.84,1.26,.045,.045,gateFrame);
  for(const u of [-1.31,-.05]){B(u,base+.53,-.84,.055,1.06,.055,temporary);B(u,base+.025,-.84,.11,.05,.48,temporary);}
- return {side,center:start+landing,steps:steps.length};
+ return {side,center:start+landing,steps:steps.length,gateV:v+g,header:gate.header,landingBack:v+FIELD_LANDING_BACK,top};
 }

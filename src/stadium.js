@@ -26,7 +26,7 @@ import {addRoofGrid} from './roof-grid.js';
 import {vipNumbers,pairedMasts} from './photo-details.js';
 import {addCornerBays} from './canopy-details.js';
 import {buildGalleryMosaic,galleryColor} from './gallery-mosaic.js';
-import {BENCH_FLOOR,BENCH_PITS,insideBenchPit,excavatedRects,addFieldStair} from './field-access.js';
+import {BENCH_FLOOR,BENCH_PITS,insideBenchPit,excavatedRects,addFieldStair,FIELD_GATE_HALF,FIELD_FENCE_OFFSET,benchSection} from './field-access.js';
 import {addSectorSigns} from './sector-signs.js';
 import {addArchitecturalFinishes} from './architectural-finishes.js';
 import {renderRatio,shadowResolution,frameDeadline} from './render-quality.js';
@@ -93,7 +93,7 @@ function finish(){for(const {m,shadow,a} of groups.values()){
  const skin=m===roof,batches=m===suiteGlass?glassBatches(a):[a];
  for(const items of batches){
   if(!items.length)continue;
-  const mesh=new T.InstancedMesh(skin?roofPlane:unit,m,items.length);
+  const mesh=new T.InstancedMesh(skin?roofPlane:(m===benchSeat||m===benchBack?benchCushionGeometry:unit),m,items.length);
   items.forEach((v,i)=>{dummy.position.set(v[0],v[1],v[2]);dummy.rotation.set(0,v[6],0);dummy.scale.set(v[3],skin?1:v[4],v[5]);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)});
   mesh.castShadow=shadow;mesh.receiveShadow=true;if(skin)mesh.customDepthMaterial=roofDepth;mesh.computeBoundingSphere();scene.add(mesh);
  }
@@ -327,7 +327,7 @@ const fieldGateMesh=fenceMesh.clone();fieldGateMesh.color.set(0xc5a34b);
 const fieldAccesses=[];
 const galleryMesh=fenceMesh.clone();galleryMesh.color.set(0xb3b9ba);galleryMesh.roughness=.73;
 function fenceSpan(side,a,b,v,h,base,metal=steel){for(let k=a;k<b-.001;k+=1.9){const w=Math.min(1.9,b-k),cy=(h+base)/2;S(side,k+w/2,cy,v,w,h-base,.022,Math.abs(side)===2?galleryMesh:fenceMesh,false);for(const yy of (Math.abs(side)===2?[base+.06,base+.72,h-.025]:[base+.06,h-.025]))S(side,k+w/2,yy,v,w,.052,.052,metal,false);for(const u of [k,k+w])S(side,u,cy,v,Math.abs(side)===2?.075:.052,h-base,Math.abs(side)===2?.075:.052,metal,false);}}
-function withGaps(a,b,gaps,fn){let cur=a;for(const k of gaps.sort((x,y)=>x-y)){const l=k-.60,r=k+.60;if(l>cur)fn(cur,l);cur=Math.max(cur,r)}if(cur<b)fn(cur,b)}
+function withGaps(a,b,gaps,fn){let cur=a;for(const k of gaps.sort((x,y)=>x-y)){const l=k-FIELD_GATE_HALF,r=k+FIELD_GATE_HALF;if(l>cur)fn(cur,l);cur=Math.max(cur,r)}if(cur<b)fn(cur,b)}
 for(const side of [-1,1,-2,2]){const end=Math.abs(side)===2,limit=end?37:54,v=end?57.6:38.65,stairs=end?galleryStairs:side===1?andesFrontCenters.map(a=>a-2.45):stairXs,wallV=end?57.8:38.85;
  const spans=side===-1?[[-55,-1.6],[1.6,55]]:[[-(end?38:55),end?38:55]];
  for(const [a,b] of spans)for(let u=a;u<b;u+=3.8){const w=Math.min(3.8,b-u);S(side,u+w/2,.57,wallV,w,1.14,.30,concrete);}
@@ -337,7 +337,7 @@ for(const side of [-1,1,-2,2]){const end=Math.abs(side)===2,limit=end?37:54,v=en
  // Steel posts descend onto the exposed concrete retaining wall (99387).
  for(let u=a;u<=b+.001;u+=1.9){S(side,u,.84,v-.018,.074,.64,.075,steel,false);S(side,u,.62,v-.063,.13,.17,.025,steel,false);}
  });
- for(const u of stairs)fieldAccesses.push(addFieldStair(side,u,v-.95,{S,beam,world,steel,yellow,gateFrame:fieldGate,gateMesh:fieldGateMesh,temporary:fieldTemporary}));
+ for(const u of stairs)fieldAccesses.push(addFieldStair(side,u,v-FIELD_FENCE_OFFSET,{S,beam,world,steel,yellow,gateFrame:fieldGate,gateMesh:fieldGateMesh,temporary:fieldTemporary}));
 }
 const southFront=addSouthFront(T,scene,{S,beam,world,mat,renderer});
 const galleryGates=fieldAccesses.filter(a=>Math.abs(a.side)===2).length;
@@ -464,6 +464,15 @@ const serviceDoor=mat(0x555a56,.83),doorTrim=mat(0x333d3d,.71,.15),glassStripe=m
 S(-1,0,slabY-.19,(corridorStart+corridorEnd)/2,20.6,.38,corridorDepth,concrete);
 S(-1,0,slabY+.008,(corridorStart+corridorEnd)/2,20.55,.016,corridorDepth-.025,slabFinish,false);
 S(-1,0,slabY+2.50,corridorEnd,20.6,.22,.30,concrete);
+// Rear corridor slab bears on its outer supports and transverse beam.
+// Keep the central opening and corridor walking surface free of new columns.
+for(const u of [-10.02,10.02]){
+ S(-1,u,(slabY-.38)/2,corridorEnd-.27,.48,slabY-.38,.52,concrete);
+ S(-1,u,slabY-.48,(corridorStart+corridorEnd)/2,.48,.22,corridorDepth,concrete);
+}
+S(-1,0,slabY-.49,corridorEnd-.27,20.52,.22,.48,concrete);
+// Overhead spandrel closes the seam above the existing service door frames.
+S(-1,0,slabY+2.37,corridorEnd,20.6,.15,.25,concrete);
 for(const u of [-8,-4,0,4,8]){
  S(-1,u,slabY+1.13,corridorEnd,.98,2.22,.14,serviceDoor);
  for(const dx of [-.53,.53])S(-1,u+dx,slabY+1.13,corridorEnd-.09,.075,2.26,.10,doorTrim,false);
@@ -589,18 +598,20 @@ function benchLabel(words,background,stars=false){
  if(stars){x.font='bold 39px sans-serif';x.fillText('★ ★ ★ ★ ★ ★ ★ ★',512,193);}
  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;return new T.MeshBasicMaterial({map:tex});
 }
+const benchCushionGeometry=new RoundedBoxGeometry(1,1,1,2,.12);
 const adMat=benchLabel('TIENDACOBRELOA.CL','#bb4b23',true),fasciaMat=benchLabel('¡HAZTE SOCIO DE COBRELOA!','#ac4d30');
 for(const {u,x0,x1} of BENCH_PITS){
- const floor=BENCH_FLOOR,front=36,back=38.3,entry=x0+.62,clear=.96,curbStart=entry+clear/2;
+ const {floor,front,back,canopyFront,canopyBack,canopyUnderside}=benchSection(),entry=x0+.62,clear=.96,curbStart=entry+clear/2;
  S(-1,u,floor-.09,(front+back)/2,10.4,.18,back-front,concrete);
  S(-1,u,floor+.006,(front+back)/2,10.35,.012,back-front-.04,benchFloor,false);
  S(-1,(curbStart+x1)/2,(floor+.16)/2,front+.07,x1-curbStart,.16-floor,.14,concrete);
  for(const xx of [x0+.07,x1-.07])S(-1,xx,(floor+.08)/2,(front+back)/2,.14,.08-floor,back-front,concrete);
  S(-1,u,(floor+1.14)/2,back-.08,10.4,1.14-floor,.16,concrete);
- S(-1,u,1.06,(36.15+38.85)/2,10.4,.16,38.85-36.15,concrete);
- S(-1,u,.97,36.16,10.4,.16,.065,benchPanel);
+ // The recess remains open above the descending access and front footpath.
+ S(-1,u,canopyUnderside+.08,(canopyFront+canopyBack)/2,10.4,.16,canopyBack-canopyFront,concrete);
+ S(-1,u,.97,canopyFront+.012,10.4,.16,.065,benchPanel);
  S(-1,u,.62,38.16,10.08,1.15,.035,benchPanel);
- for(let k=0;k<3;k++){const xx=u+(k-1)*3.34;S(-1,xx,.70,38.136,3.16,.47,.018,adMat,false);S(-1,xx,.978,36.119,3.28,.103,.018,fasciaMat,false);}
+ for(let k=0;k<3;k++){const xx=u+(k-1)*3.34;S(-1,xx,.70,38.136,3.16,.47,.018,adMat,false);S(-1,xx,.978,canopyFront-.030,3.28,.103,.018,fasciaMat,false);}
  for(let k=0;k<13;k++){
   const xx=u-3.8+k*.65;
   S(-1,xx,floor+.19,37.49,.53,.36,.48,benchBase);
@@ -611,7 +622,12 @@ for(const {u,x0,x1} of BENCH_PITS){
   for(let j=0;j<5;j++)S(-1,xx+(j-2)*.075,floor+.18,37.238,.016,.25,.012,steel,false);
  }
  for(let i=0;i<4;i++){const t=.08-(i+1)*.175;S(-1,entry,(floor+t)/2,front+.14+i*.28,clear,Math.max(.012,t-floor+.005),.28,concrete);S(-1,entry,t+.008,front+.02+i*.28,clear-.03,.016,.045,yellow,false);}
- for(const xx of [x0+.14,entry+clear/2])beam(world(-1,xx,.95,front+.08),world(-1,xx,.25,front+1.18),.045,steel);
+ for(const xx of [x0+.14,entry+clear/2]){
+  beam(world(-1,xx,.95,front+.08),world(-1,xx,.25,front+1.12),.045,steel);
+  for(let i=0;i<4;i++){const v=front+.14+i*.28,t=.08-(i+1)*.175;beam(world(-1,xx,t+.02,v),world(-1,xx,t+.89,v),.038,steel);}
+ }
+ // Capped edge and joints on the exposed concrete curb.
+ S(-1,(curbStart+x1)/2,.162,front+.07,x1-curbStart,.035,.17,concreteEdge,false);
 }
 // Low orange arch: source radius 1.25, spring height 1.05, depth 3.6.
 const portalMat=mat(0xad532e,.78,.05),tunnelPositions=[],tunnelIndices=[];
@@ -660,7 +676,9 @@ for(const side of [-2,2]){
  }
 }
 // Connect only the two documented diagonal corners, without duplicate triangular braces.
-const cornerPanelCount=addCornerBays(T,scene,G,{beam,rust,material:galleryScreen});
+// The upper diagonal corner panels remain permeable, with darker copper ribs.
+const cornerScreen=galleryScreen.clone();cornerScreen.color.set(0x695850);cornerScreen.alphaToCoverage=msaa;weatherMaterial(cornerScreen,'rust',weatherDetail);
+const cornerPanelCount=addCornerBays(T,scene,G,{beam,rust,material:cornerScreen});
 // Retain the long-stand rear facade supports without duplicating gallery screens.
 for(const side of [-1,1]){
  const len=112,rows=side===-1?22:21,v=39+rows*.86,top=1+rows*.49;
@@ -924,7 +942,7 @@ $('header-seats').addEventListener('click',()=>{$('seat-panel').open=true;});
 window.addEventListener('hashchange',openEntryPanel);openEntryPanel();
 let frames=0,t0=performance.now(),nextFrame=-Infinity;
 $('eco').onchange=()=>{applyQuality();nextFrame=-Infinity;frames=0;t0=performance.now();};document.addEventListener('visibilitychange',()=>{frames=0;t0=performance.now();slowWindows=fastWindows=0;nextFrame=-Infinity});renderer.setAnimationLoop(t=>{if(document.hidden)return;if(controls.enabled)controls.update();tourUI.update(t);cinema.update(t);navigation.update(t);miniMap.update(t);if($('eco').checked){const f=frameDeadline(t,nextFrame,1000/30);nextFrame=f.next;if(!f.draw)return;}seatLOD.update(camera,t);match.update(t,camera);renderer.render(scene,camera);renderedFrames++;if(firstFrameMs===null)firstFrameMs=Math.round(performance.now()-startupAt);frames++;if(t-t0>1800){const fps=Math.round(frames*1000/(t-t0));perfSnapshot={fps,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,pixels:canvas.width*canvas.height,width:canvas.width,height:canvas.height,ratio:adaptiveRatio,quality:$('quality').value,eco:$('eco').checked,match:match.active,nearSeats:seatLOD.nearSeats,mediumSeats:seatLOD.mediumSeats,coarseSeats:seatLOD.coarseSeats,crowdBatches:match.active?match.crowd.visibleBatches:0,detailedFans:match.active?match.crowd.detailedFans:0,cachedCrowdBatches:match.crowd.cachedBatches,releasedCrowdBatches:match.crowd.releasedBatches};$('status').dataset.ready='true';$('status').textContent=fps+' FPS · '+adaptiveRatio.toFixed(2)+'×';$('perf').textContent=fps+' FPS · '+adaptiveRatio.toFixed(2)+'× · Three.js r'+T.REVISION+' · '+renderer.info.render.calls+' llamadas · '+renderer.info.render.triangles.toLocaleString('es-CL')+' triángulos · '+seatLOD.nearSeats.toLocaleString('es-CL')+' asientos de alta definición · '+canvas.width+' × '+canvas.height+' px · sombras '+(renderer.shadowMap.enabled?sun.shadow.mapSize.x+' px':'off')+' · '+pbrState+' · '+renderer.info.memory.geometries+' geometrías · '+renderer.info.memory.textures+' texturas · material '+(weatherDetail.value?'detallado':'ligero');if($('quality').value==='auto'){const eco=$('eco').checked;slowWindows=fps<(eco?23:29)?slowWindows+1:0;fastWindows=fps>(eco?28:53)?fastWindows+1:0;let next=adaptiveRatio;if(slowWindows>=2)next=Math.max(Math.min(adaptiveRatio,.75),adaptiveRatio-.15);else if(fastWindows>=4)next=renderRatio('auto',canvas.clientWidth,canvas.clientHeight,devicePixelRatio,safeMax,adaptiveRatio+.12,mobileGraphics,eco);if(Math.abs(next-adaptiveRatio)>.001){requestedRatio=next;resize();slowWindows=fastWindows=0}}frames=0;t0=t}});
-window.__zdd={version:'4.0.46',primaryViews:8,fieldAccessCount:fieldAccesses.length,benchPits:BENCH_PITS,benchFloor:BENCH_FLOOR,vipIntegration:integration,suiteSupportCount,interiorLighting:'localized procedural reflected light',geometryAudit,grassMaterialCount:grassMaterials.length,get firstFrameMs(){return firstFrameMs;},get performance(){return perfSnapshot;},get renderedFrames(){return renderedFrames;},get cameraState(){return {position:camera.position.toArray(),quaternion:camera.quaternion.toArray(),fov:camera.fov,aspect:camera.aspect,width:canvas.width,height:canvas.height,hour:$('hour').value,quality:$('quality').value,match:match.active,eco:$('eco').checked};},get renderCounts(){return {calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};},fanContactShadows:match.crowd.contactCount,crowdFarBatches:match.crowd.farBatches,crowdOriginalBatches:match.crowd.originalBatches,get crowdCache(){return {cached:match.crowd.cachedBatches,released:match.crowd.releasedBatches};},guidedTours:tours.length,guidedStops:tours.reduce((n,t)=>n+t.stops.length,0),viewerFeatures:'camera filters / fullscreen / mobile budget / lazy collision index / minimap / view links / guided tours / cinema / PNG capture',matchSimulation:'procedural passes and crowd sway; optional synthesized audio',materialProfiles:'ligero / detallado',roofBayCount,rearArcade,portalCrowns,mattaFront,sectorSigns:sectorSigns.count,galleryGates,galleryMosaic:{north:galleryMosaics[2].panels,south:galleryMosaics[-2].panels},cornerPanelCount,vipNumberCount,stripeCount,navigation:'walking / free / protected camera · touch / keyboard',get navigationIndexReady(){return !!navIndex},get walkSurfaces(){return walkSurfaces.count},get collisionObjects(){return cameraCollision.count},get collisionCells(){return cameraCollision.cells},mobileGraphics,treadShadowCount,riserShadowCount:treadShadows.risers,alphaToCoverage:msaa,architecture,pitchDetail,seatBlocks:seatLOD.blocks,crowdBlocks:match.crowd.blocks,seatTotal,totals,gallerySeats:gallery.length,matchFans:match.count,matchPlayers:match.players,advertisingBoards:match.details.boards,flags:match.details.flags,heritage,surroundings,southFront,andesAccess,pacificoAccess,openExitCount,andesEdgeRails,mosaic:{letters:andesMosaic.panels.map(p=>p.word).join(''),paintedSeats:andesMosaic.pixels.size},renderer:'Three.js r'+T.REVISION};
+window.__zdd={version:'4.0.47',primaryViews:8,fieldAccessCount:fieldAccesses.length,fieldAccesses,benchSection:benchSection(),benchPits:BENCH_PITS,benchFloor:BENCH_FLOOR,vipIntegration:integration,suiteSupportCount,interiorLighting:'localized procedural reflected light',geometryAudit,grassMaterialCount:grassMaterials.length,get firstFrameMs(){return firstFrameMs;},get performance(){return perfSnapshot;},get renderedFrames(){return renderedFrames;},get cameraState(){return {position:camera.position.toArray(),quaternion:camera.quaternion.toArray(),fov:camera.fov,aspect:camera.aspect,width:canvas.width,height:canvas.height,hour:$('hour').value,quality:$('quality').value,match:match.active,eco:$('eco').checked};},get renderCounts(){return {calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};},fanContactShadows:match.crowd.contactCount,crowdFarBatches:match.crowd.farBatches,crowdOriginalBatches:match.crowd.originalBatches,get crowdCache(){return {cached:match.crowd.cachedBatches,released:match.crowd.releasedBatches};},guidedTours:tours.length,guidedStops:tours.reduce((n,t)=>n+t.stops.length,0),viewerFeatures:'camera filters / fullscreen / mobile budget / lazy collision index / minimap / view links / guided tours / cinema / PNG capture',matchSimulation:'procedural passes and crowd sway; optional synthesized audio',materialProfiles:'ligero / detallado',roofBayCount,rearArcade,portalCrowns,mattaFront,sectorSigns:sectorSigns.count,galleryGates,galleryMosaic:{north:galleryMosaics[2].panels,south:galleryMosaics[-2].panels},cornerPanelCount,vipNumberCount,stripeCount,navigation:'walking / free / protected camera · touch / keyboard',get navigationIndexReady(){return !!navIndex},get walkSurfaces(){return walkSurfaces.count},get collisionObjects(){return cameraCollision.count},get collisionCells(){return cameraCollision.cells},mobileGraphics,treadShadowCount,riserShadowCount:treadShadows.risers,alphaToCoverage:msaa,architecture,pitchDetail,seatBlocks:seatLOD.blocks,crowdBlocks:match.crowd.blocks,seatTotal,totals,gallerySeats:gallery.length,matchFans:match.count,matchPlayers:match.players,advertisingBoards:match.details.boards,flags:match.details.flags,heritage,surroundings,southFront,andesAccess,pacificoAccess,openExitCount,andesEdgeRails,mosaic:{letters:andesMosaic.panels.map(p=>p.word).join(''),paintedSeats:andesMosaic.pixels.size},renderer:'Three.js r'+T.REVISION};
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();delete $('status').dataset.ready;$('status').textContent='Contexto gráfico perdido · recarga la página';navigation.clear();renderer.setAnimationLoop(null)});
 }
 try{start()}catch(e){delete $('status').dataset.ready;$('status').textContent='Error al iniciar: '+e.message;console.error(e)}
