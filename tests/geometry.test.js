@@ -122,3 +122,18 @@ test('illustrative passes remain continuous and within pitch',()=>{
  for(let t=3300;t<100000;t+=3300){const a=ballMotion(players,t-.001),b=ballMotion(players,t);assert.ok(Math.hypot(a.x-b.x,a.z-b.z,a.y-b.y)<.001);}
  assert.ok(athleteMotion(players[2],1000).stride>athleteMotion(players[0],1000).stride);
 });
+
+import {cameraGroups,cameraCategory,matchesView} from '../src/viewer-controls.js';
+import {qualityProfile,renderRatio,shadowResolution,frameDeadline} from '../src/render-quality.js';
+test('camera groups cover each viewer button once',()=>{
+ const h=readFileSync(new URL('../index.html',import.meta.url),'utf8'),keys=[...h.matchAll(/data-view="([^"]+)"/g)].map(m=>m[1]);
+ const grouped=cameraGroups.flatMap(g=>g[2]);assert.equal(new Set(grouped).size,grouped.length);assert.deepEqual([...grouped].sort(),keys.sort());
+ assert.equal(cameraCategory('tunel'),'pacifico');assert.ok(matchesView('tunel','Interior túnel','pacifico','tunel'));assert.equal(matchesView('tunel','Interior túnel','exterior','tunel'),false);
+});
+test('mobile and eco budgets and frame pacing',()=>{
+ assert.ok(qualityProfile('auto',true).pixels<qualityProfile('auto').pixels);
+ assert.equal(shadowResolution('auto',4096,true),1024);
+ assert.equal(shadowResolution('high',4096,false,true),0);
+ assert.ok(renderRatio('auto',390,750,3,4096,Infinity,true)<=1.5);
+ for(const hz of [60,75,90,120]){let next=-Infinity,n=0;for(let i=0;i<hz*10;i++){const f=frameDeadline(i*1000/hz,next,1000/30);next=f.next;n+=Number(f.draw);}assert.ok(Math.abs(n-300)<=1);}
+});

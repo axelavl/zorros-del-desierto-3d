@@ -29,12 +29,13 @@ import {buildGalleryMosaic,galleryColor} from './gallery-mosaic.js';
 import {galleryGateFrames} from './gallery-front-details.js';
 import {addSectorSigns} from './sector-signs.js';
 import {addArchitecturalFinishes} from './architectural-finishes.js';
-import {renderRatio,shadowResolution} from './render-quality.js';
+import {renderRatio,shadowResolution,frameDeadline} from './render-quality.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import plan from './seat-plan.json';
 import { addAtmosphere, surfaceTexture, addLandscape, createSky } from './atmosphere.js';
 import {createStadiumAudio} from './stadium-audio.js';
+import {setupViewerControls} from './viewer-controls.js';
 const $=id=>document.getElementById(id),canvas=$('view');
 const rng=(n)=>{let f=Math.sin(n*127.1+17.13)*43758.5453;return f-Math.floor(f)};
 const totals=Object.fromEntries(Object.entries(plan).map(([k,v])=>[k,v.reduce((n,s)=>n+s.rows.flat().length,0)]));
@@ -648,7 +649,11 @@ function seats(list){
  for(const b of blocks.values()){const dist=camera.position.distanceTo(b.center);const close=threshold>0&&dist<(b.near?threshold+4:threshold);if(close)nearSeats+=b.items.length;if(close===b.near)continue;b.near=close;b.contact.visible=close;if(b.mounts){b.mounts.visible=close;b.anchors.visible=close;}const shapes=b.vip?(close?vipNear:vipFar):(close?near:far);b.meshes.forEach((m,i)=>{m.geometry=shapes[i];m.computeBoundingSphere()})}
  }};
 }
-// Index the actual architectural primitives once, independently of rendering LOD.
+// Build the CPU-only navigation index on the first protected movement or walk request.
+let navIndex=null;
+function getNavigationIndex(){
+ if(navIndex)return navIndex;
+ // Index the actual architectural primitives once, independently of rendering LOD.
 const cameraCollision=createCollisionIndex(),walkSurfaces=createWalkSurfaces();
 for(const {m,a} of groups.values())for(const [x,y,z,w,h,d,rot] of a){
  // Use existing concrete, turf, paving and broad metal treads as candidate surfaces.
@@ -669,6 +674,16 @@ for(const seat of mapped.concat(gallery)){
  const p=world(seat.side,seat.u,seat.y+.32,seat.v+.16);
  cameraCollision.addBox(...p,end?.12:.43,.55,end?.43:.12);
 }
+
+ navIndex={cameraCollision,walkSurfaces};return navIndex;
+}
+const cameraCollision={
+ resolve:(a,b)=>getNavigationIndex().cameraCollision.resolve(a,b),
+ canWalk:(a,b)=>getNavigationIndex().cameraCollision.canWalk(a,b),
+ get count(){return navIndex?.cameraCollision.count||0;},
+ get cells(){return navIndex?.cameraCollision.cells||0;}
+};
+const walkSurfaces={near:(...a)=>getNavigationIndex().walkSurfaces.near(...a),get count(){return navIndex?.walkSurfaces.count||0;}};
 const seatLOD=seats(mapped.concat(gallery));
 const match=addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen});
 const matchAudio=createStadiumAudio({button:$('match-audio'),volume:$('audio-volume'),isMatch:()=>match.active});
@@ -692,8 +707,15 @@ function enter(v,orbit=false){
  navigation?.syncView();
 }
 navigation=createNavigation({T,camera,controls,canvas,panel:$('nav-panel'),toggle:$('nav-toggle'),reset:$('nav-reset'),speed:$('nav-speed'),readout:$('nav-readout'),mode:$('nav-mode'),collision:cameraCollision,surfaces:walkSurfaces,onReset:()=>{if(activeView)enter(activeView,activeOrbit);},onMove:()=>{$('location').textContent=activeView.name+' · recorrido';}});
-document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-view]').forEach(n=>n.classList.toggle('active',n===b));enter(views[b.dataset.view],b.dataset.view==='general');if(['butacas','mosaicoNorte','aerea','estructuraAndes','estructuraNorte'].includes(b.dataset.view)&&match.active)$('match').onclick();});
-const initial=new URLSearchParams(location.search).get('vista');const first=Object.hasOwn(views,initial)?initial:'andes';enter(views[first],first==='general');document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===first));
+function selectView(key){
+ if(!Object.hasOwn(views,key))return;
+ document.querySelectorAll('[data-view]').forEach(n=>n.classList.toggle('active',n.dataset.view===key));
+ enter(views[key],key==='general');viewUI.setView(key);
+ if(['butacas','mosaicoNorte','aerea','estructuraAndes','estructuraNorte'].includes(key)&&match.active)$('match').onclick();
+}
+const viewUI=setupViewerControls({stage:canvas.closest('.stage'),fullscreen:$('fullscreen'),filter:$('view-filter'),search:$('view-search'),views:$('views'),results:$('view-results'),picker:$('view-picker'),onSelect:selectView});
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>selectView(b.dataset.view));
+const initial=new URLSearchParams(location.search).get('vista');const first=Object.hasOwn(views,initial)?initial:'andes';selectView(first);
 const touches=new Map();let lastPinch=0;canvas.addEventListener('pointerdown',e=>{if(!inside)return;canvas.focus({preventScroll:true});canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,[e.clientX,e.clientY]);lastPinch=0});
 function zoom(f){userZoom=true;camera.fov=T.MathUtils.clamp(camera.fov*f,28,activeView?.fitWidth?155:85);camera.updateProjectionMatrix()}
 canvas.addEventListener('pointermove',e=>{if(!inside||!touches.has(e.pointerId))return;let a=touches.get(e.pointerId);touches.set(e.pointerId,[e.clientX,e.clientY]);if(touches.size===2){let [p,q]=touches.values(),d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(lastPinch>0)zoom(lastPinch/Math.max(d,1));lastPinch=d;return}if(touches.size===1){yaw-=(e.clientX-a[0])*.004;pitch=T.MathUtils.clamp(pitch-(e.clientY-a[1])*.004,-1.35,1.35);look()}});
@@ -724,18 +746,20 @@ if(new URLSearchParams(location.search).get('hora')==='noche')$('hour').value='n
 setHour();
 const gpuMax=renderer.capabilities.maxTextureSize,viewportMax=renderer.getContext().getParameter(renderer.getContext().MAX_VIEWPORT_DIMS);
 const safeMax=Math.min(gpuMax,viewportMax[0],viewportMax[1]);
+const mobileGraphics=matchMedia('(pointer: coarse)').matches;
 let adaptiveRatio=1,requestedRatio=Infinity,slowWindows=0,fastWindows=0;
 function resize(){
  const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);
- adaptiveRatio=renderRatio($('quality').value,w,h,devicePixelRatio,safeMax,requestedRatio);
+ adaptiveRatio=renderRatio($('quality').value,w,h,devicePixelRatio,safeMax,requestedRatio,mobileGraphics,$('eco').checked);
  renderer.setPixelRatio(adaptiveRatio);renderer.setSize(w,h,false);
  const aspect=w/h,changed=Math.abs(camera.aspect-aspect)>.001;camera.aspect=aspect;if(changed&&!userZoom&&activeView?.fitWidth)camera.fov=fitView(activeView);camera.updateProjectionMatrix();
 }
 function applyQuality(){
  const q=$('quality').value;
  requestedRatio=Infinity;slowWindows=fastWindows=0;
- match.setQuality($('eco').checked?'low':q);seatLOD.setQuality(q);treadShadows.setQuality(q);floodlights.setQuality(q);refreshMaterialQuality();
- const size=shadowResolution(q,gpuMax);
+ const effective=$('eco').checked?'low':q;
+ match.setQuality(effective);seatLOD.setQuality(effective);treadShadows.setQuality(effective);floodlights.setQuality(effective);refreshMaterialQuality();
+ const size=shadowResolution(q,gpuMax,mobileGraphics,$('eco').checked);
  renderer.shadowMap.enabled=size>0;
  if(size&&sun.shadow.mapSize.x!==size){
   if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
@@ -752,10 +776,10 @@ function sectors(){fill($('sector'),plan[$('tribune').value].map(s=>[s.section,'
 function rows(){let s=plan[$('tribune').value][+$('sector').value-1];fill($('row'),s.rows.flatMap((r,i)=>r.length?[[i,'Fila '+String.fromCharCode(65+i+s.first)]]:[]));nums()}
 function nums(){let s=plan[$('tribune').value][+$('sector').value-1];fill($('seat'),s.rows[+$('row').value].map(n=>[n,n]))}
 $('tribune').onchange=sectors;$('sector').onchange=rows;$('row').onchange=nums;sectors();
-$('go').onclick=()=>{const tab=$('tribune').value,sector=+$('sector').value,r=+$('row').value,n=+$('seat').value,a=seatAnchor(tab,sector,r,n,plan);if(!a)return;enter({name:(tab==='vip'?'VIP':tab==='andes'?'Andes':'Pacífico')+' · sector '+sector+' · fila '+a.label+' · '+n,p:a.eye,t:[0,1,0]});document.querySelectorAll('[data-view]').forEach(b=>b.classList.remove('active'));canvas.scrollIntoView({block:'nearest'})};
-let frames=0,t0=performance.now(),lastRender=-Infinity;
-$('eco').onchange=()=>{match.setQuality($('eco').checked?'low':$('quality').value);refreshMaterialQuality();lastRender=-Infinity;frames=0;t0=performance.now();};document.addEventListener('visibilitychange',()=>{frames=0;t0=performance.now();slowWindows=fastWindows=0});renderer.setAnimationLoop(t=>{if(document.hidden)return;if(controls.enabled)controls.update();navigation.update(t);if($('eco').checked&&t-lastRender<1000/30-1)return;lastRender=t;seatLOD.update(camera,t);match.update(t,camera);renderer.render(scene,camera);frames++;if(t-t0>1800){const fps=Math.round(frames*1000/(t-t0));$('status').textContent='4.0.31 · '+fps+' FPS · '+adaptiveRatio.toFixed(2)+'×';$('perf').textContent='Three.js r'+T.REVISION+' · '+renderer.info.render.calls+' llamadas · '+renderer.info.render.triangles.toLocaleString('es-CL')+' triángulos · '+seatLOD.nearSeats.toLocaleString('es-CL')+' asientos de alta definición · '+canvas.width+' × '+canvas.height+' px · sombras '+(renderer.shadowMap.enabled?sun.shadow.mapSize.x+' px':'off')+' · '+pbrState+' · material '+(weatherDetail.value?'detallado':'ligero');if($('quality').value==='auto'){const eco=$('eco').checked;slowWindows=fps<(eco?23:29)?slowWindows+1:0;fastWindows=fps>(eco?28:53)?fastWindows+1:0;let next=adaptiveRatio;if(slowWindows>=2)next=Math.max(Math.min(adaptiveRatio,.75),adaptiveRatio-.15);else if(fastWindows>=4)next=renderRatio('auto',canvas.clientWidth,canvas.clientHeight,devicePixelRatio,safeMax,adaptiveRatio+.12);if(Math.abs(next-adaptiveRatio)>.001){requestedRatio=next;resize();slowWindows=fastWindows=0}}frames=0;t0=t}});
-window.__zdd={version:'4.0.31',matchSimulation:'procedural passes and crowd sway; optional synthesized audio',materialProfiles:'ligero / detallado',roofBayCount,rearArcade,portalCrowns,mattaFront,sectorSigns:sectorSigns.count,galleryGates,galleryMosaic:{north:galleryMosaics[2].panels,south:galleryMosaics[-2].panels},cornerPanelCount,vipNumberCount,stripeCount,navigation:'walking / free / protected camera · touch / keyboard',walkSurfaces:walkSurfaces.count,collisionObjects:cameraCollision.count,collisionCells:cameraCollision.cells,treadShadowCount,architecture,pitchDetail,seatBlocks:seatLOD.blocks,crowdBlocks:match.crowd.blocks,seatTotal,totals,gallerySeats:gallery.length,matchFans:match.count,matchPlayers:match.players,advertisingBoards:match.details.boards,flags:match.details.flags,heritage,surroundings,southFront,andesAccess,pacificoAccess,openExitCount,andesEdgeRails,mosaic:{letters:andesMosaic.panels.map(p=>p.word).join(''),paintedSeats:andesMosaic.pixels.size},renderer:'Three.js r'+T.REVISION};
+$('go').onclick=()=>{const tab=$('tribune').value,sector=+$('sector').value,r=+$('row').value,n=+$('seat').value,a=seatAnchor(tab,sector,r,n,plan);if(!a)return;enter({name:(tab==='vip'?'VIP':tab==='andes'?'Andes':'Pacífico')+' · sector '+sector+' · fila '+a.label+' · '+n,p:a.eye,t:[0,1,0]});document.querySelectorAll('[data-view]').forEach(b=>b.classList.remove('active'));viewUI.setView('');canvas.scrollIntoView({block:'nearest'})};
+let frames=0,t0=performance.now(),nextFrame=-Infinity;
+$('eco').onchange=()=>{applyQuality();nextFrame=-Infinity;frames=0;t0=performance.now();};document.addEventListener('visibilitychange',()=>{frames=0;t0=performance.now();slowWindows=fastWindows=0;nextFrame=-Infinity});renderer.setAnimationLoop(t=>{if(document.hidden)return;if(controls.enabled)controls.update();navigation.update(t);if($('eco').checked){const f=frameDeadline(t,nextFrame,1000/30);nextFrame=f.next;if(!f.draw)return;}seatLOD.update(camera,t);match.update(t,camera);renderer.render(scene,camera);frames++;if(t-t0>1800){const fps=Math.round(frames*1000/(t-t0));$('status').textContent='4.0.32 · '+fps+' FPS · '+adaptiveRatio.toFixed(2)+'×';$('perf').textContent='Three.js r'+T.REVISION+' · '+renderer.info.render.calls+' llamadas · '+renderer.info.render.triangles.toLocaleString('es-CL')+' triángulos · '+seatLOD.nearSeats.toLocaleString('es-CL')+' asientos de alta definición · '+canvas.width+' × '+canvas.height+' px · sombras '+(renderer.shadowMap.enabled?sun.shadow.mapSize.x+' px':'off')+' · '+pbrState+' · material '+(weatherDetail.value?'detallado':'ligero');if($('quality').value==='auto'){const eco=$('eco').checked;slowWindows=fps<(eco?23:29)?slowWindows+1:0;fastWindows=fps>(eco?28:53)?fastWindows+1:0;let next=adaptiveRatio;if(slowWindows>=2)next=Math.max(Math.min(adaptiveRatio,.75),adaptiveRatio-.15);else if(fastWindows>=4)next=renderRatio('auto',canvas.clientWidth,canvas.clientHeight,devicePixelRatio,safeMax,adaptiveRatio+.12,mobileGraphics,eco);if(Math.abs(next-adaptiveRatio)>.001){requestedRatio=next;resize();slowWindows=fastWindows=0}}frames=0;t0=t}});
+window.__zdd={version:'4.0.32',viewerFeatures:'camera filters / fullscreen / mobile budget / lazy collision index',matchSimulation:'procedural passes and crowd sway; optional synthesized audio',materialProfiles:'ligero / detallado',roofBayCount,rearArcade,portalCrowns,mattaFront,sectorSigns:sectorSigns.count,galleryGates,galleryMosaic:{north:galleryMosaics[2].panels,south:galleryMosaics[-2].panels},cornerPanelCount,vipNumberCount,stripeCount,navigation:'walking / free / protected camera · touch / keyboard',get navigationIndexReady(){return !!navIndex},get walkSurfaces(){return walkSurfaces.count},get collisionObjects(){return cameraCollision.count},get collisionCells(){return cameraCollision.cells},mobileGraphics,treadShadowCount,architecture,pitchDetail,seatBlocks:seatLOD.blocks,crowdBlocks:match.crowd.blocks,seatTotal,totals,gallerySeats:gallery.length,matchFans:match.count,matchPlayers:match.players,advertisingBoards:match.details.boards,flags:match.details.flags,heritage,surroundings,southFront,andesAccess,pacificoAccess,openExitCount,andesEdgeRails,mosaic:{letters:andesMosaic.panels.map(p=>p.word).join(''),paintedSeats:andesMosaic.pixels.size},renderer:'Three.js r'+T.REVISION};
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();$('status').textContent='Contexto gráfico perdido · recarga la página';navigation.clear();renderer.setAnimationLoop(null)});
 }
 try{start()}catch(e){$('status').textContent='Error al iniciar: '+e.message;console.error(e)}
