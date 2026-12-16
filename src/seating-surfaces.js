@@ -10,13 +10,14 @@ export function seatingSurfaces(T,renderer){
  // Continuous injection-moulded shell, with a curved transition from pan to back.
  // Local +Z points away from the pitch. The underside is closed with a thin wall.
  function bucket(near){
- const profile=near?[[-.258,.105,.93],[-.246,.137,1],[-.20,.157,1],[-.09,.143,.99],[.035,.147,.98],[.104,.17,.97],[.145,.22,.96],[.164,.30,.95],[.181,.40,.91],[.198,.51,.82],[.204,.537,.76]]:[[-.25,.13,.94],[-.07,.15,1],[.095,.17,.98],[.158,.245,.95],[.185,.40,.90],[.204,.53,.78]];
+ const profile=near?[[-.258,.112,.90],[-.252,.137,.97],[-.23,.153,1],[-.18,.157,1],[-.09,.143,.99],[.035,.147,.98],[.104,.17,.97],[.145,.22,.96],[.164,.30,.95],[.181,.40,.94],[.194,.49,.91],[.201,.523,.87],[.204,.537,.80]]:[[-.25,.13,.94],[-.07,.15,1],[.095,.17,.98],[.158,.245,.95],[.185,.40,.90],[.204,.53,.78]];
  const nx=near?10:4,ny=profile.length-1,n=(nx+1)*(ny+1),pos=[],uv=[],idx=[];
  for(let layer=0;layer<2;layer++)for(let k=0;k<=ny;k++){
  const [z,y,w]=profile[k],prev=profile[Math.max(0,k-1)],next=profile[Math.min(ny,k+1)],dz=next[0]-prev[0],dy=next[1]-prev[1],length=Math.hypot(dz,dy)||1;
  for(let l=0;l<=nx;l++){const u=l/nx*2-1,edge=Math.pow(Math.abs(u),3),back=Math.max(0,Math.min(1,(y-.17)/.25));
- const xx=u*.216*w,yy=y+.029*edge*(1-back)-.008*edge*back,zz=z-.040*edge*back;
- const thick=.019;pos.push(xx,yy-(layer?thick*dz/length:0),zz+(layer?thick*dy/length:0));uv.push(l/nx,k/ny)}
+ const xx=u*.216*w,yy=y+.032*edge*(1-back)-.016*edge*back,zz=z-.052*edge*back;
+ // Slightly raised lateral pan lip and rounded backrest shoulders.
+ const thick=.014;pos.push(xx,yy-(layer?thick*dz/length:0),zz+(layer?thick*dy/length:0));uv.push(l/nx,k/ny)}
  }
  for(let k=0;k<ny;k++)for(let l=0;l<nx;l++){const a=k*(nx+1)+l,b=a+1,c=a+nx+1,e=c+1;idx.push(a,c,b,b,c,e,a+n,b+n,c+n,b+n,e+n,c+n);}
  const boundary=[];for(let l=0;l<=nx;l++)boundary.push(l);for(let k=1;k<=ny;k++)boundary.push(k*(nx+1)+nx);for(let l=nx-1;l>=0;l--)boundary.push(ny*(nx+1)+l);for(let k=ny-1;k>0;k--)boundary.push(k*(nx+1));

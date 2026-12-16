@@ -9,7 +9,7 @@ export function vipNumbers(T,scene,renderer,plan){
  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=Math.min(16,renderer.capabilities.getMaxAnisotropy());
  const mesh=new T.Mesh(new T.PlaneGeometry(w,.18),new T.MeshStandardMaterial({map:tex,transparent:true,alphaTest:.2,depthWrite:false,roughness:.95,polygonOffset:true,polygonOffsetFactor:-1}));
  // Faces the pitch, in front of the concrete riser at the highest numbered VIP row.
- mesh.position.set(0,1+16*.49-.16,-(39+16*.86-.515));mesh.receiveShadow=true;scene.add(mesh);
+ mesh.position.set(((first+last)/2-29)*.49,1+16*.49-.16,-(39+16*.86-.515));mesh.receiveShadow=true;scene.add(mesh);
  return numbers.length;
 }
 export function pairedMasts(side,andes){

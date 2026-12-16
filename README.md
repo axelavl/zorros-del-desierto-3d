@@ -127,3 +127,7 @@ Referencias 99711–99714, 99392, 99387, 99389, 99377, 99380 y 99366. Se afina e
 
 ## 4.0.18 · R35 — estructura y luz
 Uniones diagonales de las dos cubiertas con celosías de galerías mediante módulos X conectados a los extremos geométricos existentes, sin diagonales sueltas que atraviesen la esquina. Cubierta perforada de una sola lámina y material de profundidad alfa para sombras, retícula inferior y arriostramiento lateral refinados. Palcos con perfiles interiores, cabecera cobriza continua, materiales emisivos cálidos interiores y luz nocturna recalibrada. Dos cámaras de inspección de las uniones. Se conserva plano numerado. Las medidas son estimadas; pruebas de sintaxis y continuidad geométrica, no render WebGL ni despliegue.
+
+
+## 4.0.19 · R36 — butacas y mosaicos
+Galerías con mosaicos aproximados J/M/C y Z/DEL/D confinados a columnas realmente presentes en todo el alto del carácter; no se modifica la cantidad ni posición de los asientos. Carcasa de plástico con perfil de borde y respaldo redondeado, placas de montaje visibles en LOD cercano, cojines VIP con geometría redondeada. Nueva cámara de inspección de butacas que desactiva el público. Numeración VIP alineada con su centro de plano. No se dispone de plano cromático oficial de galerías; se conservan las referencias interpretadas. Pruebas de sintaxis, continuidad de mosaicos y de posiciones; no render WebGL.
