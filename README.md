@@ -36,3 +36,6 @@ Butacas cercanas con paneles moldeados curvos y biselados, acabado microtexturiz
 
 ## Beta 3.8.0 · R08
 Modo noche basado en las nuevas referencias: ocho haces de focos agrupados, 16 postes con luminarias y resplandor generado, cielo nocturno, palcos con iluminación cálida y barandas superiores. Se conserva día y tarde; ?hora=noche abre directamente la vista nocturna. Las luces nocturnas no tienen mapas de sombras dinámicos para limitar el coste móvil; se conservan las sombras de contacto. Geometría y fotometría aproximadas. Sin publicación de las fotos de referencia. Pendiente de validación visual y FPS.
+
+## Beta 3.8.1 · R09
+Referencias de graderías y accesos: mosaicos de color invertido, huecos de circulación en filas con suficiente separación de butacas, escalones amarillos a media altura, paneles de malla con pasos libres, diagonales de cubierta, cerramientos laterales, bancas naranja, marcador apagado en modo vacío y concentración variable de público. Las 6685 posiciones numeradas no se alteran; los accesos son una aproximación, no planos de obra. Pendiente de comprobación visual.

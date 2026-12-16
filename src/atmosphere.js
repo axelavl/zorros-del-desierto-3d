@@ -46,7 +46,7 @@ export function addLandscape(T,scene){
 }
 export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen}){
  const group=new T.Group();scene.add(group);
- const fans=mapped.concat(gallery).filter((s,i)=>rng(i+414)<.72);
+ const fans=mapped.concat(gallery).filter((s,i)=>{const cluster=.10*Math.sin(s.u*.18+s.v*.25);return rng(i+414)<(s.side===-2?.86:s.side===2?.45:s.vip?.49:.64)+cluster;});
  const n=fans.length;
  const crowd=buildCrowd(T,group,fans,world,rng);
  const up=new T.Vector3(0,1,0);

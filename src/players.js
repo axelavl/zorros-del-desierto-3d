@@ -8,7 +8,7 @@ export function createPlayers(T,group,rng){
  const torso=new T.LatheGeometry([[0,-.5],[.76,-.5],[.90,-.38],[.86,-.15],[1,.25],[.94,.38],[.62,.49],[0,.5]].map(([x,y])=>new T.Vector2(x,y)),14);
  const defs={ell:{g:ellipse,n:12},tube:{g:cyl,n:12},shirt:{g:torso,n:1},shadow:{g:new T.CircleGeometry(1,16),n:1}};
  const palette=[0xc18d68,0x8d6046,0xd7ad8b,0xaa7555,0xe0bc9b,0x76513b];
- function add(team,i,x,z,keeper=false){athletes.push({team,i,x,z,keeper,phase:rng(i+50)*6.283,skin:palette[i%palette.length],height:.94+.12*rng(i+70),shirt:keeper?(team===0?0x407ac3:0x9fae35):[0xe9651c,0xe8e7df,0x263137][team],short:keeper?0x30353b:[0x292b2b,0xe0e1de,0x22272b][team],hair:[0x2a231e,0x3a2b23,0x181719,0x65472d][i%4]})}
+ function add(team,i,x,z,keeper=false){athletes.push({team,i,x,z,keeper,phase:rng(i+50)*6.283,skin:palette[i%palette.length],height:.94+.12*rng(i+70),shirt:keeper?(team===0?0x407ac3:0x9fae35):[0xe9651c,0xe8e7df,0x263137][team],short:keeper?0x30353b:[0xe9651c,0xe0e1de,0x22272b][team],hair:[0x2a231e,0x3a2b23,0x181719,0x65472d][i%4]})}
  for(let team=0;team<2;team++){const sign=team===0?-1:1;add(team,team*11,sign*49,0,true);for(let i=1;i<=10;i++)add(team,team*11+i,sign*(5+Math.floor((i-1)/4)*13)+(rng(i+team*100)-.5)*7,((i-1)%4-1.5)*14+(rng(i+75)-.5)*4)}
  for(let i=0;i<3;i++)add(2,22+i,i===0?0:i===1?-18:18,i===0?5:i===1?-35:35);
  for(const [k,v] of Object.entries(defs)){v.mesh=new T.InstancedMesh(v.g,k==='shadow'?shadowMat:mat,v.n*athletes.length);v.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);v.mesh.frustumCulled=false;group.add(v.mesh)}
