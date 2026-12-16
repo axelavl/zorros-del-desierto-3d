@@ -48,7 +48,7 @@ export function addLandscape(T,scene){
 }
 export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen}){
  const group=new T.Group();scene.add(group);
- const fans=mapped.concat(gallery).filter((s,i)=>{const cluster=.10*Math.sin(s.u*.18+s.v*.25);return rng(i+414)<(s.side===-2?.86:s.side===2?.45:s.vip?.49:.64)+cluster;});
+ const fans=mapped.concat(gallery).filter((s,i)=>{const end=Math.abs(s.side)===2,cluster=.12*Math.sin(s.u*.24+s.v*.26)+.07*Math.cos(s.u*.47-s.v*.52),center=end?0:.10*(1-Math.min(1,Math.abs(s.u)/55));return rng(i+414)<(s.side===-2?.86:s.side===2?.45:s.vip?.49:.59)+cluster+center;});
  const n=fans.length;
  const details=addMatchDetails(T,scene,group,renderer,fans,world,rng);
  const crowd=buildCrowd(T,group,fans,world,rng);

@@ -131,3 +131,7 @@ Uniones diagonales de las dos cubiertas con celosías de galerías mediante mód
 
 ## 4.0.19 · R36 — butacas y mosaicos
 Galerías con mosaicos aproximados J/M/C y Z/DEL/D confinados a columnas realmente presentes en todo el alto del carácter; no se modifica la cantidad ni posición de los asientos. Carcasa de plástico con perfil de borde y respaldo redondeado, placas de montaje visibles en LOD cercano, cojines VIP con geometría redondeada. Nueva cámara de inspección de butacas que desactiva el público. Numeración VIP alineada con su centro de plano. No se dispone de plano cromático oficial de galerías; se conservan las referencias interpretadas. Pruebas de sintaxis, continuidad de mosaicos y de posiciones; no render WebGL.
+
+
+## 4.0.20 · R37 — IMC y referencias fotográficas
+Corrección explícita del mosaico Norte de JMC a IMC, leído desde cancha, con las tres letras confinadas a bloques sin cortes de asientos. Diagnóstico de Sur ordenado según su lectura frontal. Marcos abiertos de accesos frontales de galerías, perfiles más definidos y reja Norte ajustada visualmente a las fotos 99339/99338; no son cotas oficiales. Cordones superiores de cubiertas según aérea 99358; marco del marcador sin alterar su posición. Distribución procedural del público más agrupada, sin afirmar ocupación real. Nuevas vistas de inspección IMC y aérea (desactivan partido al seleccionarlas). Se preserva plano numerado y los huecos de salida. Verificación estática y geométrica; no comprobación WebGL ni Cloudflare.
