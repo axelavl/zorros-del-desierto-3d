@@ -32,7 +32,8 @@ export function weatherMaterial(material,kind,detail={value:1},roofBounce={value
   diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.10,1.02,.83),dry*.21);
  }
  // Subtle irregular wear at high-traffic areas, no invented concentric rings.
- float goal=exp(-pow((abs(p.x)-49.)/6.,2.)-pow(p.y/8.,2.));
+ vec2 goalDistance=vec2((abs(p.x)-49.)/6.,p.y/8.);
+ float goal=exp(-dot(goalDistance,goalDistance));
  float middle=exp(-dot(p,p)/66.);
  float wear=(goal*.60+middle*.25)*smoothstep(.30,.86,zddNoise(p*.48));
  float insidePitch=(1.-smoothstep(51.5,53.,abs(p.x)))*(1.-smoothstep(33.,34.5,abs(p.y)));
