@@ -4,6 +4,7 @@ import { inflateRawSync } from 'node:zlib';
 const dir=new URL('../public/materials/',import.meta.url);
 const sources={grass:'Grass001',concrete:'Concrete034'};
 await mkdir(dir,{recursive:true});
+if(process.env.ZDD_SKIP_PBR==='1'){await writeFile(new URL('manifest.json',dir),JSON.stringify({grass:false,concrete:false}));console.log('[PBR] skipped for deterministic smoke build');process.exit(0);}
 function unzipMaps(zip,id){
  let end=-1;for(let i=zip.length-22;i>=Math.max(0,zip.length-65557);i--)if(zip.readUInt32LE(i)===0x06054b50){end=i;break}
  if(end<0)throw Error('ZIP directory not found');

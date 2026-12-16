@@ -23,7 +23,9 @@ export function addSurroundings(T,scene,rng){
  branches.forEach((v,i)=>{const a=new T.Vector3(...v.a),b=new T.Vector3(...v.b),dir=b.clone().sub(a);dummy.position.copy(a.add(b).multiplyScalar(.5));dummy.quaternion.setFromUnitVectors(up,dir.clone().normalize());dummy.scale.set(v.r,dir.length(),v.r);dummy.updateMatrix();trunk.setMatrixAt(i,dummy.matrix)});trunk.castShadow=true;scene.add(trunk);
  const buildings=[],windows=[],roofs=[],roadMarks=[],curbs=[];
  // Existing source road alignments, approximate in model space. Public references confirm Av. Matta / Bilbao and adjoining municipal aquatic park; no Street View verification.
- function slab(x,y,z,w,h,d,c,angle=0){const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color:c,roughness:.92}));mesh.position.set(x,y,z);mesh.rotation.y=angle;mesh.receiveShadow=true;scene.add(mesh);}
+ const slabBox=new T.BoxGeometry(1,1,1),slabMaterials=new Map();
+ function makeSlabMaterial(c){const m=new T.MeshStandardMaterial({color:c,roughness:.92});slabMaterials.set(c,m);return m;}
+ function slab(x,y,z,w,h,d,c,angle=0){const mesh=new T.Mesh(slabBox,slabMaterials.get(c)||makeSlabMaterial(c));mesh.scale.set(w,h,d);mesh.position.set(x,y,z);mesh.rotation.y=angle;mesh.receiveShadow=true;scene.add(mesh);}
  // Continuous joined meshes rather than overlapping rotated road boxes.
  const asphalt=new T.MeshStandardMaterial({color:0x656662,roughness:.96,side:T.DoubleSide});
  const sidewalk=new T.MeshStandardMaterial({color:0xb4b0a5,roughness:.96,side:T.DoubleSide});
@@ -57,7 +59,9 @@ export function addSurroundings(T,scene,rng){
   heads.push({x:x+dx*1.3,y:5.48,z:z+dz*1.3,w:.46,h:.10,d:.23,c:0xe6ded0,angle});
  }
  const aquaticPark=addAquaticPark(T,scene);
- for(let i=0;i<10;i++){const x=-42+i*8.2,z=84.5;slab(x,.06,z,3.3,.12,2.4,0xb8ae95);const pole=new T.Mesh(new T.CylinderGeometry(.055,.055,2.55,8),new T.MeshStandardMaterial({color:0x847a66}));pole.position.set(x,1.38,z);scene.add(pole);const shade=new T.Mesh(new T.ConeGeometry(1.75,.5,8),new T.MeshStandardMaterial({color:0xa28b65,roughness:1}));shade.position.set(x,2.75,z);scene.add(shade);}
+ const shadePoles=new T.InstancedMesh(new T.CylinderGeometry(.055,.055,2.55,8),new T.MeshStandardMaterial({color:0x847a66}),10),shadeCaps=new T.InstancedMesh(new T.ConeGeometry(1.75,.5,8),new T.MeshStandardMaterial({color:0xa28b65,roughness:1}),10);
+ for(let i=0;i<10;i++){const x=-42+i*8.2,z=84.5;slab(x,.06,z,3.3,.12,2.4,0xb8ae95);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.position.set(x,1.38,z);dummy.updateMatrix();shadePoles.setMatrixAt(i,dummy.matrix);dummy.position.set(x,2.75,z);dummy.updateMatrix();shadeCaps.setMatrixAt(i,dummy.matrix);}
+ shadePoles.computeBoundingSphere();shadeCaps.computeBoundingSphere();scene.add(shadePoles,shadeCaps);
 
  // Low-rise urban blocks beyond the stadium perimeter, separated by clear road corridors.
  for(let ix=-7;ix<=7;ix++)for(let iz=-6;iz<=6;iz++){
@@ -69,7 +73,8 @@ export function addSurroundings(T,scene,rng){
  for(let k=0;k<Math.floor(w/2.1);k++){const wx=xx-w/2+1.1+k*2.1;for(let level=1.6;level<h-.45;level+=2.5)for(const sign of [-1,1])windows.push({x:wx,y:level,z:zz+sign*(depth/2+.012),w:1.03,h:.76,d:.035,c:0x5d6d70});}
  }
  const skyline=skylineGeometry();buildings.push(...skyline.buildings);windows.push(...skyline.windows);roofs.push(...skyline.roofs);
- function boxes(items,rough){const mesh=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({color:0xffffff,roughness:rough}),items.length);items.forEach((b,i)=>{dummy.position.set(b.x,b.y,b.z);dummy.rotation.set(0,b.angle||0,0);dummy.scale.set(b.w,b.h,b.d);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,color.set(b.c))});mesh.receiveShadow=true;mesh.computeBoundingSphere();scene.add(mesh);return mesh}
+ const sharedUrbanBox=new T.BoxGeometry(1,1,1);
+ function boxes(items,rough){const mesh=new T.InstancedMesh(sharedUrbanBox,new T.MeshStandardMaterial({color:0xffffff,roughness:rough}),items.length);items.forEach((b,i)=>{dummy.position.set(b.x,b.y,b.z);dummy.rotation.set(0,b.angle||0,0);dummy.scale.set(b.w,b.h,b.d);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,color.set(b.c))});mesh.receiveShadow=true;mesh.computeBoundingSphere();scene.add(mesh);return mesh}
  boxes(buildings,.94);boxes(roofs,.9);const win=boxes(windows,.43);boxes(roadMarks,.96);boxes(curbs,.95);boxes(sidewalkJoints,.97);boxes(poles,.85);const streetHeads=boxes(heads,.65);
  function setNight(night,dusk){streetHeads.material.emissive.set(0xffdfaa);streetHeads.material.emissiveIntensity=night?2.3:dusk?.65:0;win.material.emissive.set(night?0x33291c:dusk?0x1c1914:0x000000);win.material.emissiveIntensity=night?.35:dusk?.15:0;}
  return {trees:trees.length,aquaticPark,streetLights:lights.length,sidewalkJoints:sidewalkJoints.length,skylineTowers:skylineLots.length,buildings:buildings.length,roadMarkings:roadMarks.length,curbs:curbs.length,setNight};

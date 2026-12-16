@@ -174,3 +174,13 @@ test('cinema fade covers camera cut and panorama remains bounded',()=>{
  assert.equal(panoramaOffset(0),0);assert.ok(Math.abs(panoramaOffset(PAN_MS/2)-.12)<1e-8);assert.ok(Math.abs(panoramaOffset(PAN_MS))<1e-8);
  for(let t=0;t<=FADE_MS;t++){const f=fadeFrame(t);assert.ok(f.opacity>=0&&f.opacity<=1);}
 });
+
+import {auditGroups,validBeam} from '../src/geometry-audit.js';
+test('exact duplicates only are removed; invalid geometry is counted',()=>{
+ const a=[0,1,2,3,4,5,0],b=[0,1,2,3,4,5,.001];
+ const groups=new Map([['a',{a:[a,a.slice(),b,[0,0,0,0,1,1,0]]}],['b',{a:[a.slice()]}]]);
+ const beam={a:[0,0,0],b:[1,2,3],r:.05};
+ const beams=new Map([['steel',{items:[beam,{a:beam.b,b:beam.a,r:.05},{...beam,r:.06}]}]]);
+ const r=auditGroups(groups,beams);assert.equal(r.duplicates,2);assert.equal(r.invalid,1);assert.equal(r.boxesAfter,3);assert.equal(r.beamsAfter,2);
+ assert.equal(groups.get('a').a[1],b);assert.equal(validBeam([0,0,0],[0,0,0],1),false);
+});

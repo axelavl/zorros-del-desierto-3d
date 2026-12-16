@@ -1,4 +1,4 @@
-# Control de fidelidad por zona — R52
+# Control de fidelidad por zona — R53
 Fuentes: fotos reales aportadas, Street View julio 2026 y vídeo de proyecto de 124 s. Prevalece lo construido; cotas estimadas.
 
 | Zona | Aplicado | Por confirmar |
@@ -10,7 +10,7 @@ Fuentes: fotos reales aportadas, Street View julio 2026 y vídeo de proyecto de 
 | Pacífico / VIP | Geometría anterior conservada, pasarela y retornos de baranda R42, vidrio angular R47 | Planta de palcos y escaleras de servicio |
 | Cubiertas | Canto continuo de prolongaciones y retícula de dos paños por módulo R42 | Espesor y retícula exactos |
 | Iluminación | Halo moderado | Luz exterior lineal conceptual no confirmada |
-| Móvil | Perfiles y ahorro, materiales ligeros R47, animación reducida R48, presupuesto táctil e índices diferidos R49 | Build, WebGL, FPS y despliegue |
+| Móvil | Perfiles y ahorro, materiales ligeros R47, animación reducida R48, presupuesto táctil e índices diferidos R49 | R53: deduplicación, materiales compartidos, métricas y smoke tests; resultados CI/WebGL, FPS físicos y despliegue pendientes |
 
 | Entorno Bilbao / parque | Piscinas, pavimentos, rejas azules, toboganes y áreas de descanso R43 | Cotas, ubicación interna, accesos y cierres del recinto exactos |
 | Calles y veredas | Bandas continuas, juntas y alumbrado ilustrativo R44 | Trazado georreferenciado, cruces y luminarias reales |

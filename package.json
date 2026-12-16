@@ -1,6 +1,6 @@
 {
   "name": "zorros-del-desierto-3d",
-  "version": "4.0.35",
+  "version": "4.0.36",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,13 +8,15 @@
     "build": "vite build",
     "preview": "vite preview",
     "prebuild": "node scripts/prepare-materials.mjs",
-    "test": "node --test tests/geometry.test.js"
+    "test": "node --test tests/geometry.test.js",
+    "test:browser": "node scripts/smoke-browser.mjs"
   },
   "dependencies": {
     "three": "0.180.0"
   },
   "devDependencies": {
-    "vite": "7.2.2"
+    "vite": "7.2.2",
+    "playwright": "1.51.1"
   },
   "engines": {
     "node": ">=22.12.0"

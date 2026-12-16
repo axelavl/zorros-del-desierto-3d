@@ -16,7 +16,7 @@ export function createNavigation({T,camera,controls,canvas,panel,toggle,reset,sp
  const held=new Map(),keys=new Set(),direction=new T.Vector3(),offset=new T.Vector3();
  const buttons=Array.from(panel.querySelectorAll('[data-move]'));
  let last=null,moved=false,heading=[0,-1],lastReadout=-Infinity,blocked=false,walking=null,notice='';
- function clear(){held.clear();keys.clear();buttons.forEach(b=>b.classList.remove('moving'));}
+ function clear(){held.clear();keys.clear();last=null;buttons.forEach(b=>b.classList.remove('moving'));}
  function axes(){const a=new Set([...held.values(),...Array.from(keys,k=>bindings[k]).filter(Boolean)]);
   return [Number(a.has('forward'))-Number(a.has('back')),Number(a.has('right'))-Number(a.has('left')),Number(a.has('up'))-Number(a.has('down'))];
  }
@@ -32,6 +32,7 @@ export function createNavigation({T,camera,controls,canvas,panel,toggle,reset,sp
  function translate(a,dt){
   if(walking)a=[a[0],a[1],0];
   if(!a.some(Boolean)&&!walking)return;
+  if(!walking&&dt<=0)return;
   camera.getWorldDirection(direction);if(Math.hypot(direction.x,direction.z)>.001)heading=[direction.x,direction.z];
   const fast=keys.has('ShiftLeft')||keys.has('ShiftRight');
   const velocity=walking?Math.min(Number(speed.value)*(fast?1.4:1),fast?3.2:2.3):Number(speed.value)*(fast?2:1);
