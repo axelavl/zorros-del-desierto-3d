@@ -9,3 +9,6 @@ Consulta DEPLOY.md para las instrucciones de despliegue.
 
 ## Beta 3.1
 Visor Three.js con arquitectura preliminar, plano numerado recuperado (3.948 Andes, 2.523 Pacífico, 214 VIP), controles y cámaras. Estadio vacío; no se publican fotografías. El diagnóstico original permanece en /diagnostico.html. El despliegue usa Workers Static Assets (dist).
+
+## Beta 3.2
+Materiales procedurales, entorno desértico aproximado, reflejos, estructuras agrupadas, sombras estáticas, partido opcional con espectadores y jugadores sintéticos, lienzos y marcador simulado. Los personajes son prototipos geométricos, no modelos fotorrealistas. Sin imágenes de terceros.
