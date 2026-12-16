@@ -63,3 +63,20 @@ test('aquatic park pools stay within park footprint',()=>{for(const p of Object.
 
 import {roads,streetRibbon,ribbonEdges,overlapsRoad,exteriorLights} from '../src/street-layout.js';
 test('street ribbons are continuous and finite at curves',()=>{for(const r of roads){const g=streetRibbon(r.points,-r.half,r.half);assert.equal(g.vertices.length,r.points.length*4);assert.equal(g.indices.length,(r.points.length-1)*6);assert.ok(g.vertices.every(Number.isFinite));for(const v of g.indices)assert.ok(v>=0&&v<g.vertices.length/2);}assert.ok(overlapsRoad(-98,0));assert.equal(overlapsRoad(0,0),false);assert.ok(exteriorLights().length>0);});
+
+import {createCollisionIndex,boxDistance} from '../src/camera-collision.js';
+test('camera collision stops at wall, slides and passes an open doorway',()=>{
+ const c=createCollisionIndex();c.addBox(0,1.5,0,.15,3,4);
+ const hit=c.resolve([-2,1.5,0],[2,1.5,0]);assert.ok(hit.blocked&&hit.position[0]<0);
+ const slide=c.resolve([-1,1.5,-1],[1,1.5,1]);assert.ok(slide.blocked&&slide.position[2]>.8);
+ const door=createCollisionIndex();door.addBox(0,1.5,-2,.15,3,2);door.addBox(0,1.5,2,.15,3,2);
+ assert.equal(door.resolve([-2,1.5,0],[2,1.5,0]).blocked,false);
+ assert.equal(c.resolve([0,1.5,0],[-2,1.5,0]).blocked,false);
+});
+test('camera collision detects rotated boxes and slim railing beams',()=>{
+ const c=createCollisionIndex();c.addBox(0,1.5,0,.1,3,3,Math.PI/4);
+ assert.ok(c.resolve([-2,1.5,0],[2,1.5,0]).blocked);
+ const b=createCollisionIndex();b.addBeam([-2,1,0],[2,1,0],.04);
+ assert.ok(b.resolve([0,1,-2],[0,1,2]).blocked);
+ assert.equal(b.resolve([0,2,-2],[0,2,2]).blocked,false);
+});

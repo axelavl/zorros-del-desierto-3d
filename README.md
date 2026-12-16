@@ -163,3 +163,7 @@ Se reemplazan los óvalos genéricos por piscina principal alargada de extremos 
 
 ## 4.0.27 · R44 — calles, aceras y agua
 Se conservan las alineaciones aproximadas y se reemplazan los tramos de calzada superpuestos por bandas continuas con uniones en curvas, aceras a nivel elevado, juntas y cruces. Se excluyen edificios procedurales y árboles nuevos de la huella vial; se añade alumbrado exterior ilustrativo con emisión horaria sin luces dinámicas adicionales. Se corrige la superficie del borde de piscina con un hueco real para que no tape el agua, y se alinean interrupciones de pasamanos y barrotes. Cámaras Matta y piscinas a pie. No es un levantamiento topográfico; no se han comprobado colisiones de cámara ni WebGL/despliegue.
+
+
+## 4.0.28 · R45 — navegación protegida
+Selector Protegido/Libre en todas las vistas, con protección predeterminada en cámaras interiores y libre en órbita. Índice espacial de cajas orientadas y perfiles de la arquitectura existente, más respaldos aproximados de butacas; evita atravesar obstáculos estáticos durante el desplazamiento, con subpasos y deslizamiento lateral. Permite salir de una posición inicial solapada si no aumenta la penetración. Sin gravedad, colisiones dinámicas de público ni cobertura completa de elementos exteriores ajenos a los lotes geométricos principales. No modifica geometría ni asientos. Pruebas matemáticas de muro, abertura, giro y perfiles; no prueba WebGL ni rendimiento móvil real.
