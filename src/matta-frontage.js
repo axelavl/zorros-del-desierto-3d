@@ -34,8 +34,7 @@ export function addMattaFrontage({S,put,beam,world,mat,concrete,rust,steel,corri
   if(p.l-.48>cursor)spans.push([cursor,p.l-.48]);cursor=p.h+.48;
  }
  if(cursor<38.05)spans.push([cursor,38.05]);
- // Opaque narrow lower skirt, upper perforated screen remains as modeled.
- S(side,0,10.98,76.19,77,.95,.14,rust,false);
+ // Gallery panel lower edge and hardware are shared with Norte in gallery-panels.js.
  // Broad continuous concrete apron, stopping at Matta's existing curb.
  const xmin=-92.08,xmax=-76.38,zmin=-38.15,zmax=25.0;
  put(paving,(xmin+xmax)/2,.015,(zmin+zmax)/2,xmax-xmin,.16,zmax-zmin,0,false);
@@ -79,3 +78,4 @@ export function addMattaFrontage({S,put,beam,world,mat,concrete,rust,steel,corri
  for(const u of supports.filter((_,i)=>i%2===0))S(side,u,2.75,73.91,.20,.24,.11,corridorLamp,false);
  return {supports:supports.length,serviceBays:spans.length,ticketWindows:8};
 }
+

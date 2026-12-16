@@ -12,8 +12,9 @@ export function frameBounds(p,t,points,aspect,margin=1.12){
  return Math.max(50,Math.min(155,2*Math.atan(limit*margin)*180/Math.PI));
 }
 export function galleryBounds(g,side){
- const points=[],sign=Math.sign(side),top=1+(g.rows-1)*g.rise+.48+g.rearScreenHeight,rear=g.front+g.rows*g.depth;
+ const points=[],sign=Math.sign(side),top=1+(g.rows-1)*g.rise+g.rearScreenBaseOffset+g.rearScreenHeight,rear=g.front+g.rows*g.depth;
  for(const x of [g.front,rear])for(const z of [-g.length/2,g.length/2])for(const y of [0,x===g.front?3.5:top])points.push([sign*x,y,z]);
  if(side===-2){const s=g.score;for(const y of [s.y-s.h/2,s.y+s.h/2])for(const z of [s.u-s.w/2,s.u+s.w/2])points.push([-s.v+.161,y,z]);}
  return points;
 }
+

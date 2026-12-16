@@ -270,3 +270,6 @@ Ocho escaleras de galerías Norte y Sur reconstruidas como vuelos directos de un
 
 ## Beta 4.0.56 · R73
 Andes adopta el mismo acceso directo de Norte y Sur: seis vuelos rectos de un nivel, retranqueados bajo la tribuna, con umbral bajo en la explanada y pasamanos grises. Se conservan las salidas y escaleras interiores, Pacífico y las 6.685 butacas numeradas. Pruebas de subida y bajada en los seis accesos y nueva cámara de detalle. Dimensiones interpretativas.
+
+## Beta 4.0.57 · R74
+Reconstrucción de los paneles superiores de las galerías Norte y Sur según 99333, 99334, 99358, 99369 y las vistas exteriores del dron: cuarenta paños de chapa cobriza con perforaciones finas, nervaduras verticales, cuatro travesaños, perfiles y diagonales visibles. Borde inferior unido a la grada, continuidad con los dos cierres diagonales de esquina y marcador Sur rebajado respecto al coronamiento. Sin cubierta sobre las galerías. Las perforaciones permiten ver el cielo y el entorno con filtrado a distancia; la barrera física se conserva en navegación. Dos cámaras de detalle, sin alterar accesos ni asientos. Geometría, modulación, color y perforación interpretativos.

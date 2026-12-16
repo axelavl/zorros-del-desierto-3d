@@ -542,3 +542,35 @@ test('Andes: all six rear access flights ascend directly within the stand, with 
  }
  assert.equal(cameraCategory('escalerasAndes'),'exterior');
 });
+
+import {galleryScreenLayout,panelSample,addGalleryPanels,createGalleryPanelMaterial,galleryPanelViews} from '../src/gallery-panels.js';
+import {cornerBays} from '../src/canopy-details.js';
+import * as Three from 'three';
+test('Gallery screens use continuous framed perforated panels with a lower edge anchored to the deck',()=>{
+ const g=galleryScreenLayout(G);
+ assert.equal(g.count,20);assert.equal(g.bays[0].a,-G.length/2);assert.equal(g.bays.at(-1).b,G.length/2);
+ assert.ok(g.base<g.deck&&g.deck-g.base<.5&&g.top-g.deck>2.9&&g.top-g.deck<3.5);
+ for(let i=0;i<g.bays.length-1;i++)assert.ok(Math.abs(g.bays[i].b-g.bays[i+1].a)<1e-9);
+ for(const side of [-2,2]){
+  const a=cornerBays(side,G)[0];
+  assert.ok(Math.abs(a.a[0]-Math.sign(side)*g.v)<.001);
+  assert.ok(Math.abs(a.a[1]-g.top)<.001&&Math.abs(a.d[1]-g.base)<.001);
+ }
+ assert.ok(G.score.y-G.score.h/2>g.base&&G.score.y+G.score.h/2-g.top<1.3);
+ let openUpper=0,openLower=0;
+ for(let y=0;y<100;y++)for(let x=0;x<100;x++){
+  const u=(x+.5)/100,v=(y+.5)/100;
+  if(panelSample(u,.25+.7*v).open)openUpper++;
+  if(panelSample(u,.18*v).open)openLower++;
+ }
+ assert.ok(openUpper>3500&&openUpper<5500&&openLower>1500&&openLower<openUpper);
+ const meshMaterial=createGalleryPanelMaterial(Three,2);
+ assert.ok(meshMaterial.transparent&&!meshMaterial.depthWrite&&meshMaterial.alphaMap.generateMipmaps);
+ assert.equal(meshMaterial.alphaMap.image.data[3],255);
+ const scene=new Three.Scene(),beams=[];
+ const built=addGalleryPanels(Three,scene,G,{S:()=>{},beam:(a,b,w)=>{assert.ok(Math.hypot(...a.map((x,i)=>x-b[i]))>0&&w>0);beams.push(w);},world:(s,u,y,v)=>[Math.sign(s)*v,y,u],concrete:0,frame:0,bracing:0,material:meshMaterial});
+ assert.equal(scene.children.length,40);assert.equal(built.sheets,40);assert.equal(built.rails,4);
+ assert.ok(scene.children.every(m=>m.material===meshMaterial&&m.geometry.type==='PlaneGeometry'));
+ for(const k of Object.keys(galleryPanelViews))assert.equal(cameraCategory(k),'galerias');
+ meshMaterial.alphaMap.dispose();meshMaterial.map.dispose();meshMaterial.dispose();
+});
