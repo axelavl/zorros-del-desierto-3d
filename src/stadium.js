@@ -23,6 +23,10 @@ function noiseTexture(kind){const c=document.createElement('canvas');c.width=c.h
 const concrete=mat(0xbab8b0,.94),cTex=surfaceTexture(T,renderer,'concrete');cTex.repeat.set(6,1);concrete.map=cTex;concrete.bumpMap=cTex;concrete.bumpScale=.028;
 const sand=mat(0xc2aa88),track=mat(0x68736c),white=mat(0xf2f3e8),steel=mat(0x9ba6a7,.45,.65),rust=mat(0x895138,.75,.3),roof=mat(0xa16e4f,.83,.25),yellow=mat(0xd5a629,.75),dark=mat(0x323c3d),glass=mat(0x547580,.22,.55);
 const roofTex=surfaceTexture(T,renderer,'roof');roofTex.repeat.set(30,8);roof.map=roofTex;roof.bumpMap=roofTex;roof.bumpScale=.035;glass.roughness=.14;glass.envMapIntensity=.85;
+// Perforations are represented by alpha-tested texture, not thousands of holes.
+const holes=document.createElement('canvas');holes.width=holes.height=128;const hx=holes.getContext('2d');hx.fillStyle='#fff';hx.fillRect(0,0,128,128);hx.fillStyle='#000';for(let y=4;y<128;y+=8)for(let x=4;x<128;x+=8){hx.beginPath();hx.arc(x,y,2.1,0,Math.PI*2);hx.fill()}
+const holeMap=new T.CanvasTexture(holes);holeMap.wrapS=holeMap.wrapT=T.RepeatWrapping;holeMap.repeat.set(2,12);roof.alphaMap=holeMap;roof.alphaTest=.48;roof.side=T.DoubleSide;
+const lamp=new T.MeshStandardMaterial({color:0xe9e4d0,roughness:.26,metalness:.15,emissive:0xffecd1,emissiveIntensity:.08});
 const orange=0xe95c19,ivory=0xe4e2db;addLandscape(T,scene);
 const unit=new T.BoxGeometry(1,1,1),groups=new Map(),dummy=new T.Object3D(),Y=new T.Vector3(0,1,0);
 function put(m,x,y,z,w,h,d,rot=0,shadow=true){let key=m.uuid+':'+shadow;if(!groups.has(key))groups.set(key,{m,shadow,a:[]});groups.get(key).a.push([x,y,z,w,h,d,rot]);}
@@ -64,26 +68,103 @@ S(side,0,.6,front-1.25,len,1.2,.25,concrete);
 S(side,0,top+.45,back-.25,len,1.2,.22,rust);
 for(let u=-len/2;u<=len/2+.1;u+=2.15){S(side,u,1.78,front-1.32,.065,1.2,.065,steel,false);if(u+2.15<=len/2)for(let yy of [1.28,1.65,2.23])S(side,u+1.075,yy,front-1.32,2.15,.035,.035,steel,false)}
 for(const u of aisles)for(const delta of [-.65,.65]){beam(world(side,u+delta,1.9,front-.3),world(side,u+delta,top+.7,back-.3),.055);for(let r=0;r<rows-1;r+=4){let y=1+r*.49,v=front+r*.86;beam(world(side,u+delta,y,v),world(side,u+delta,y+1,v),.045)}}
-if(!end){let h=top+(side===-1?5:3.1),r0=front+1.5,r1=back+2;S(side,0,h+.27,(r0+r1)/2,len+1,.14,r1-r0,roof);
-for(let v=r0;v<=r1;v+=2.3)beam(world(side,-len/2,h-.1,v),world(side,len/2,h-.1,v),.10,rust);
-for(let u=-len/2+2;u<len/2-5.1;u+=5.1){beam(world(side,u,h-.28,r0),world(side,u+5.1,h-.28,r0+4),.075,rust);beam(world(side,u+5.1,h-.28,r0+4),world(side,u,h-.28,r0+8),.075,rust);}for(let u=-len/2+2;u<len/2;u+=5.1){let a=world(side,u,h-.25,r0),b=world(side,u,h-.25,r1);beam(a,b,.13,rust);beam(world(side,u,h-1.4,r1),a,.09,rust);beam(world(side,u,top+.4,r1),world(side,u,h+.25,r1),.16,rust)}for(let u=-42;u<=42;u+=28){beam(world(side,u,h+.3,r1),world(side,u,h+4.2,r1),.25,steel);S(side,u,h+4.2,r1,4.4,1.2,.5,dark);for(let j=0;j<5;j++)S(side,u-1.7+j*.85,h+4.2,r1-.34,.68,.76,.12,white,false)}}
+if(!end){
+const h=top+(side===-1?5:3.1),r0=front+1.5,r1=back+2;
+// Roof modules with perforated copper-colored skin and structural trusses.
+const panelWidth=(len+1)/22;
+for(let i=0;i<22;i++){const u=-(len+1)/2+panelWidth*(i+.5);S(side,u,h+.27,(r0+r1)/2,panelWidth-.045,.095,r1-r0,roof);}
+S(side,0,h+.23,r0-.09,len+1,.50,.16,rust);
+S(side,0,h+.23,r1+.09,len+1,.42,.16,rust);
+for(let v=r0;v<=r1;v+=1.65)beam(world(side,-len/2,h-.11,v),world(side,len/2,h-.11,v),.095,rust);
+for(let u=-len/2+2;u<len/2;u+=5.1){
+ const a=world(side,u,h-.23,r0),b=world(side,u,h-.23,r1);
+ beam(a,b,.13,rust);beam(world(side,u,h-1.35,r1),a,.10,rust);beam(world(side,u,top+.4,r1),world(side,u,h+.25,r1),.19,rust);
+ for(let v=r0;v+2.2<=r1;v+=2.2){let yy=h-.23,lower=h-.50-1.02*(v-r0)/(r1-r0);beam(world(side,u,yy,v),world(side,u,lower,v+2.2),.055,rust);beam(world(side,u,lower,v+2.2),world(side,u,yy,v+2.2),.045,rust)}
+}
+// Four pairs of individual floodlight masts on the long stands.
+for(const center of [-42,-14,14,42])for(const offset of [-1.15,1.15]){
+ const u=center+offset,mastTop=h+6.1;beam(world(side,u,h+.32,r1-.28),world(side,u,mastTop,r1-.28),.14,rust);
+ for(let j=0;j<4;j++){let yy=mastTop-j*.68;S(side,u,yy,r1-.42,.58,.33,.29,dark);S(side,u,yy,r1-.585,.46,.23,.045,lamp,false);}
+}
+}
+// Perimeter circulation: raised front wall, steel stairs, yellow nosings and landing rails.
+// Stairs are aligned with the existing aisles; seating coordinates are unchanged.
+for(const u of aisles){
+ const v=front-1.65;S(side,u,1.04,v,1.18,.13,.85,steel,false);
+ for(let k=0;k<6;k++){const yy=.19+(k+1)*.145,vv=v-1.58+k*.24;S(side,u,yy,vv,1.12,.075,.25,steel,false);S(side,u,yy+.04,vv-.106,1.12,.025,.045,yellow,false);}
+ for(const dx of [-.63,.63]){
+ beam(world(side,u+dx,.22,v-1.70),world(side,u+dx,1.04,v-.22),.09,steel);
+ beam(world(side,u+dx,1.13,v-1.70),world(side,u+dx,1.94,v-.22),.045,steel);
+ for(const k of [0,3,6]){let vv=v-1.70+k*.246,yy=.22+k*.137;beam(world(side,u+dx,yy,vv),world(side,u+dx,yy+.9,vv),.045,steel)}
+ }
+}
+
 }
 for(const sec of plan.vip)sec.rows.forEach((nums,r)=>nums.forEach(n=>{const rr=20-r;mapped.push({side:-1,u:(n-29)*.49,y:1+rr*.49,v:39+rr*.86,col:0xc4b59b,vip:true})}));
 for(let r=17;r<=20;r++){const y=1+r*.49,v=39+r*.86;S(-1,0,y/2,v,30,y,.87,concrete)}
-for(let i=0;i<20;i++){const u=-49+i*5.15;S(-1,u,13.1,58,4.95,1.95,.15,glass);S(-1,u,12.0,58,5.05,.27,.3,concrete);S(-1,u-2.5,13.1,57.9,.11,2.05,.24,steel);S(-1,u,14.25,58,5.15,.25,3.5,concrete)}
-S(-1,0,11.8,58.5,112,3.3,.8,concrete);
+// Pacifico: continuous enclosed suite frontage, two mullions per module, balcony and VIP railing.
+const frame=mat(0xd1d5d2,.52,.32),windowDark=mat(0x26383e,.34,.12),upholstery=mat(0xb9ad96,.91);
+S(-1,0,11.8,58.65,112,3.3,.7,concrete);
+for(let i=0;i<20;i++){const u=-49+i*5.15;
+ S(-1,u,13.12,57.94,4.95,1.95,.22,windowDark);
+ for(const offset of [-1.24,1.24])S(-1,u+offset,13.12,57.75,2.37,1.72,.055,glass);
+ for(const offset of [-2.48,0,2.48])S(-1,u+offset,13.12,57.65,.085,2.04,.13,frame,false);
+ for(const yy of [12.17,13.15,14.07])S(-1,u,yy,57.65,4.95,.065,.13,frame,false);
+ S(-1,u,12.0,57.8,5.05,.26,.8,concrete);
+ S(-1,u,14.25,58,5.15,.25,3.5,concrete);
+}
+const vipFront=39+17*.86-.64,vipFloor=1+17*.49;
+S(-1,0,vipFloor-.17,vipFront,30.1,.25,.7,concrete);
+for(let u=-15;u<=15.01;u+=1.5){S(-1,u,vipFloor+.59,vipFront,.055,1.10,.055,frame,false)}
+for(const y of [.14,.55,1.13])S(-1,0,vipFloor+y,vipFront,30.1,.045,.045,frame,false);
+for(let u=-14.7;u<=14.7;u+=.18)S(-1,u,vipFloor+.53,vipFront,.012,.89,.012,frame,false);
+
 for(const side of [-1,1,-2,2]){
 const len=Math.abs(side)===2?77:112,front=Math.abs(side)===2?58:39;
 for(let u=-len/2;u<=len/2;u+=.32)S(side,u,1.69,front-1.30,.018,.94,.018,steel,false);
 for(let h=1.25;h<2.14;h+=.18)S(side,0,h,front-1.30,len,.015,.015,steel,false);
 }
-for(const u of [-12,12]){S(-1,u,.68,35.9,12,1.22,1.8,glass);S(-1,u,2.05,35.9,12.3,.12,2.05,rust);for(let x=u-5.4;x<u+6;x+=.8)S(-1,x,.65,36.4,.55,.55,.42,dark);}
+// Recessed team benches with open fronts and individual upholstered seats.
+const benchSeat=mat(0x393e40,.83),benchBack=mat(0x4c5254,.74),benchGlass=mat(0x66818c,.19,.32);
+for(const u of [-12,12]){
+ S(-1,u,.17,35.95,12.4,.19,2.1,concrete);S(-1,u,1.05,36.85,12.2,1.8,.08,benchGlass);
+ S(-1,u,2.05,35.95,12.35,.10,2.1,rust);
+ for(const du of [-6,6]){S(-1,u+du,1.1,35.95,.09,1.9,2.05,benchGlass);}
+ for(let x=u-5.4;x<u+5.7;x+=.72){S(-1,x,.46,36.23,.61,.11,.48,benchSeat);S(-1,x,.84,36.46,.61,.63,.10,benchBack);S(-1,x,.28,36.23,.12,.32,.15,steel,false);}
+ for(let x=u-6;x<=u+6;x+=2){S(-1,x,1.15,36.80,.055,1.85,.07,steel,false);}
+}
 S(-1,0,1.42,40.2,2.8,2.8,2.5,dark);
 const portalMat=mat(0xe87529,.72,.08);
 for(const x of [-1.65,1.65]){beam([x,.17,-38.2],[x,2.4,-38.2],.22,portalMat);beam([x,.17,-40.4],[x,2.4,-40.4],.22,portalMat)}
 for(let j=0;j<20;j++){const a=j*Math.PI/20,b=(j+1)*Math.PI/20;for(const z of [-38.2,-40.4])beam([1.65*Math.cos(a),2.4+.8*Math.sin(a),z],[1.65*Math.cos(b),2.4+.8*Math.sin(b),z],.22,portalMat)}
-for(let j=0;j<=20;j++){const a=j*Math.PI/20;beam([1.65*Math.cos(a),2.4+.8*Math.sin(a),-38.2],[1.65*Math.cos(a),2.4+.8*Math.sin(a),-40.4],.13,portalMat)}
+for(let j=0;j<=20;j++){const a=j*Math.PI/20;beam([1.65*Math.cos(a),2.4+.8*Math.sin(a),-38.2],[1.65*Math.cos(a),2.4+.8*Math.sin(a),-40.4],.09,portalMat)}
+// Continuous orange tunnel lining, leaving the field-facing opening free.
+const tunnelPositions=[],tunnelIndices=[];
+const profile=[[-1.65,.17],[-1.65,2.4],...Array.from({length:25},(_,j)=>{const a=Math.PI-j*Math.PI/24;return [1.65*Math.cos(a),2.4+.8*Math.sin(a)]}),[1.65,.17]];
+for(const [x,y] of profile)tunnelPositions.push(x,y,-38.18,x,y,-40.42);
+for(let i=0;i<profile.length-1;i++){const k=i*2;tunnelIndices.push(k,k+1,k+2,k+1,k+3,k+2)}
+const tunnelGeometry=new T.BufferGeometry();tunnelGeometry.setAttribute('position',new T.Float32BufferAttribute(tunnelPositions,3));tunnelGeometry.setIndex(tunnelIndices);tunnelGeometry.computeVertexNormals();
+const lining=new T.Mesh(tunnelGeometry,new T.MeshStandardMaterial({color:0xb9521c,roughness:.79,side:T.DoubleSide}));lining.castShadow=true;lining.receiveShadow=true;scene.add(lining);
+for(const x of [-1.57,1.57])beam([x,1.08,-38.18],[x,1.08,-40.42],.042,steel);
+S(-1,0,.12,39.25,3.2,.10,2.15,track,false);
+// Dark scoreboard cabinet with visible supports and trim.
 S(-2,0,13.8,77,9.8,5.7,.7,dark);
+for(const u of [-3.6,3.6]){beam(world(-2,u,10.9,77.3),world(-2,u,16.7,77.3),.22,steel);beam(world(-2,u,11.0,77.4),world(-2,u,8.6,79.3),.13,steel)}
+for(const u of [-4.76,4.76])S(-2,u,13.8,76.58,.12,5.32,.15,steel,false);
+for(const yy of [11.15,16.45])S(-2,0,yy,76.58,9.6,.12,.15,steel,false);
+// Rear facade: copper screen panels and braced supporting columns, with open corners.
+for(const side of [-1,1,-2,2]){
+ const end=Math.abs(side)===2,len=end?77:112,front=end?58:39,rows=side===-1?22:21,v=front+rows*.86,top=1+rows*.49;
+ for(let u=-len/2+2;u<len/2-1;u+=5.1){
+  S(side,u,top+.63,v+.12,4.94,1.5,.085,roof,false);
+  beam(world(side,u-2.43,top-.15,v+.17),world(side,u-2.43,top+1.42,v+.17),.055,rust);
+  beam(world(side,u-2.4,top-.12,v+.20),world(side,u+2.4,top+1.35,v+.20),.04,rust);
+  beam(world(side,u,.0,v+2.8),world(side,u,top-.10,v+.4),.38,concrete);
+  beam(world(side,u,top-.1,v+.4),world(side,u,.3,v-.6),.24,concrete);
+ }
+ S(side,0,top+1.45,v+.16,len,.10,.14,rust,false);
+}
+
 function labelTexture(){const c=document.createElement('canvas');c.width=1024;c.height=512;let x=c.getContext('2d');x.fillStyle='#192024';x.fillRect(0,0,1024,512);x.fillStyle='#ed792d';x.font='bold 78px Arial';x.textAlign='center';x.fillText('ZORROS DEL DESIERTO',512,120);x.fillStyle='#eee';x.font='bold 110px Arial';x.fillText('COBRELOA',512,300);x.font='40px Arial';x.fillText('CALAMA',512,400);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;return tex}
 const screen=new T.Mesh(new T.PlaneGeometry(9.3,5.1),new T.MeshBasicMaterial({map:labelTexture()}));screen.position.set(-76.61,13.8,0);screen.rotation.y=Math.PI/2;scene.add(screen);
 finish();finishBeams();
@@ -138,8 +219,8 @@ function rows(){let s=plan[$('tribune').value][+$('sector').value-1];fill($('row
 function nums(){let s=plan[$('tribune').value][+$('sector').value-1];fill($('seat'),s.rows[+$('row').value].map(n=>[n,n]))}
 $('tribune').onchange=sectors;$('sector').onchange=rows;$('row').onchange=nums;sectors();
 $('go').onclick=()=>{let tab=$('tribune').value,r=+$('row').value,n=+$('seat').value,side=tab==='andes'?1:-1,rr=tab==='vip'?20-r:r,u=tab==='vip'?(n-29)*.49:(n-114.5)*.48;enter({name:tab.toUpperCase()+' · sector '+$('sector').value+' · '+$('row').selectedOptions[0].text+' · '+n,p:world(side,u,1+rr*.49+1.45,39+rr*.86),t:[0,1,0]});document.querySelectorAll('[data-view]').forEach(b=>b.classList.remove('active'));canvas.scrollIntoView({block:'nearest'})};
-let frames=0,t0=performance.now();document.addEventListener('visibilitychange',()=>{frames=0;t0=performance.now();slowWindows=fastWindows=0});renderer.setAnimationLoop(t=>{if(document.hidden)return;if(controls.enabled)controls.update();seatLOD.update(camera,t);match.update(t,camera);renderer.render(scene,camera);frames++;if(t-t0>1800){const fps=Math.round(frames*1000/(t-t0));$('status').textContent='Beta 3.5.0 · '+fps+' FPS · '+adaptiveRatio.toFixed(2)+'×';$('perf').textContent='Three.js r'+T.REVISION+' · '+renderer.info.render.calls+' llamadas · '+renderer.info.render.triangles.toLocaleString('es-CL')+' triángulos · '+seatLOD.nearSeats.toLocaleString('es-CL')+' asientos de alta definición · '+canvas.width+' × '+canvas.height+' px';if($('quality').value==='auto'){slowWindows=fps<29?slowWindows+1:0;fastWindows=fps>53?fastWindows+1:0;let next=adaptiveRatio;if(slowWindows>=2)next=Math.max(Math.min(devicePixelRatio,1),adaptiveRatio-.15);else if(fastWindows>=4)next=Math.min(devicePixelRatio,1.65,adaptiveRatio+.10);if(Math.abs(next-adaptiveRatio)>.001){adaptiveRatio=next;renderer.setPixelRatio(next);resize();slowWindows=fastWindows=0}}frames=0;t0=t}});
-window.__zdd={version:'3.5.0-beta',seatBlocks:seatLOD.blocks,crowdBlocks:match.crowd.blocks,seatTotal,totals,gallerySeats:gallery.length,matchFans:match.count,matchPlayers:match.players,renderer:'Three.js r'+T.REVISION};
+let frames=0,t0=performance.now();document.addEventListener('visibilitychange',()=>{frames=0;t0=performance.now();slowWindows=fastWindows=0});renderer.setAnimationLoop(t=>{if(document.hidden)return;if(controls.enabled)controls.update();seatLOD.update(camera,t);match.update(t,camera);renderer.render(scene,camera);frames++;if(t-t0>1800){const fps=Math.round(frames*1000/(t-t0));$('status').textContent='Beta 3.6.0 · '+fps+' FPS · '+adaptiveRatio.toFixed(2)+'×';$('perf').textContent='Three.js r'+T.REVISION+' · '+renderer.info.render.calls+' llamadas · '+renderer.info.render.triangles.toLocaleString('es-CL')+' triángulos · '+seatLOD.nearSeats.toLocaleString('es-CL')+' asientos de alta definición · '+canvas.width+' × '+canvas.height+' px';if($('quality').value==='auto'){slowWindows=fps<29?slowWindows+1:0;fastWindows=fps>53?fastWindows+1:0;let next=adaptiveRatio;if(slowWindows>=2)next=Math.max(Math.min(devicePixelRatio,1),adaptiveRatio-.15);else if(fastWindows>=4)next=Math.min(devicePixelRatio,1.65,adaptiveRatio+.10);if(Math.abs(next-adaptiveRatio)>.001){adaptiveRatio=next;renderer.setPixelRatio(next);resize();slowWindows=fastWindows=0}}frames=0;t0=t}});
+window.__zdd={version:'3.6.0-beta',seatBlocks:seatLOD.blocks,crowdBlocks:match.crowd.blocks,seatTotal,totals,gallerySeats:gallery.length,matchFans:match.count,matchPlayers:match.players,renderer:'Three.js r'+T.REVISION};
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();$('status').textContent='Contexto gráfico perdido · recarga la página';renderer.setAnimationLoop(null)});
 }
 try{start()}catch(e){$('status').textContent='Error al iniciar: '+e.message;console.error(e)}

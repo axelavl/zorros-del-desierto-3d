@@ -24,3 +24,6 @@ Cielo procedural día/tarde, terreno desértico con laderas y crestas, público 
 
 ## Beta 3.5.0 · R04
 25 figuras procedurales (22 jugadores y 3 árbitros), articulación de brazos y piernas, equipaciones de portero diferenciadas y mallas instanciadas compartidas. Pelota con textura procedural. Movimiento ambiental, no simulación de juego reglamentaria. Pendiente de pruebas visuales y rendimiento real.
+
+## Beta 3.6.0 · R05
+Revisión arquitectónica según fotografías de referencia: cubiertas con trama perforada, cuatro pares de postes de iluminación por lateral, escaleras metálicas de acceso, casetas y barandas VIP, bancos abiertos, túnel naranja revestido y soportes de marcador. Geometría y medidas aproximadas; no se publican fotografías ni se modifican posiciones numeradas. Pendiente de verificación visual en dispositivo.
