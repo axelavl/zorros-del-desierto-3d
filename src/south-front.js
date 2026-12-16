@@ -2,12 +2,12 @@
 export const southFront={"v":57.6,"base":1.14,"vertical":1.84,"topRise":0.4,"topLean":0.28,"barrierV":56.94,"barrierHeight":1.32,"aisles":[-26,-9,9,26]};
 export const southBanners=[{"u":-18.35,"w":10.8,"words":"VAMOS ZORROS"},{"u":-0.85,"w":12,"words":"TE ALENTARÉ HASTA LA MUERTE"},{"u":16.65,"w":10.8,"words":"ARRIBA COBRELOA"}];
 export function addSouthFront(T,scene,{S,beam,world,mat,renderer}){
- const f=southFront,frame=mat(0x777a6e,.74,.36),foot=mat(0xbc4c27,.84,.18);
+ const f=southFront,frame=mat(0xb2b8b9,.70,.32),foot=mat(0xbc4c27,.84,.18);
  const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
  x.fillStyle='#000';x.fillRect(0,0,256,256);x.fillStyle='#fff';
  for(let i=0;i<256;i+=16)x.fillRect(i,0,2,256);for(let i=0;i<256;i+=64)x.fillRect(0,i,256,2);
  const tex=new T.CanvasTexture(c);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
- const meshMat=new T.MeshStandardMaterial({color:0x909087,alphaMap:tex,alphaTest:.37,side:T.DoubleSide,metalness:.42,roughness:.69});
+ const meshMat=new T.MeshStandardMaterial({color:0xb3b9ba,alphaMap:tex,alphaTest:.37,side:T.DoubleSide,metalness:.42,roughness:.69});
  const pos=[],uv=[],idx=[],L=(a,b,w,m=frame)=>beam(world(-2,...a),world(-2,...b),w,m);
  function panel(a,b,y0,y1,v0,v1){
   const k=pos.length/3;for(const p of [[a,y0,v0],[b,y0,v0],[b,y1,v1],[a,y1,v1]])pos.push(...world(-2,...p));

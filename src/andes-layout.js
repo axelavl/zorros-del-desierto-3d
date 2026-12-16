@@ -33,6 +33,7 @@ export function addAndesAccess(T,scene,{S,beam,world,mat,concrete,steel,dark,pla
     const xx=span[j]+(j===0?.055:-.055);
     L([x,y+.99,v],[xx,y+1.48,v+.86],.046);
     L([x,y+.24,v],[xx,y+.73,v+.86],.026);
+    for(const t of [.25,.50,.75]){const q=x+(xx-x)*t;L([q,y+.24+t*.49,v+t*.86],[q,y+.99+t*.49,v+t*.86],.014);}
    }
   }
  }
