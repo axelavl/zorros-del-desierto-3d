@@ -69,3 +69,6 @@ Plaza elevada, gradas y rampa, mural Cornejo (recorte de la imagen IA ya publica
 
 ## 4.0.2 · R19 — galerías según fotografías
 Cuatro pasillos por galería con dos peldaños amarillos por fila, accesos hundidos en filas 6–10 y escaleras laterales, barandas segmentadas, malla frontal cobriza de 1.58 m sobre murete, pantalla LED Sur centrada aproximadamente en u=1, 6.65×4.25 m, celosías posteriores de 3.05 m y unión estructural con las prolongaciones de Pacífico/Andes. Vistas de inspección frontal ?vista=frontalSur y ?vista=frontalNorte. Las galerías no tienen plano numerado; su geometría y medidas son aproximaciones fotográficas. El plano numerado no cambia. Pendiente de comprobación de geometría y aspecto en WebGL.
+
+## 4.0.3 · R20 — frente Sur a nivel de cancha
+Referencia visual 99694.jpg. Reja fija gris oliva con malla rectangular, tres travesaños y remate inclinado de 0.40 m; altura total 3.38 m desde la cota del modelo. Barreras independientes naranjas de 1.32 m con pies y paños de malla; lienzos naranjas con franja clara y letras oscuras, originales. Cuatro accesos libres en planta (validación de intervalos de lienzos). Nueva cámara ?vista=pieSur. Medidas estimadas, inclinación hacia cancha asumida. Sin cambios en plano de 6685 butacas. Pendiente de revisión visual.
