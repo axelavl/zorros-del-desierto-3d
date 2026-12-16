@@ -60,3 +60,6 @@ Se conserva una ficha de coordenadas del HTML original en reference/v211-layout.
 
 ## Beta 3.9.3 · R16
 Regla de peldaños por columna vacía del HTML v2.11; galerías con gradas continuas y pasillos originales. Barandas segmentadas para evitar cruces con asientos numerados; accesos de nivel medio únicamente en huecos suficientes. Baranda VIP a 1.02 m, ancho 28.7 m y cámara de butaca centralizada en source-layout.js; acceso directo VIP. Verificación de datos: 731 posiciones de peldaño, 0 solapamientos horizontales con butacas según ancho de modelo, 6685 asientos numerados intactos. No es una verificación de colisión 3D ni de renderizado. Medidas de la fuente aproximadas.
+
+## 4.0 · R17
+Visor visual independiente en /visual.html con diez escenas ilustrativas IA, zoom, desplazamiento y puntos de navegación. No son panoramas 360 ni fotos auténticas. Subir los diez JPG del paquete a public/panos/ con sus nombres intactos; la portada pasa automáticamente al visor visual si general.jpg carga. /3d.html mantiene las 6685 butacas y controles existentes. Sin recursos publicados la portada conserva el 3D y /visual.html permite carga local temporal. No requiere dependencias adicionales.
