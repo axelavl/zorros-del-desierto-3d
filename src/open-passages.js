@@ -1,3 +1,4 @@
+import {longEdge} from './access-rails.js';
 // Open-through access tunnels beneath the upper seating tiers.
 // Keep the deck under each numbered seat; only the concrete BELOW that deck is removed.
 export function openPassages(andesRows,pacLayout,G){
@@ -49,9 +50,9 @@ export function addOpenPassages(passages,{S,beam,world,concrete,steel,mat}){
  return Object.values(passages).reduce((n,p)=>n+p.length,0);
 }
 export function addEdgeRails({beam,world,steel}){
- // Outer concrete edge of Andes is ±56; seat shells end at ±54.70.
+ // Guard immediately follows the last seat column.
  // Continuous mesh-style protection follows the stepped profile at both ends.
- for(const u of [-55.65,55.65]){
+ for(const u of [-longEdge,longEdge]){
   const L=(a,b,w)=>beam(world(1,...a),world(1,...b),w,steel);
   for(let r=0;r<21;r++){
    const v=39+r*.86-.43,y=1+r*.49;

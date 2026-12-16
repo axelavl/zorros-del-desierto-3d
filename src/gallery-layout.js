@@ -4,4 +4,4 @@ export const galleryLayout={length:77,front:58,rows:21,depth:.86,rise:.49,aisles
 export function galleryPortal(r){return r>=galleryLayout.portalFirst&&r<=galleryLayout.portalLast}
 export function galleryClear(u,r){return galleryLayout.aisles.some(a=>Math.abs(a-u)<(galleryPortal(r)?galleryLayout.halfPortal+1.02:galleryLayout.halfAisle)+.23)}
 export function galleryStairSpans(u,r){const h=galleryLayout.halfPortal;return galleryPortal(r)?[[u-h-.95,u-h],[u+h,u+h+.95]]:[[u-.95,u+.95]]}
-export function galleryRails(u,r){const h=galleryLayout.halfPortal;return galleryPortal(r)?[u-h-.95,u-h,u+h,u+h+.95]:[u-.95,u+.95]}
+export function galleryRails(u,r){const h=galleryLayout.halfPortal;return galleryPortal(r)?[u-h-.035,u+h+.035]:[]}

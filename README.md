@@ -115,3 +115,7 @@ El cierre posterior de Sur (v=76.15) ocultaba la pantalla ubicada en v=76.55. Se
 
 ## 4.0.15 · R32 — encuadre verificable y acceso
 Se conserva la corrección física del marcador de R31, situado delante de la celosía. Encuadre de ambas galerías calculado mediante proyección de sus límites y las esquinas de la pantalla con margen de 12%; nuevas cámaras marcador y portones. Se une el umbral de los tres portones a la acera existente. Enlace de referencia al estadio real (coordenadas de OpenStreetMap https://www.openstreetmap.org/way/1057773844). Street View sigue sin estar disponible; no se modifican trazados ni se declaran medidas exactas. Pruebas de proyección y sintaxis; no render WebGL.
+
+
+## 4.0.16 · R33 — bordes y accesos
+Capturas 99727/99728: bordes Andes/Pacífico junto a última columna, sin franja escalonada sobrante; borde de galerías ajustado. Accesos de Norte/Sur sin altos muros rectangulares, conservando apoyo escalonado bajo peldaños. Barandas solo hacia huecos de salida, sin duplicación ni anclajes al lado de las butacas; protecciones perimetrales conservadas. Bloqueo de selección de texto en visor móvil. Medidas estimadas; pruebas estáticas y geométricas, render y despliegue pendientes.
