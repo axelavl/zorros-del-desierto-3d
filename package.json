@@ -1,6 +1,6 @@
 {
   "name": "zorros-del-desierto-3d",
-  "version": "4.0.49",
+  "version": "4.0.50",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "prebuild": "node scripts/prepare-materials.mjs",
     "test": "node --test tests/geometry.test.js",
-    "test:browser": "node scripts/smoke-browser.mjs"
+    "test:browser": "node scripts/smoke-browser.mjs",
+    "verify:live": "node scripts/verify-live.mjs"
   },
   "dependencies": {
     "three": "0.180.0"

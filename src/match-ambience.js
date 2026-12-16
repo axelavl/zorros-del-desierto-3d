@@ -49,14 +49,14 @@ export function addMatchAmbience(T,group,world,people,rng){
  const palette=[0xd36a32,0x39424b,0xe0ded5,0x252d32,0x223b50];
  const bins=Array.from({length:5},()=>[]);
  people.forEach((p,i)=>bins[p.variant].push({p,i}));
- function model(k){
+ function model(k,coarse=false){
   const parts=[];
   function part(g,x,y,z,w,h,d,c){
    g.scale(w,h,d);g.translate(x,y,z);const n=g.attributes.position.count,cs=new Float32Array(n*3);color.set(c);
    for(let i=0;i<n;i++)cs.set([color.r,color.g,color.b],i*3);
    g.setAttribute('color',new T.BufferAttribute(cs,3));parts.push(g);
   }
-  const ell=(x,y,z,w,h,d,c)=>part(new T.SphereGeometry(1,8,5),x,y,z,w,h,d,c);
+  const ell=(x,y,z,w,h,d,c)=>part(new T.SphereGeometry(1,coarse?6:8,coarse?3:5),x,y,z,w,h,d,c);
   const box=(x,y,z,w,h,d,c)=>part(new T.BoxGeometry(1,1,1),x,y,z,w,h,d,c);
   const skin=[0xb78362,0x996b50,0xc99e7d,0xb78362,0xa97556][k],pants=0x293139,shirt=palette[k];
   ell(0,1.26,0,.184,.28,.105,shirt);
@@ -80,10 +80,10 @@ export function addMatchAmbience(T,group,world,people,rng){
   if(k===4){box(.14,1.15,.14,.20,.25,.09,0x343c42);box(.14,1.15,.19,.14,.19,.014,0xc9cbc5);}
   const g=mergeGeometries(parts,false);parts.forEach(p=>p.dispose());if(!g)throw Error('Invalid ambience geometry');g.computeBoundingSphere();return g;
  }
- let batches=0;
+ let batches=0;const lods=[];
  for(let k=0;k<bins.length;k++){
   const items=bins[k];if(!items.length)continue;
-  const mesh=new T.InstancedMesh(model(k),material,items.length);
+  const low=model(k,true),mesh=new T.InstancedMesh(low,material,items.length);lods.push({mesh,low,high:null,k});
   items.forEach(({p,i},j)=>{
    dummy.position.set(...world(p.side,p.u,p.y,p.v));
    const angle=p.side===1?Math.PI:p.side===-1?0:p.side===2?-Math.PI/2:Math.PI/2;
@@ -92,5 +92,5 @@ export function addMatchAmbience(T,group,world,people,rng){
   });
   mesh.receiveShadow=true;mesh.castShadow=false;mesh.computeBoundingSphere();group.add(mesh);batches++;
  }
- return {suite:people.filter(p=>p.role==='suite').length,security:people.filter(p=>p.role==='security').length,staff:people.filter(p=>p.role==='staff').length,batches};
+ return {setQuality(q,mobile=false){const coarse=q==='low'||(q==='auto'&&mobile);for(const l of lods){if(!coarse&&!l.high)l.high=model(l.k,false);const g=coarse?l.low:l.high;if(l.mesh.geometry!==g){l.mesh.geometry=g;l.mesh.computeBoundingSphere();}}},get stats(){return {suite:people.filter(p=>p.role==='suite').length,security:people.filter(p=>p.role==='security').length,staff:people.filter(p=>p.role==='staff').length,batches,triangles:lods.reduce((n,l)=>n+l.mesh.count*l.mesh.geometry.index.count/3,0)};}};
 }

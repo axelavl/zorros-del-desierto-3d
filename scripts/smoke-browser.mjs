@@ -54,9 +54,9 @@ try{
    await change('#quality','low');await change('#hour','day');await click('[data-view="andes"]');
    if(await page.locator('#eco').isChecked())await click('#eco');
    const sampleState=async(active)=>{
-    const current=await page.locator('#match').getAttribute('aria-pressed');
+    const startFrame=await frame();const current=await page.locator('#match').getAttribute('aria-pressed');
     if((current==='true')!==active)await click('#match');
-    await page.waitForFunction(v=>window.__zdd.performance?.quality==='low'&&window.__zdd.performance?.eco===false&&window.__zdd.performance?.match===v,active,{timeout:120000});
+    await page.waitForFunction(({active,startFrame})=>window.__zdd.performance?.quality==='low'&&window.__zdd.performance?.eco===false&&window.__zdd.performance?.match===active&&window.__zdd.performance?.frame>startFrame,{active,startFrame},{timeout:120000});
     return page.evaluate(()=>({...window.__zdd.performance,cache:window.__zdd.crowdCache,urban:window.__zdd.surroundings.urbanStats}));
    };
    const empty=await sampleState(false);assert.equal(empty.cache.cached,0,'hidden match must release detailed instances');
@@ -69,21 +69,21 @@ try{
    // These are actual browser captures, not photographic references or a fidelity score.
    const referenceViews=[['andes','day'],['andes','evening'],['andes','night'],['frentePacifico','day'],['detalleVIP','day'],['escaleraCancha','day'],['bancaLocal','day'],['pasilloVIP','day']];
    const captures=[];
-   await page.locator('#view').evaluate(el=>el.scrollIntoView({block:'nearest'}));
+   const saveCapture=async(file)=>{const {png,state}=await page.evaluate(()=>window.__zdd.captureFrame());assert.ok(png.startsWith('data:image/png;base64,'));const bytes=Buffer.from(png.split(',')[1],'base64');assert.ok(bytes.length>1024);assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');await writeFile('test-results/'+file,bytes);return state;};
    for(const [key,hour] of referenceViews){
     const before=await frame();await change('#hour',hour);await click('[data-view="'+key+'"]');await after(before);
     // Wait for one additional frame after both control changes.
     await after(await frame());
-    const state=await page.evaluate(()=>({version:window.__zdd.version,...window.__zdd.cameraState,...window.__zdd.renderCounts}));
-    assert.equal(state.hour,hour);assert.equal(state.quality,'low');assert.equal(state.eco,false);assert.equal(state.match,true);
     const file=browserName+'-'+name+'-ref-'+key+'-'+hour+'.png';
-    await page.locator('#view').screenshot({path:'test-results/'+file,timeout:120000});
+    const state=await saveCapture(file);
+    assert.equal(state.hour,hour);assert.equal(state.quality,'low');assert.equal(state.eco,false);assert.equal(state.match,true);
     captures.push({file,key,...state});
+    await writeFile('test-results/'+browserName+'-'+name+'-references.json',JSON.stringify(captures,null,2));
    }
    await writeFile('test-results/'+browserName+'-'+name+'-references.json',JSON.stringify(captures,null,2));
 
    await writeFile('test-results/'+browserName+'-'+name+'-views.json',JSON.stringify(samples,null,2));
-   await page.screenshot({path:'test-results/'+browserName+'-'+name+'.png'});
+   await saveCapture(browserName+'-'+name+'.png');
    // Select actual occupied seats through the same form as a visitor.
    const seats=await page.evaluate(()=>window.__zdd.occupiedSeatSamples);
    for(const tab of ['andes','pacifico','vip']){
@@ -96,6 +96,12 @@ try{
     await click('[data-view="cancha"]');await after(await frame());
     assert.deepEqual(await page.evaluate(()=>window.__zdd.seatSelection),{id:null,occupied:false,suppressed:0});
    }
+   // Repeated match toggles at the same view: shared geometry may remain cached,
+   // but detailed instance batches must release and texture counts must stabilize.
+   await click('[data-view="andes"]');await change('#hour','day');await after(await frame());
+   const cycles=[];for(let i=0;i<3;i++){const off=await sampleState(false);assert.equal(off.cache.cached,0);const on=await sampleState(true);cycles.push({off,on});}
+   assert.equal(cycles[2].off.textures,cycles[1].off.textures);assert.equal(cycles[2].off.geometries,cycles[1].off.geometries);
+   await writeFile('test-results/'+browserName+'-'+name+'-cycles.json',JSON.stringify(cycles,null,2));
    assert.deepEqual(errors,[]);results.push({browser:browserName,profile:name,status:'passed',initial,final,cameras:keys.length});
   }catch(e){results.push({browser:browserName,profile:name,status:'failed',error:e.message,errors});await page.screenshot({path:'test-results/'+browserName+'-'+name+'-failure.png'}).catch(()=>{});throw e;}
   finally{await context.close();}

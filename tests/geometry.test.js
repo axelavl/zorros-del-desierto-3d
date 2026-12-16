@@ -349,3 +349,10 @@ test('match ambience stays in supported spaces and banners clear gates',()=>{
  }
  assert.equal(isStanding({side:-1,vip:true,u:0,v:50},1,()=>0),false);
 });
+
+test('R67 keeps night lighting below the previous overbright profile',()=>{
+ assert.ok(floodlightProfile('night').intensity<10000);
+ assert.ok(floodlightProfile('night').intensity>floodlightProfile('evening').intensity);
+ assert.ok(floodlightProfile('night').haloSize>floodlightProfile('evening').haloSize);
+ assert.ok(visualLight('night').exposure<=1.05);
+});

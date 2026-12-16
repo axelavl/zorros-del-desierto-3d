@@ -47,3 +47,5 @@ R64: continuidad de escaleras y puertas, remate de bancas y acceso despejado, ap
 R65: identidad y exclusión reversible del ocupante de butaca seleccionada, encuadre adaptado, césped y hormigón refinados. F08–F11 implementados parcialmente, pendiente inspección visual y pruebas físicas.
 
 R66: ambiente de partido agrupado, ocupación de palcos, personal de apoyo, banderas y paños con huecos libres; hasta 5 lotes adicionales. F12–F14 parcialmente implementados; selector de aforo lleno y validación visual pendientes.
+
+R67: revisión visual de capturas reales R65, ajuste de césped/luz/pasillo, PNG directo, optimización de extras y ciclos de memoria, manifest y verificación HTTP del despliegue. F15–F18 intervenidos; faltan resultados R67 y verificación física/pública.

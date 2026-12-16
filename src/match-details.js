@@ -44,9 +44,9 @@ export function addMatchDetails(T,scene,group,renderer,fans,world,rng){
  const mesh=new T.Mesh(geom,flagMaterials[i%3]);mesh.position.y=1.4;pivot.add(mesh);
  flags.push({mesh,w,h,phase:i*1.77});
  }
- let last=-Infinity;
- return {boards:count,flags:flags.length,update(t){
- if(t-last<45)return;last=t;
+ let last=-Infinity,interval=45;
+ return {boards:count,flags:flags.length,setQuality(q,mobile=false){interval=q==='low'?180:mobile?95:45;},update(t){
+ if(t-last<interval)return;last=t;
  for(const f of flags){const p=f.mesh.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),a=x/f.w;p.setZ(i,a*(.12*Math.sin(x*7-t*.005+f.phase)+.045*Math.sin(y*9+x*13-t*.007)));}p.needsUpdate=true;f.mesh.geometry.computeVertexNormals();}
  }};
 }

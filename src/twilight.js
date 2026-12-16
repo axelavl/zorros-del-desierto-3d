@@ -1,6 +1,6 @@
 // Visual interpretation of the supplied sunset and night photos.
 // Equirectangular u = atan2(z,x)/(2*pi)+.5; the Pacífico stand is on -Z.
-const warm=[[0,[30,36,72]],[.18,[65,48,104]],[.30,[125,62,119]],[.40,[222,91,132]],[.465,[244,116,107]],[.50,[255,166,94]],[.55,[132,85,83]],[.72,[82,68,72]],[1,[53,50,58]]];
+const warm=[[0,[30,36,72]],[.18,[65,48,104]],[.30,[85,54,104]],[.40,[172,78,122]],[.465,[231,104,107]],[.50,[255,166,94]],[.55,[132,85,83]],[.72,[82,68,72]],[1,[53,50,58]]];
 const cool=[[0,[31,49,89]],[.18,[61,79,126]],[.30,[105,119,158]],[.40,[154,156,184]],[.465,[190,174,184]],[.50,[213,190,177]],[.55,[134,123,114]],[.72,[88,82,79]],[1,[53,50,58]]];
 const night=[[0,[4,7,14]],[.30,[7,12,22]],[.45,[13,21,31]],[.50,[22,29,37]],[.56,[20,23,28]],[1,[12,15,20]]];
 const clamp=x=>Math.max(0,Math.min(1,x));
@@ -35,6 +35,6 @@ export function paintTwilight(ctx,width,height,mode){
  ctx.putImageData(im,0,0);
 }
 export function floodlightProfile(mode){
- return mode==='night'?{intensity:14300,angle:.64,penumbra:.58,haloOpacity:.76,haloSize:3.8}:{intensity:4300,angle:.64,penumbra:.62,haloOpacity:.46,haloSize:3.1};
+ return mode==='night'?{intensity:8700,angle:.64,penumbra:.62,haloOpacity:.82,haloSize:5.4}:{intensity:4300,angle:.64,penumbra:.62,haloOpacity:.46,haloSize:3.1};
 }
 export function floodlightTarget(side,u){return [u*.84,.12,-Math.sign(side)*4];}

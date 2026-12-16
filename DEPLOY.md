@@ -12,3 +12,6 @@ Este proyecto usa el Worker existente zorros-del-desierto-3d. Compilar con npm r
 
 ## R62: rutas del sitio
 / es la portada estática; /3d.html es el visor WebGL; /visual.html es el recorrido ilustrativo; /diagnostico.html conserva el diagnóstico. Los enlaces históricos a / con parámetros del visor se redirigen en cliente. Los cuatro HTML se incluyen en el build de Vite. La portada usa /panos/andes.jpg local, un recurso ilustrativo generado previamente, no una fotografía real.
+
+## R67: verificación del sitio publicado
+Tras el build, /version.json informa versión del paquete y SHA si el entorno de compilación lo proporciona. Ejecutar `npm run verify:live` para comprobar el dominio Workers configurado, versión esperada, portada, visor, diagnóstico, vista ligera y assets JS/CSS. Opcionalmente establecer ZDD_PUBLIC_URL y ZDD_EXPECTED_VERSION. El workflow independiente 'Validación del sitio publicado' ejecuta la comprobación en push o manualmente; puede fallar mientras Cloudflare todavía despliega o si el sitio requiere autenticación. No publica ni modifica Cloudflare y no sustituye una prueba WebGL real.

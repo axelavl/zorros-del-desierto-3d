@@ -14,12 +14,12 @@ export function surfaceTexture(T,renderer,type){
  const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d'),im=x.createImageData(512,512);
  let seed=83157;const r=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
  for(let y=0;y<512;y++)for(let j=0;j<512;j++){const i=(y*512+j)*4;let n=r(),v=r(),wave=Math.sin(j*.032+Math.sin(y*.021)*2)+Math.cos(y*.043+j*.018),rgb;
- if(type==='grass'){const q=15*n+9*v+3*wave;rgb=[52+q,100+q*1.25,29+q*.72]}
+ if(type==='grass'){const q=15*n+9*v+3*wave;rgb=[111+q,121+q*.95,99+q*.78]}
  else if(type==='roof'){const q=16*n+7*wave+13*Math.cos(j*Math.PI/8);rgb=[174+q,166+q,155+q]}
  else{const q=24*n+8*wave-5*v;rgb=[173+q,169+q,160+q]}
  im.data[i]=rgb[0];im.data[i+1]=rgb[1];im.data[i+2]=rgb[2];im.data[i+3]=255}
  x.putImageData(im,0,0);
- if(type==='grass'){x.lineWidth=.72;for(let k=0;k<20000;k++){let a=r()*512,b=r()*512;x.strokeStyle=r()<.5?'rgba(211,224,139,.19)':'rgba(21,48,15,.25)';x.beginPath();x.moveTo(a,b);x.lineTo(a+(r()-.5)*2,b-1-r()*5);x.stroke()}}
+ if(type==='grass'){x.lineWidth=.72;for(let k=0;k<20000;k++){let a=r()*512,b=r()*512;x.strokeStyle=r()<.5?'rgba(210,215,175,.15)':'rgba(47,57,35,.20)';x.beginPath();x.moveTo(a,b);x.lineTo(a+(r()-.5)*2,b-1-r()*5);x.stroke()}}
  if(type==='concrete'){for(let k=0;k<2200;k++){let a=r()*512,b=r()*512;x.fillStyle='rgba(43,39,34,'+(.04+r()*.14)+')';x.fillRect(a,b,.5+r()*2,.5+r()*2)}}
  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=Math.min(16,renderer.capabilities.getMaxAnisotropy());return tex;
 }
@@ -66,7 +66,7 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen,
  const ambience=addMatchAmbience(T,group,world,ambienceLayout(cv,cy,fieldAccesses,rng),rng);
  const crowd=buildCrowd(T,group,fans,world,rng);
  const up=new T.Vector3(0,1,0);
- const banners=[];let lastCloth=-Infinity;
+ const banners=[];let lastCloth=-Infinity,clothInterval=80;
  function banner(side,u,w,words,colors){
  const slot=bannerSlot(side,u,w,fieldAccesses);if(!slot)return;u=slot.u;w=slot.w;
  const low=side===-2;
@@ -84,7 +84,7 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen,
  const ballCanvas=document.createElement('canvas');ballCanvas.width=256;ballCanvas.height=128;const bc=ballCanvas.getContext('2d');bc.fillStyle='#eee9de';bc.fillRect(0,0,256,128);bc.fillStyle='#343537';for(let row=0;row<4;row++)for(let j=0;j<7;j++){const cx=j*40+(row%2)*20,cy=row*38;bc.beginPath();for(let i=0;i<5;i++){const a=i*Math.PI*2/5-Math.PI/2,x=cx+9*Math.cos(a),y=cy+9*Math.sin(a);i?bc.lineTo(x,y):bc.moveTo(x,y)}bc.closePath();bc.fill()}const ballTex=new T.CanvasTexture(ballCanvas);ballTex.colorSpace=T.SRGBColorSpace;ball.material.map=ballTex;ball.material.needsUpdate=true;ball.position.set(-1,.28,2);group.add(ball);
  const scoreboard=document.createElement('canvas');scoreboard.width=1024;scoreboard.height=656;const q=scoreboard.getContext('2d');q.fillStyle='#10191b';q.fillRect(0,0,1024,656);q.fillStyle='#e77527';q.font='bold 50px Arial';q.textAlign='center';q.fillText('ZORROS DEL DESIERTO',512,85);q.fillStyle='#ededdf';q.font='bold 80px Arial';q.fillText('COB            VIS',512,220);q.font='bold 162px Arial';q.fillText('2 – 1',512,430);q.font='52px Arial';q.fillText('68′   ·   2° TIEMPO',512,565);q.fillStyle='rgba(0,0,0,.15)';for(let y=0;y<656;y+=4)q.fillRect(0,y,1024,1);const led=new T.CanvasTexture(scoreboard);led.colorSpace=T.SRGBColorSpace;const empty=screen.material.map;
  let animationStep=1000/45,lastAthlete=-Infinity;
- const match={active:true,count:n,players:athletes.count,crowd,details,ambience,banners:banners.length,setQuality(q,mobile=false){crowd.setQuality(q,mobile);animationStep=1000/(q==='low'?20:q==='high'?60:30);lastAthlete=-Infinity;},setActive(v){this.active=v;group.visible=v;if(!v)crowd.release();screen.material.map=v?led:empty;screen.material.needsUpdate=true},update(t,camera){if(!this.active)return;crowd.update(camera,t);if(t-lastAthlete>=animationStep-1){lastAthlete=t;athletes.update(t);details.update(t);}if(t-lastCloth>80){lastCloth=t;for(const b of banners){const p=b.mesh.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),loose=Math.max(0,Math.min(1,.5-y));p.setZ(i,.045*Math.sin(x*4.3)+.02*Math.sin(x*9.1+y*6)+loose*.032*Math.sin(x*3.1-t*.004+b.phase));}p.needsUpdate=true;b.mesh.geometry.computeVertexNormals();}}const b=athletes.ballAt(t);ball.position.set(b.x,b.y,b.z);ball.rotation.z=-t*.004;ball.rotation.x=t*.002}};match.setActive(true);return match;
+ const match={active:true,count:n,players:athletes.count,crowd,details,ambience,banners:banners.length,setQuality(q,mobile=false){crowd.setQuality(q,mobile);ambience.setQuality(q,mobile);details.setQuality(q,mobile);clothInterval=q==='low'?220:mobile?140:80;animationStep=1000/(q==='low'?20:q==='high'?60:30);lastAthlete=-Infinity;},setActive(v){this.active=v;group.visible=v;if(!v)crowd.release();screen.material.map=v?led:empty;screen.material.needsUpdate=true},update(t,camera){if(!this.active)return;crowd.update(camera,t);if(t-lastAthlete>=animationStep-1){lastAthlete=t;athletes.update(t);details.update(t);}if(t-lastCloth>clothInterval){lastCloth=t;for(const b of banners){const p=b.mesh.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),loose=Math.max(0,Math.min(1,.5-y));p.setZ(i,.045*Math.sin(x*4.3)+.02*Math.sin(x*9.1+y*6)+loose*.032*Math.sin(x*3.1-t*.004+b.phase));}p.needsUpdate=true;b.mesh.geometry.computeVertexNormals();}}const b=athletes.ballAt(t);ball.position.set(b.x,b.y,b.z);ball.rotation.z=-t*.004;ball.rotation.x=t*.002}};match.setActive(true);return match;
 }
 
  // Seated synthetic supporters: colored, merged meshes with two geometric LODs.

@@ -64,3 +64,9 @@ Los 18 puntos son tareas pendientes de ajuste o confirmación, no 18 fallos demo
 - F13: ocupación ilustrativa de palcos con suelo, fuera de escritorios y asientos VIP numerados. Solo modo partido.
 - F14: guardias genéricos con chalecos reflectantes y dos personas de apoyo técnico fuera de campo; banderas por galería y paños limitados por accesos; publicidad ficticia solo en partido. No se reproduce el incidente de las fotos.
 - F15–F18: pendientes inspección de capturas y auditoría comparativa, pruebas físicas, despliegue. F12–F14 no se consideran validados visualmente por el mero push.
+
+## Seguimiento R67 (4.0.50)
+- F15: inspección real de 8 capturas WebKit escritorio R65 y metadatos, contra fotografías 8044/8045/8057/8062 y 99767–99769. Césped excesivamente verde, iluminación nocturna demasiado blanca, pasillo claro. Se ajustan dichos acabados; captura directa de canvas sin espera de estabilidad DOM. Comparación posterior R67 pendiente.
+- F16: R65 37 regresiones y Firefox/WebKit aprobados, Chromium timeout de captura con errors: []; R66 build aprobado al iniciar. Se cambia el mecanismo de captura y se exige una muestra nueva tras cada cambio de partido. La CI R67 deberá confirmar el resultado.
+- F17: WebKit R65 calidad baja, cámara Andes, móvil emulado, 237120 px: vacío 540588 triángulos/188 llamadas, partido 1026892/246; escritorio 737280 px: vacío 743382/356, partido 1640430/494. Caché detallada vacía tras apagar partido. R67 reduce segmentos de extras y frecuencia de telas; añade tres ciclos repetidos con control de geometrías/texturas. Pendiente benchmark A/B y 5 minutos/dispositivos físicos.
+- F18: comprobación de URL pública bloqueada por conectividad/DNS del entorno. Manifest y workflow HTTP independientes incorporados; pendiente resultado de verificación pública y prueba en teléfono.
