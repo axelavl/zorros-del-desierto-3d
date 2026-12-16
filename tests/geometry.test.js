@@ -28,3 +28,6 @@ test('skyline volumes finite and parcels reserved',()=>{
  for(const a of [...g.buildings,...g.roofs,...g.windows])assert.ok([a.x,a.y,a.z,a.w,a.h,a.d].every(Number.isFinite)&&a.w>0&&a.h>0&&a.d>0);
  for(const p of skylineLots)assert.ok(reservedUrbanLot(p.x,p.z,p.w,p.d));
 });
+
+import {sectorLabels} from '../src/sector-signs.js';
+test('virtual sector signs follow numbered first rows',()=>{const labels=sectorLabels(plan);assert.equal(labels.length,14);for(const a of labels){assert.ok(Number.isFinite(a.u)&&Math.abs(a.u)<55);assert.ok(a.sector>=1&&a.sector<=7);}});

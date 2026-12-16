@@ -25,6 +25,12 @@ export function createSky(T){
  const g=x.createLinearGradient(0,0,0,512);
  const stops=key==='night'?[[0,'#070e20'],[.30,'#101b30'],[.49,'#28364a'],[.55,'#24272e'],[1,'#111419']]:dusk?[[0,'#3c6696'],[.28,'#719bc0'],[.43,'#e3b59a'],[.49,'#ffcf9a'],[.53,'#d6b69d'],[.72,'#a2927b'],[1,'#8b7e6c']]:[[0,'#245f9c'],[.22,'#428bcd'],[.40,'#8dbce1'],[.49,'#d0e0e8'],[.53,'#d6c8b0'],[.76,'#b6a084'],[1,'#a18b71']];
  stops.forEach(([p,v])=>g.addColorStop(p,v));x.fillStyle=g;x.fillRect(0,0,1024,512);
+ // Directional warm horizon with sparse, elongated wisps, not a uniform orange sky.
+ if(key!=='night'){
+  if(key==='evening'){const glow=x.createRadialGradient(415,245,8,415,245,260);glow.addColorStop(0,'rgba(255,144,73,.45)');glow.addColorStop(1,'rgba(255,144,73,0)');x.fillStyle=glow;x.fillRect(0,0,1024,256);}
+  for(let i=0;i<28;i++){const cx=80+(i*137.5)%860,cy=60+(i*17)%150,rx=20+(i*31)%105,ry=3+(i*3)%8;
+   x.save();x.translate(cx,cy);x.scale(rx,ry);const cloud=x.createRadialGradient(0,0,0,0,0,1);cloud.addColorStop(0,key==='evening'?'rgba(255,210,177,.13)':'rgba(244,249,252,.16)');cloud.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=cloud;x.fillRect(-1,-1,2,2);x.restore();}
+ }
  const tex=new T.CanvasTexture(c);tex.mapping=T.EquirectangularReflectionMapping;tex.colorSpace=T.SRGBColorSpace;cache.set(key,tex);return tex;
  }
 }
@@ -69,17 +75,18 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen}
  const ball=new T.Mesh(new T.SphereGeometry(.11,20,12),new T.MeshStandardMaterial({color:0xf1eee2,roughness:.57}));
  const ballCanvas=document.createElement('canvas');ballCanvas.width=256;ballCanvas.height=128;const bc=ballCanvas.getContext('2d');bc.fillStyle='#eee9de';bc.fillRect(0,0,256,128);bc.fillStyle='#343537';for(let row=0;row<4;row++)for(let j=0;j<7;j++){const cx=j*40+(row%2)*20,cy=row*38;bc.beginPath();for(let i=0;i<5;i++){const a=i*Math.PI*2/5-Math.PI/2,x=cx+9*Math.cos(a),y=cy+9*Math.sin(a);i?bc.lineTo(x,y):bc.moveTo(x,y)}bc.closePath();bc.fill()}const ballTex=new T.CanvasTexture(ballCanvas);ballTex.colorSpace=T.SRGBColorSpace;ball.material.map=ballTex;ball.material.needsUpdate=true;ball.position.set(-1,.28,2);group.add(ball);
  const scoreboard=document.createElement('canvas');scoreboard.width=1024;scoreboard.height=656;const q=scoreboard.getContext('2d');q.fillStyle='#10191b';q.fillRect(0,0,1024,656);q.fillStyle='#e77527';q.font='bold 50px Arial';q.textAlign='center';q.fillText('ZORROS DEL DESIERTO',512,85);q.fillStyle='#ededdf';q.font='bold 80px Arial';q.fillText('COB            VIS',512,220);q.font='bold 162px Arial';q.fillText('2 – 1',512,430);q.font='52px Arial';q.fillText('68′   ·   2° TIEMPO',512,565);q.fillStyle='rgba(0,0,0,.15)';for(let y=0;y<656;y+=4)q.fillRect(0,y,1024,1);const led=new T.CanvasTexture(scoreboard);led.colorSpace=T.SRGBColorSpace;const empty=screen.material.map;
- const match={active:true,count:n,players:athletes.count,crowd,details,setActive(v){this.active=v;group.visible=v;screen.material.map=v?led:empty;screen.material.needsUpdate=true},update(t,camera){if(!this.active)return;crowd.update(camera,t);athletes.update(t);details.update(t);if(t-lastCloth>80){lastCloth=t;for(const b of banners){const p=b.mesh.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),loose=Math.max(0,Math.min(1,.5-y));p.setZ(i,.045*Math.sin(x*4.3)+.02*Math.sin(x*9.1+y*6)+loose*.032*Math.sin(x*3.1-t*.004+b.phase));}p.needsUpdate=true;b.mesh.geometry.computeVertexNormals();}}ball.position.set(-1+2.2*Math.sin(t*.0007),.28,2+1.25*Math.sin(t*.0009));ball.rotation.z=-t*.004;ball.rotation.x=t*.002}};match.setActive(true);return match;
+ let animationStep=1000/45,lastAthlete=-Infinity;
+ const match={active:true,count:n,players:athletes.count,crowd,details,setQuality(q){crowd.setQuality(q);animationStep=1000/(q==='low'?20:q==='high'?60:30);lastAthlete=-Infinity;},setActive(v){this.active=v;group.visible=v;screen.material.map=v?led:empty;screen.material.needsUpdate=true},update(t,camera){if(!this.active)return;crowd.update(camera,t);if(t-lastAthlete>=animationStep-1){lastAthlete=t;athletes.update(t);details.update(t);}if(t-lastCloth>80){lastCloth=t;for(const b of banners){const p=b.mesh.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),loose=Math.max(0,Math.min(1,.5-y));p.setZ(i,.045*Math.sin(x*4.3)+.02*Math.sin(x*9.1+y*6)+loose*.032*Math.sin(x*3.1-t*.004+b.phase));}p.needsUpdate=true;b.mesh.geometry.computeVertexNormals();}}ball.position.set(-1+2.2*Math.sin(t*.0007),.28,2+1.25*Math.sin(t*.0009));ball.rotation.z=-t*.004;ball.rotation.x=t*.002}};match.setActive(true);return match;
 }
 
  // Seated synthetic supporters: colored, merged meshes with two geometric LODs.
  // Each instance faces the field; blocks switch independently near the camera.
  function buildCrowd(T,group,fans,world,rng){
- const shirts=[0xef7127,0xd75218,0xe68c29,0x26292a,0xdfdcd2,0x2e343b,0xb94b1c,0xf17c31,0xef7127,0xc85827,0x22282c,0xf08135];
+ const shirts=[0xef7127,0xd75218,0xe68c29,0x26292a,0xdfdcd2,0x2e343b,0xb94b1c,0xf17c31,0xef7127,0xc85827,0x22282c,0xf08135,0xe86b23,0xcf5e23,0xf1e7dc,0x3e4243];
  const skins=[0x936345,0xba835b,0xd0a17b,0x734b36,0xab795d,0xd8aa85,0x89583d,0xc4926b];
  const trousers=[0x30363c,0x49535b,0x24282b,0x62605b];
  const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.88});
- const seatedVariants=8,variants=12,geoms=[],v3=(a)=>new T.Vector3(...a),up=new T.Vector3(0,1,0),color=new T.Color();
+ const seatedVariants=10,variants=16,geoms=[],v3=(a)=>new T.Vector3(...a),up=new T.Vector3(0,1,0),color=new T.Color();
  function model(k,detail){
  const near=detail===2,far=detail===0,standing=k>=seatedVariants;
  const parts=[],shirt=shirts[k%shirts.length],skin=skins[k%skins.length],pants=trousers[k%4],hair=k%5===0?0x5a4131:0x292423;
@@ -88,7 +95,7 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen}
  function limb(a,b,r1,r2,c){const A=v3(a),B=v3(b),d=B.clone().sub(A);const g=new T.CylinderGeometry(r2,r1,d.length(),near?10:far?4:6,1);add(g,A.clone().add(B).multiplyScalar(.5).toArray(),[1,1,1],c,new T.Quaternion().setFromUnitVectors(up,d.normalize()))}
  const height=.88+.12*rng(k+5),shoulder=.155+.025*rng(k+60);
  if(standing){
- const h=height,cheer=k%2===0;
+ const h=height,cheer=k%3===0,oneArm=k%3===1;
  ell([0,1.29*h,0],[shoulder,.25*h,.105],shirt);
  ell([0,1.68*h,.012],[.085,.115,.086],skin);
  ell([0,1.74*h,-.008],[.092,.068,.092],hair);
@@ -102,7 +109,7 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen}
  const hip=[sign*.083,1.02*h,0],knee=[sign*.092,.54*h,.025],foot=[sign*.104,.11,.04];
  limb(hip,knee,.074,.057,pants);limb(knee,foot,.057,.04,pants);
  if(!far)ell([sign*.104,.07,.085],[.061,.045,.12],0x313234);
- const shoulderP=[sign*shoulder,1.43*h,0],elbow=[sign*.20,(cheer?1.62:1.18)*h,.07],hand=[sign*.16,(cheer?1.96:1.04)*h,.14];
+ const raised=cheer||(oneArm&&sign===1),shoulderP=[sign*shoulder,1.43*h,0],elbow=[sign*.20,(raised?1.62:1.18)*h,.07],hand=[sign*.16,(raised?1.96:1.04)*h,.14];
  limb(shoulderP,elbow,.063,.043,shirt);limb(elbow,hand,.039,.027,skin);if(near)ell(hand,[.031,.043,.031],skin);
  }
  const g=mergeGeometries(parts,false);parts.forEach(p=>p.dispose());return g;

@@ -139,3 +139,7 @@ Corrección explícita del mosaico Norte de JMC a IMC, leído desde cancha, con 
 
 ## 4.0.21 · R38 — entorno, materiales y circulación
 Volúmenes urbanos ilustrativos de mayor altura inspirados en aérea 99358, con reserva de parcelas para evitar duplicar edificios existentes; no son edificios georreferenciados. Juntas y zócalos rasantes en pasillos inferiores, luminarias vinculadas al horario, cámaras de pasillo Andes/Norte y entorno aéreo. Césped exterior con escala de textura equivalente a franjas, tanto en material local como PBR, y microvariación mundial. Reflexiones nocturnas independientes del último horario diurno. Se añade npm test para regresiones geométricas de asientos, mosaicos, pasajes y entorno. Validación estática y comprobaciones equivalentes en JavaScript; no ejecución de npm build ni render WebGL/Cloudflare.
+
+
+## 4.0.22 · R39 — partido, orientación y móvil
+16 variantes de público con gestos asimétricos, detalle facial de futbolistas, actualización de animaciones a 20/30/60 Hz según calidad; ahorro opcional con render de aproximadamente 30 FPS. Bancas con apoyabrazos y refuerzos, túnel con luminarias, herrajes y luminarias de fachada sin cambiar el trazado. Cielo con bruma cálida direccional y nubes tenues. Guía virtual opcional de 14 sectores basada en el plano numerado, no señalética física verificada. Cámaras de banca y túnel. Detalles arquitectónicos inferidos, personas simuladas. Comprobaciones estáticas y de etiquetas; no render WebGL, medición real de FPS ni despliegue verificados.

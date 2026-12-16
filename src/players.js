@@ -34,6 +34,7 @@ export function createPlayers(T,group,rng){
  oval(0,1.724+bob,-.012,[.093,.072,.09],p.hair);
  oval(0,1.49+bob,.076,[.055,.016,.028],p.team===0?0xeec7a4:0x34383a);
  oval(0,1.655+bob,.09,[.021,.030,.019],p.skin);
+ for(const sign of [-1,1]){oval(sign*.031,1.687+bob,.083,[.011,.006,.005],0x49382d);oval(sign*.031,1.704+bob,.079,[.017,.004,.006],p.hair);}
  for(const sign of [-1,1]){
  const swing=Math.sin(gait+(sign===1?0:Math.PI))*stride,lift=Math.max(0,-swing)*.12;
  const hip=[sign*.078,1.02+bob,0],knee=[sign*.09,.60+lift,.07+swing*.13],ankle=[sign*.10,.135+lift,swing*.28],sock=[sign*.095,.45+lift,.04+swing*.20];
