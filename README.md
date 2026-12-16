@@ -91,3 +91,7 @@ Se eliminan los fondos opacos de 18 vomitorios de Andes, Pacífico y galerías. 
 
 ## 4.0.9 · R26 — Pacífico y VIP
 Dos nuevas vistas desde cancha: escaleras centrales amarillas con descansos, barandas grises en bordes y retornos, fachada acristalada retrasada, franja superior cobre/hormigón, pasarela trasera VIP y balcón técnico con malla. Se mantiene el puente VIP abierto por debajo, la losa central y el plano numerado. Nueva cámara detalleVIP. Medidas inferidas de fotografías; pendiente de verificación visual WebGL y compilación.
+
+
+## 4.0.10 · R27 — Calidad gráfica
+Portería cilíndrica y red fina tensada, más detalle del césped y acabado de butacas, reflejos de palcos, malla metálica de mayor resolución. Presupuestos de píxeles por perfil (auto 2,4 M; HD 5 M), sombras de hasta 4096 según GPU, adaptación automática y diagnóstico. Inicio 3D por defecto con enlace a Vista simple; las panorámicas antiguas no fueron regeneradas. Plano numerado intacto. Comprobación estática y del presupuesto de píxeles; compilación y render reales pendientes.

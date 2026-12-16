@@ -19,8 +19,8 @@ export function weatherMaterial(material,kind){
  float broad=zddNoise(p*.31)*.65+zddNoise(p*1.23)*.35;
  float fine=zddNoise(p*9.0);
  float dry=smoothstep(.58,.91,broad);
- diffuseColor.rgb*=mix(vec3(.86,.91,.84),vec3(1.11,1.07,.97),broad)*(.92+.16*fine);
- diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.18,1.02,.74),dry*.35);
+ diffuseColor.rgb*=mix(vec3(.86,.91,.84),vec3(1.11,1.07,.97),broad)*(.96+.08*fine);
+ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.18,1.02,.74),dry*.21);
  `:`
  vec3 p=vZddWorld;
  float broad=zddNoise(vec2(p.x+p.z*.69,p.y*.7+p.z*.31)*.8);
@@ -31,6 +31,6 @@ export function weatherMaterial(material,kind){
  `;
  shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+effect);
  };
- material.customProgramCacheKey=()=> 'zdd-weather-r11-'+kind;
+ material.customProgramCacheKey=()=> 'zdd-weather-r27-'+kind;
  material.needsUpdate=true;
 }

@@ -7,14 +7,14 @@ export function surfaceTexture(T,renderer,type){
  const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d'),im=x.createImageData(512,512);
  let seed=83157;const r=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
  for(let y=0;y<512;y++)for(let j=0;j<512;j++){const i=(y*512+j)*4;let n=r(),v=r(),wave=Math.sin(j*.032+Math.sin(y*.021)*2)+Math.cos(y*.043+j*.018),rgb;
- if(type==='grass'){const q=18*n+7*v+5*wave;rgb=[58+q,99+q*1.15,30+q*.75]}
+ if(type==='grass'){const q=15*n+9*v+3*wave;rgb=[52+q,100+q*1.25,29+q*.72]}
  else if(type==='roof'){const q=16*n+7*wave+13*Math.cos(j*Math.PI/8);rgb=[174+q,166+q,155+q]}
  else{const q=24*n+8*wave-5*v;rgb=[173+q,169+q,160+q]}
  im.data[i]=rgb[0];im.data[i+1]=rgb[1];im.data[i+2]=rgb[2];im.data[i+3]=255}
  x.putImageData(im,0,0);
- if(type==='grass'){x.lineWidth=.8;for(let k=0;k<14000;k++){let a=r()*512,b=r()*512;x.strokeStyle=r()<.5?'rgba(211,224,139,.19)':'rgba(21,48,15,.25)';x.beginPath();x.moveTo(a,b);x.lineTo(a+(r()-.5)*2,b-1-r()*5);x.stroke()}}
+ if(type==='grass'){x.lineWidth=.72;for(let k=0;k<20000;k++){let a=r()*512,b=r()*512;x.strokeStyle=r()<.5?'rgba(211,224,139,.19)':'rgba(21,48,15,.25)';x.beginPath();x.moveTo(a,b);x.lineTo(a+(r()-.5)*2,b-1-r()*5);x.stroke()}}
  if(type==='concrete'){for(let k=0;k<2200;k++){let a=r()*512,b=r()*512;x.fillStyle='rgba(43,39,34,'+(.04+r()*.14)+')';x.fillRect(a,b,.5+r()*2,.5+r()*2)}}
- const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return tex;
+ const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=Math.min(16,renderer.capabilities.getMaxAnisotropy());return tex;
 }
 // Generated sky and desert terrain; no photographic assets or geographic claims.
 export function createSky(T){
@@ -59,7 +59,7 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen}
  const c=document.createElement('canvas');c.width=1536;c.height=256;const x=c.getContext('2d');x.fillStyle=colors[0];x.fillRect(0,0,c.width,c.height);x.fillStyle=colors[1];x.fillRect(0,0,c.width,22);x.fillRect(0,234,c.width,22);x.fillStyle=colors[2];x.textAlign='center';x.textBaseline='middle';if(low){x.fillStyle='#e9e5dc';x.fillRect(0,100,1536,54);x.fillStyle=colors[2];x.font='italic 900 138px Georgia';x.strokeStyle='#eee7dd';x.lineWidth=9;x.strokeText(words,768,128,1435);x.fillText(words,768,128,1435);}else{x.font='900 124px Arial';x.fillText(words,768,128,1435);}
  for(let j=0;j<48;j++){let a=j*32,g=x.createLinearGradient(a,0,a+32,0);g.addColorStop(0,'rgba(0,0,0,.15)');g.addColorStop(.42,'rgba(255,255,255,.09)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(a,0,32,256)}
  x.strokeStyle='rgba(255,255,255,.40)';x.setLineDash([8,6]);x.strokeRect(13,12,1510,232);x.setLineDash([]);
- const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+ const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=Math.min(16,renderer.capabilities.getMaxAnisotropy());
  const g=new T.PlaneGeometry(w,low?.99:1.02,Math.ceil(w*2),5),p=g.attributes.position;for(let i=0;i<p.count;i++){let a=p.getX(i),b=p.getY(i);p.setZ(i,.045*Math.sin(a*4.3)+.02*Math.sin(a*9.1+b*6));p.setY(i,b+.025*Math.cos(a*2.4))}g.computeVertexNormals();
  const mesh=new T.Mesh(g,new T.MeshStandardMaterial({map:tex,roughness:1,side:T.DoubleSide}));const v=low?southFront.barrierV-.09:Math.abs(side)===2?56.57:37.57;mesh.position.set(...world(side,u,low?.80:1.65,v));mesh.rotation.y=side===1?Math.PI:side===-1?0:side===2?-Math.PI/2:Math.PI/2;group.add(mesh);banners.push({mesh,phase:banners.length*1.3})
  }
