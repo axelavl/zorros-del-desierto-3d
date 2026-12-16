@@ -356,3 +356,40 @@ test('R67 keeps night lighting below the previous overbright profile',()=>{
  assert.ok(floodlightProfile('night').haloSize>floodlightProfile('evening').haloSize);
  assert.ok(visualLight('night').exposure<=1.05);
 });
+
+import {auditWalkRoute} from '../src/walking.js';
+import {observedViewerVersion,deploymentIssues} from '../scripts/live-status.mjs';
+test('walk up and back down each field stair orientation without disabling collision',()=>{
+ const world=(side,u,y,v)=>Math.abs(side)===2?[Math.sign(side)*v,y,u]:[u,y,Math.sign(side)*v];
+ for(const side of [-2,-1,1,2]){
+  const surfaces=createWalkSurfaces(()=>false),c=createCollisionIndex();
+  const S=(side,u,y,v,w,h,d,m)=>{
+   const p=world(side,u,y,v),W=Math.abs(side)===2?d:w,D=Math.abs(side)===2?w:d;
+   if(m==='concrete'||m==='steel'&&h<=.12&&Math.min(w,d)>=.24)surfaces.addBox(...p,W,h,D);
+   if(y+h/2>=.35)c.addBox(...p,W,h,D);
+  };
+  const beam=(a,b,r)=>{if(r>=.014&&Math.hypot(...a.map((v,i)=>v-b[i]))>=.2)c.addBeam(a,b,r);};
+  S(side,-1,-.02,-.1,8,.2,3,'concrete');S(side,0,.57,1.15,8,1.14,.30,'concrete');S(side,0,.84,1.57,8,.32,.86,'concrete');
+  addFieldStair(side,-2.45,0,{S,beam,world,steel:'steel',yellow:'yellow',gateFrame:'gate',gateMesh:'mesh',temporary:'temp'});
+  const goals=[[0,0],[0,1.15],[0,0],[-2.82,0]].map(([u,v])=>world(side,u,0,v));
+  const audit=auditWalkRoute(world(side,-2.82,1.70,0),goals,surfaces,c.canWalk);
+  assert.equal(audit.passed,true,JSON.stringify({side,...audit}));assert.equal(audit.reached,4);assert.ok(audit.maxY>=1.13);
+ }
+});
+test('sunken bench descent and return stay clear of canopy lip',()=>{
+ const b=benchSection(),surfaces=createWalkSurfaces(()=>false),c=createCollisionIndex();
+ const S=(x,y,v,w,h,d)=>{surfaces.addBox(x,y,-v,w,h,d);if(y+h/2>=.35)c.addBox(x,y,-v,w,h,d);};
+ S(0,-.02,35.4,3,.2,1.2);S(0,b.floor-.09,(b.front+b.back)/2,3,.18,b.back-b.front);
+ S(0,b.canopyUnderside+.08,(b.canopyFront+b.canopyBack)/2,3,.16,b.canopyBack-b.canopyFront);
+ S(0,.97,b.canopyFront+.012,3,.16,.065);
+ for(let i=0;i<4;i++){const t=.08-(i+1)*.175;S(0,(b.floor+t)/2,b.front+.14+i*.28,.96,Math.max(.012,t-b.floor+.005),.28);}
+ const result=auditWalkRoute([0,1.70,-35.7],[[0,0,-37.16],[0,0,-35.7]],surfaces,c.canWalk);
+ assert.ok(result.passed,JSON.stringify(result));assert.ok(result.minY<=b.floor+.02);assert.ok(result.maxY>=.079);
+});
+test('deployment diagnostics identify legacy HTML without marking it as current',()=>{
+ assert.equal(observedViewerVersion('Versión 4.0.51 · R68'),'4.0.51');
+ assert.equal(observedViewerVersion('CALAMA · BETA 4.0.43 · R60'),'4.0.43');
+ assert.equal(deploymentIssues('4.0.51',null,'Versión 4.0.50').observed,'4.0.50');
+ assert.ok(deploymentIssues('4.0.51',null,'Versión 4.0.51').issues.length>0);
+ assert.deepEqual(deploymentIssues('4.0.51',{version:'4.0.51',seats:6685},'Versión 4.0.51').issues,[]);
+});

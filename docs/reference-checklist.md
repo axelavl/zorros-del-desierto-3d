@@ -49,3 +49,5 @@ R65: identidad y exclusión reversible del ocupante de butaca seleccionada, encu
 R66: ambiente de partido agrupado, ocupación de palcos, personal de apoyo, banderas y paños con huecos libres; hasta 5 lotes adicionales. F12–F14 parcialmente implementados; selector de aforo lleno y validación visual pendientes.
 
 R67: revisión visual de capturas reales R65, ajuste de césped/luz/pasillo, PNG directo, optimización de extras y ciclos de memoria, manifest y verificación HTTP del despliegue. F15–F18 intervenidos; faltan resultados R67 y verificación física/pública.
+
+R68: pruebas aisladas de subida y bajada de escaleras y banca, ajuste de marco y voladizo, auditoría de colisiones del modelo completo en CI. R67 CI aprobada; comprobación pública 404 en manifiesto, diagnóstico ampliado.

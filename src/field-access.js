@@ -15,7 +15,7 @@ export const FIELD_GATE_HALF=.60;
 export const FIELD_FENCE_OFFSET=.95;
 export const FIELD_LANDING_FRONT=-.66,FIELD_LANDING_BACK=1.04;
 export function fieldGateLayout(side){return {half:FIELD_GATE_HALF,leafHalf:.57,header:Math.abs(side)===2,openingHeight:Math.abs(side)===2?1.84:1.01};}
-export function benchSection(){return {floor:BENCH_FLOOR,front:36,back:38.3,canopyFront:37.22,canopyBack:38.85,canopyUnderside:.98,accessDepth:1.12};}
+export function benchSection(){return {floor:BENCH_FLOOR,front:36,back:38.3,canopyFront:37.48,canopyBack:38.85,canopyUnderside:.98,accessDepth:1.12};}
 export function fieldStairLayout(){
  const n=7,run=.27,base=.08,top=1.14,rise=(top-base)/n,flight=n*run,landing=2.45;
  return {n,run,base,top,rise,flight,landing,length:2*(landing-flight),steps:Array.from({length:n},(_,i)=>({u:(i+.5)*run,y:base+(i+1)*rise}))};
@@ -46,7 +46,8 @@ export function addFieldStair(side,start,v,{S,beam,world,steel,yellow,gateFrame,
  for(const u of [landing-gate.leafHalf,hinge])L([u,top,g],[u,top+h,g],.061,gateFrame);
  // Low fence gates have no fixed lintel across the walking path.
  // Tall gallery gates retain their upper frame.
- if(gate.header)L([landing-gate.leafHalf,top+h,g],[hinge,top+h,g],.06,gateFrame);
+ // Keep the photographed upper frame. A 50 mm model member clears the virtual camera capsule.
+ if(gate.header)L([landing-gate.leafHalf,top+h,g],[hinge,top+h,g],.05,gateFrame);
  for(const y of [.07,h-.07])L([hinge,top+y,g],[hinge,top+y,e],.045,gateFrame);
  L([hinge,top+.07,e],[hinge,top+h-.07,e],.045,gateFrame);
  B(hinge,top+h/2,(g+e)/2,.022,h-.17,1.02,gateMesh,false);

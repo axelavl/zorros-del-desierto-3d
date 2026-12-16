@@ -70,3 +70,9 @@ Los 18 puntos son tareas pendientes de ajuste o confirmación, no 18 fallos demo
 - F16: R65 37 regresiones y Firefox/WebKit aprobados, Chromium timeout de captura con errors: []; R66 build aprobado al iniciar. Se cambia el mecanismo de captura y se exige una muestra nueva tras cada cambio de partido. La CI R67 deberá confirmar el resultado.
 - F17: WebKit R65 calidad baja, cámara Andes, móvil emulado, 237120 px: vacío 540588 triángulos/188 llamadas, partido 1026892/246; escritorio 737280 px: vacío 743382/356, partido 1640430/494. Caché detallada vacía tras apagar partido. R67 reduce segmentos de extras y frecuencia de telas; añade tres ciclos repetidos con control de geometrías/texturas. Pendiente benchmark A/B y 5 minutos/dispositivos físicos.
 - F18: comprobación de URL pública bloqueada por conectividad/DNS del entorno. Manifest y workflow HTTP independientes incorporados; pendiente resultado de verificación pública y prueba en teléfono.
+
+## Seguimiento R68 (4.0.51)
+- F02/F03/F11: prueba aislada de subida/descenso de las cuatro orientaciones de escalera y de acceso a banca; dintel alto ajustado 60 a 50 mm y voladizo retranqueado 26 cm. Se mantiene colisión y geometría principal. Las cotas siguen siendo aproximadas.
+- F16: R67 run 49818782674 aprobado en los tres motores; 39 pruebas. R68 incorpora un diagnóstico adicional que registra cada recorrido del estadio completo y su bloqueo, si existe; falta ejecutar e inspeccionar el artefacto walking.json.
+- F18: run 49818782818 recibió HTTP 404 de /version.json. Diagnóstico mejorado para continuar y reconocer la versión visible, sin falsear éxito. No se dispone de acceso de despliegue Cloudflare. Pendiente confirmación pública.
+- F17 y F15: sin nueva comparación física ni visual en R68; siguen pendientes.

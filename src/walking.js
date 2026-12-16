@@ -49,3 +49,26 @@ export function walkStep(state,delta,dt,surfaces,canMove=()=>true){
  else velocity=0;
  return {foot:p,eye,velocity,position:[p[0],eye,p[2]],blocked:Math.hypot(p[0]-origin[0]-delta[0],p[2]-origin[2]-delta[2])>1e-5};
 }
+
+// Deterministic diagnostic using the same walking and collision functions as
+// the visitor. It never moves the live camera or disables collisions.
+export function auditWalkRoute(start,goals,surfaces,canMove){
+ let state=startWalking(start,surfaces);
+ if(!state)return {passed:false,reason:'no-ground',reached:0,foot:null};
+ let minY=state.foot[1],maxY=minY,reached=0,steps=0;
+ const result=(passed,reason=null)=>({passed,reason,reached,steps,foot:state.foot.slice(),minY,maxY});
+ for(const goal of goals){
+  let arrived=false;
+  for(let i=0;i<240;i++){
+   const dx=goal[0]-state.foot[0],dz=goal[2]-state.foot[2],distance=Math.hypot(dx,dz);
+   if(distance<.005){arrived=true;break;}
+   const length=Math.min(distance,.075);
+   const next=walkStep(state,[dx/distance*length,0,dz/distance*length],.05,surfaces,canMove);
+   if(Math.hypot(next.foot[0]-state.foot[0],next.foot[2]-state.foot[2])<1e-6)return result(false,'obstacle-or-step');
+   state=next;steps++;minY=Math.min(minY,state.foot[1]);maxY=Math.max(maxY,state.foot[1]);
+  }
+  if(!arrived)return result(false,'step-limit');
+  reached++;
+ }
+ return result(true);
+}

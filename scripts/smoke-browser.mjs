@@ -102,6 +102,12 @@ try{
    const cycles=[];for(let i=0;i<3;i++){const off=await sampleState(false);assert.equal(off.cache.cached,0);const on=await sampleState(true);cycles.push({off,on});}
    assert.equal(cycles[2].off.textures,cycles[1].off.textures);assert.equal(cycles[2].off.geometries,cycles[1].off.geometries);
    await writeFile('test-results/'+browserName+'-'+name+'-cycles.json',JSON.stringify(cycles,null,2));
+   // Full-scene diagnostic: record any route blocked by surrounding architecture.
+   // Isolated geometric traversal is a hard unit-test requirement; unresolved
+   // scene-specific obstacles remain visible in this artifact for correction.
+   const walking=await page.evaluate(()=>window.__zdd.auditWalking());
+   assert.equal(walking.total,initial.seatTotal===6685?walking.stairs.length+2:0);assert.equal(walking.benches.length,2);assert.ok(walking.stairs.length>=16);
+   await writeFile('test-results/'+browserName+'-'+name+'-walking.json',JSON.stringify(walking,null,2));
    assert.deepEqual(errors,[]);results.push({browser:browserName,profile:name,status:'passed',initial,final,cameras:keys.length});
   }catch(e){results.push({browser:browserName,profile:name,status:'failed',error:e.message,errors});await page.screenshot({path:'test-results/'+browserName+'-'+name+'-failure.png'}).catch(()=>{});throw e;}
   finally{await context.close();}
