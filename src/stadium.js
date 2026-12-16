@@ -2,7 +2,7 @@ import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import plan from './seat-plan.json';
-import { addAtmosphere, surfaceTexture, addLandscape } from './atmosphere.js';
+import { addAtmosphere, surfaceTexture, addLandscape, createSky } from './atmosphere.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 const $=id=>document.getElementById(id),canvas=$('view');
 const rng=(n)=>{let f=Math.sin(n*127.1+17.13)*43758.5453;return f-Math.floor(f)};
@@ -11,9 +11,9 @@ const seatTotal=Object.values(totals).reduce((a,b)=>a+b,0);
 function start(){
 const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
-const scene=new T.Scene();scene.background=new T.Color(0x85b9e4);scene.fog=new T.FogExp2(0xb4c5d2,.0017);
+const scene=new T.Scene(),sky=createSky(T);scene.background=sky(false);scene.fog=new T.FogExp2(0xc4d7df,.00145);
 const pmrem=new T.PMREMGenerator(renderer);
-const room=new RoomEnvironment();const env=pmrem.fromScene(room,.04);scene.environment=env.texture;scene.environmentIntensity=.45;room.dispose();pmrem.dispose();
+const room=new RoomEnvironment();const env=pmrem.fromScene(room,.04);scene.environment=env.texture;scene.environmentIntensity=.30;room.dispose();pmrem.dispose();
 const camera=new T.PerspectiveCamera(57,1,.12,1100);
 const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.12;controls.enablePan=false;controls.minDistance=.35;controls.maxDistance=330;controls.maxPolarAngle=Math.PI*.495;controls.rotateSpeed=.55;
 const hemi=new T.HemisphereLight(0xe9f4ff,0xa28a6a,2.0);scene.add(hemi);
@@ -121,7 +121,7 @@ function zoom(f){camera.fov=T.MathUtils.clamp(camera.fov*f,28,85);camera.updateP
 canvas.addEventListener('pointermove',e=>{if(!inside||!touches.has(e.pointerId))return;let a=touches.get(e.pointerId);touches.set(e.pointerId,[e.clientX,e.clientY]);if(touches.size===2){let [p,q]=touches.values(),d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(lastPinch>0)zoom(lastPinch/Math.max(d,1));lastPinch=d;return}if(touches.size===1){yaw-=(e.clientX-a[0])*.004;pitch=T.MathUtils.clamp(pitch-(e.clientY-a[1])*.004,-1.35,1.35);look()}});
 for(const evt of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(evt,e=>{touches.delete(e.pointerId);lastPinch=0});canvas.addEventListener('wheel',e=>{if(inside){e.preventDefault();zoom(e.deltaY>0?1.08:.92)}},{passive:false});
 $('plus').onclick=()=>zoom(.86);$('minus').onclick=()=>zoom(1.16);
-$('hour').onchange=()=>{const dusk=$('hour').value==='evening';sun.position.set(dusk?-95:-72,dusk?28:95,40);sun.color.set(dusk?0xffc181:0xffedda);scene.background.set(dusk?0xc99c83:0x85b9e4);scene.fog.color.copy(scene.background);sun.shadow.needsUpdate=true;renderer.shadowMap.needsUpdate=true};
+$('hour').onchange=()=>{const dusk=$('hour').value==='evening';sun.position.set(dusk?-95:-72,dusk?28:95,40);sun.color.set(dusk?0xffc181:0xffedda);scene.background=sky(dusk);scene.fog.color.set(dusk?0xd4b39b:0xc4d7df);hemi.color.set(dusk?0xd6e4f6:0xe9f4ff);hemi.intensity=dusk?1.45:2;sun.shadow.needsUpdate=true;renderer.shadowMap.needsUpdate=true};
 let adaptiveRatio=Math.min(devicePixelRatio,1.65),slowWindows=0,fastWindows=0;
 function resize(){const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 $('quality').onchange=()=>{const q=$('quality').value;adaptiveRatio=Math.min(devicePixelRatio,q==='high'?2:q==='low'?1:1.65);renderer.setPixelRatio(adaptiveRatio);match.crowd.setQuality(q);seatLOD.setQuality(q);slowWindows=fastWindows=0;renderer.shadowMap.enabled=q!=='low';renderer.shadowMap.needsUpdate=true;resize()};
@@ -132,8 +132,8 @@ function rows(){let s=plan[$('tribune').value][+$('sector').value-1];fill($('row
 function nums(){let s=plan[$('tribune').value][+$('sector').value-1];fill($('seat'),s.rows[+$('row').value].map(n=>[n,n]))}
 $('tribune').onchange=sectors;$('sector').onchange=rows;$('row').onchange=nums;sectors();
 $('go').onclick=()=>{let tab=$('tribune').value,r=+$('row').value,n=+$('seat').value,side=tab==='andes'?1:-1,rr=tab==='vip'?20-r:r,u=tab==='vip'?(n-29)*.49:(n-114.5)*.48;enter({name:tab.toUpperCase()+' · sector '+$('sector').value+' · '+$('row').selectedOptions[0].text+' · '+n,p:world(side,u,1+rr*.49+1.45,39+rr*.86),t:[0,1,0]});document.querySelectorAll('[data-view]').forEach(b=>b.classList.remove('active'));canvas.scrollIntoView({block:'nearest'})};
-let frames=0,t0=performance.now();document.addEventListener('visibilitychange',()=>{frames=0;t0=performance.now();slowWindows=fastWindows=0});renderer.setAnimationLoop(t=>{if(document.hidden)return;if(controls.enabled)controls.update();seatLOD.update(camera,t);match.update(t,camera);renderer.render(scene,camera);frames++;if(t-t0>1800){const fps=Math.round(frames*1000/(t-t0));$('status').textContent='Beta 3.4 · '+fps+' FPS · '+adaptiveRatio.toFixed(2)+'×';$('perf').textContent='Three.js r'+T.REVISION+' · '+renderer.info.render.calls+' llamadas · '+renderer.info.render.triangles.toLocaleString('es-CL')+' triángulos · '+seatLOD.nearSeats.toLocaleString('es-CL')+' asientos de alta definición';if($('quality').value==='auto'){slowWindows=fps<29?slowWindows+1:0;fastWindows=fps>53?fastWindows+1:0;let next=adaptiveRatio;if(slowWindows>=2)next=Math.max(Math.min(devicePixelRatio,1),adaptiveRatio-.15);else if(fastWindows>=4)next=Math.min(devicePixelRatio,1.65,adaptiveRatio+.10);if(Math.abs(next-adaptiveRatio)>.001){adaptiveRatio=next;renderer.setPixelRatio(next);resize();slowWindows=fastWindows=0}}frames=0;t0=t}});
-window.__zdd={version:'3.4.0-beta',seatBlocks:seatLOD.blocks,crowdBlocks:match.crowd.blocks,seatTotal,totals,gallerySeats:gallery.length,matchFans:match.count,renderer:'Three.js r'+T.REVISION};
+let frames=0,t0=performance.now();document.addEventListener('visibilitychange',()=>{frames=0;t0=performance.now();slowWindows=fastWindows=0});renderer.setAnimationLoop(t=>{if(document.hidden)return;if(controls.enabled)controls.update();seatLOD.update(camera,t);match.update(t,camera);renderer.render(scene,camera);frames++;if(t-t0>1800){const fps=Math.round(frames*1000/(t-t0));$('status').textContent='Beta 3.4.1 · '+fps+' FPS · '+adaptiveRatio.toFixed(2)+'×';$('perf').textContent='Three.js r'+T.REVISION+' · '+renderer.info.render.calls+' llamadas · '+renderer.info.render.triangles.toLocaleString('es-CL')+' triángulos · '+seatLOD.nearSeats.toLocaleString('es-CL')+' asientos de alta definición';if($('quality').value==='auto'){slowWindows=fps<29?slowWindows+1:0;fastWindows=fps>53?fastWindows+1:0;let next=adaptiveRatio;if(slowWindows>=2)next=Math.max(Math.min(devicePixelRatio,1),adaptiveRatio-.15);else if(fastWindows>=4)next=Math.min(devicePixelRatio,1.65,adaptiveRatio+.10);if(Math.abs(next-adaptiveRatio)>.001){adaptiveRatio=next;renderer.setPixelRatio(next);resize();slowWindows=fastWindows=0}}frames=0;t0=t}});
+window.__zdd={version:'3.4.1-beta',seatBlocks:seatLOD.blocks,crowdBlocks:match.crowd.blocks,seatTotal,totals,gallerySeats:gallery.length,matchFans:match.count,renderer:'Three.js r'+T.REVISION};
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();$('status').textContent='Contexto gráfico perdido · recarga la página';renderer.setAnimationLoop(null)});
 }
 try{start()}catch(e){$('status').textContent='Error al iniciar: '+e.message;console.error(e)}

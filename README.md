@@ -18,3 +18,6 @@ Público sintético sentado con ocho variantes, mallas fusionadas y dos niveles 
 
 ## Beta 3.4
 Butacas con dos niveles de detalle, agrupadas espacialmente para descarte fuera de cámara; asientos VIP más gruesos y redondeados. Diagnóstico de triángulos, llamadas de render y asientos detallados. Se conserva íntegro el plano numerado. Pruebas visuales y medición de FPS pendientes.
+
+## Beta 3.4.1
+Cielo procedural día/tarde, terreno desértico con laderas y crestas, público con tres niveles de detalle por distancia y centros de bloque promediados, caras sintéticas más definidas de cerca. Se mantienen el LOD de butacas y diagnóstico gráfico de 3.4. No es un paisaje georreferenciado; pruebas visuales pendientes.

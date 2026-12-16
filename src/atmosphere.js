@@ -13,12 +13,35 @@ export function surfaceTexture(T,renderer,type){
  if(type==='concrete'){for(let k=0;k<2200;k++){let a=r()*512,b=r()*512;x.fillStyle='rgba(43,39,34,'+(.04+r()*.14)+')';x.fillRect(a,b,.5+r()*2,.5+r()*2)}}
  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return tex;
 }
+// Generated sky and desert terrain; no photographic assets or geographic claims.
+export function createSky(T){
+ const cache=new Map();
+ return function sky(dusk){
+ const key=dusk?'evening':'day';if(cache.has(key))return cache.get(key);
+ const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d');
+ const g=x.createLinearGradient(0,0,0,512);
+ const stops=dusk?[[0,'#3c6696'],[.28,'#719bc0'],[.43,'#e3b59a'],[.49,'#ffcf9a'],[.53,'#d6b69d'],[.72,'#a2927b'],[1,'#8b7e6c']]:[[0,'#245f9c'],[.22,'#428bcd'],[.40,'#8dbce1'],[.49,'#d0e0e8'],[.53,'#d6c8b0'],[.76,'#b6a084'],[1,'#a18b71']];
+ stops.forEach(([p,v])=>g.addColorStop(p,v));x.fillStyle=g;x.fillRect(0,0,1024,512);
+ const tex=new T.CanvasTexture(c);tex.mapping=T.EquirectangularReflectionMapping;tex.colorSpace=T.SRGBColorSpace;cache.set(key,tex);return tex;
+ }
+}
 export function addLandscape(T,scene){
- // Stylized desert horizon, generated here rather than using unlicensed photos.
- for(let layer=0;layer<2;layer++){const radius=layer?390:275,vertices=[],indices=[],colors=[];const color=new T.Color();
- for(let i=0;i<=180;i++){let a=i*Math.PI/90,h=9+layer*10+8*Math.sin(a*5+layer)+5*Math.cos(a*13+1)+2*Math.sin(a*37);let x=Math.cos(a)*radius,z=Math.sin(a)*radius;
- vertices.push(x,-1,z,x,h,z);for(let j=0;j<2;j++){color.set(layer?0x9e9a92:0xb5a18b).multiplyScalar((j?.96:1.04)+.045*Math.sin(a*17));colors.push(color.r,color.g,color.b)}if(i<180){let n=i*2;indices.push(n,n+1,n+2,n+1,n+3,n+2)}}
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(indices);g.computeVertexNormals();scene.add(new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide})))}
+ const color=new T.Color();
+ // Multiple rings with irregular ridge heights, sloping flanks and a continuous base.
+ for(let layer=0;layer<2;layer++){
+ const N=240,R=6,base=layer?355:245,depth=layer?115:95,vertices=[],indices=[],colors=[];
+ for(let j=0;j<=R;j++){const t=j/R;
+ for(let i=0;i<=N;i++){const a=i*Math.PI*2/N,noise=Math.sin(a*5+layer*2)*.42+Math.cos(a*11+1)*.24+Math.sin(a*23)*.13+Math.cos(a*47+layer)*.08;
+ const ridge=layer?28+noise*19:13+noise*13;
+ const r=base+t*depth+6*Math.sin(a*7+layer);
+ const slope=Math.sin(Math.PI*t)**1.2;
+ const y=Math.max(-.2,slope*(ridge+2*Math.cos(a*17+t*9)));
+ vertices.push(Math.cos(a)*r,y,Math.sin(a)*r);
+ color.set(layer?0x998b7e:0xb39a7c).multiplyScalar(.92+.075*Math.sin(a*17+t*11)+.04*Math.cos(a*43));colors.push(color.r,color.g,color.b);
+ if(j<R&&i<N){const k=j*(N+1)+i;indices.push(k,k+1,k+N+1,k+1,k+N+2,k+N+1)}
+ }}
+ const mesh=new T.BufferGeometry();mesh.setAttribute('position',new T.Float32BufferAttribute(vertices,3));mesh.setAttribute('color',new T.Float32BufferAttribute(colors,3));mesh.setIndex(indices);mesh.computeVertexNormals();scene.add(new T.Mesh(mesh,new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide})));
+ }
 }
 export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen}){
  const group=new T.Group();scene.add(group);
@@ -62,36 +85,38 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen}
  const trousers=[0x30363c,0x49535b,0x24282b,0x62605b];
  const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.88});
  const variants=8,geoms=[],v3=(a)=>new T.Vector3(...a),up=new T.Vector3(0,1,0),color=new T.Color();
- function model(k,near){
+ function model(k,detail){
+ const near=detail===2,far=detail===0;
  const parts=[],shirt=shirts[k%shirts.length],skin=skins[k%skins.length],pants=trousers[k%4],hair=k%5===0?0x5a4131:0x292423;
  function add(g,p,s,c,q){g.scale(...s);if(q)g.applyQuaternion(q);g.translate(...p);const attr=g.getAttribute('position'),colors=new Float32Array(attr.count*3);color.set(c);for(let i=0;i<attr.count;i++){let f=.94+.06*(attr.getY(i)>0?1:0);colors.set([color.r*f,color.g*f,color.b*f],i*3)}g.setAttribute('color',new T.BufferAttribute(colors,3));parts.push(g)}
- function ell(p,s,c){add(new T.SphereGeometry(1,near?10:5,near?7:3),p,s,c)}
- function limb(a,b,r1,r2,c){const A=v3(a),B=v3(b),d=B.clone().sub(A);const g=new T.CylinderGeometry(r2,r1,d.length(),near?8:4,1);add(g,A.clone().add(B).multiplyScalar(.5).toArray(),[1,1,1],c,new T.Quaternion().setFromUnitVectors(up,d.normalize()))}
+ function ell(p,s,c){add(new T.SphereGeometry(1,near?14:far?5:8,near?10:far?3:5),p,s,c)}
+ function limb(a,b,r1,r2,c){const A=v3(a),B=v3(b),d=B.clone().sub(A);const g=new T.CylinderGeometry(r2,r1,d.length(),near?10:far?4:6,1);add(g,A.clone().add(B).multiplyScalar(.5).toArray(),[1,1,1],c,new T.Quaternion().setFromUnitVectors(up,d.normalize()))}
  const height=.88+.12*rng(k+5),shoulder=.155+.025*rng(k+60);
  // +Z faces pitch. Legs extend forwards from hips, feet remain on tread.
  ell([0,.66*height,-.025],[shoulder,.235*height,.105],shirt);
- ell([0,.43,-.018],[.155,.11,.12],pants);
- ell([0,.86*height,.005],[.056,.075,.055],skin);
+ if(!far)ell([0,.43,-.018],[.155,.11,.12],pants);
+ if(!far)ell([0,.86*height,.005],[.056,.075,.055],skin);
  ell([0,.99*height,.015],[.085,.116,.087],skin);
- ell([0,1.035*height,-.005],[.089,.078,.091],hair);
- if(near){ell([0,.982*height,.095],[.024,.034,.022],skin);for(const s of [-1,1])ell([s*.084,.977*height,.01],[.015,.027,.02],skin);
+ if(!far)ell([0,1.035*height,-.005],[.089,.078,.091],hair);
+ if(near){ell([0,.982*height,.095],[.024,.034,.022],skin);for(const s of [-1,1]){ell([s*.030,.998*height,.092],[.011,.006,.004],0x4e3830);ell([s*.030,1.014*height,.086],[.014,.003,.005],hair)}ell([0,.945*height,.095],[.024,.004,.005],0x8b5844);for(const s of [-1,1])ell([s*.084,.977*height,.01],[.015,.027,.02],skin);
  if(k%4===0){ell([0,1.07*height,.005],[.096,.048,.095],shirt);ell([0,1.045*height,.085],[.091,.012,.065],shirt)}
  if(k%3===0){ell([0,.80*height,.09],[.09,.055,.023],0x282829)}}
  for(const s of [-1,1]){
  const knee=[s*.105,.31,.245],ankle=[s*.106,.075,.30],hip=[s*.083,.43,.01];
- limb(hip,knee,.073,.063,pants);limb(knee,ankle,.059,.045,pants);ell([s*.106,.045,.365],[.064,.043,.105],k%4===1?0xc9c7c0:0x343638);
+ limb(hip,knee,.073,.063,pants);if(!far){limb(knee,ankle,.059,.045,pants);ell([s*.106,.045,.365],[.064,.043,.105],k%4===1?0xc9c7c0:0x343638);}
  const shoulderP=[s*shoulder,.77*height,-.015],elbow=[s*(shoulder+.025),k%3===1?.79*height:.52,.09],hand=[s*.125,k%3===1?1.02*height:.41,k%3===1?.15:.24];
- limb(shoulderP,elbow,.065,.043,shirt);limb(elbow,hand,.038,.027,skin);if(near)ell(hand,[.032,.044,.032],skin);
+ limb(shoulderP,elbow,.065,.043,shirt);if(!far)limb(elbow,hand,.038,.027,skin);if(near)ell(hand,[.032,.044,.032],skin);
  }
  const g=mergeGeometries(parts,false);parts.forEach(p=>p.dispose());return g;
  }
- for(let i=0;i<variants;i++)geoms.push([model(i,false),model(i,true)]);
+ for(let i=0;i<variants;i++)geoms.push([model(i,0),model(i,1),model(i,2)]);
  const blocks=new Map();
- for(let i=0;i<fans.length;i++){const s=fans[i],k=Math.floor(rng(i+500)*variants),key=s.side+':'+Math.floor(s.u/32);
- if(!blocks.has(key))blocks.set(key,{p:world(s.side,s.u,s.y,s.v),people:Array.from({length:variants},()=>[]),near:false,meshes:[]});
- blocks.get(key).people[k].push({s,i})}
+ for(let i=0;i<fans.length;i++){const s=fans[i],k=Math.floor(rng(i+500)*variants),key=s.side+':'+Math.floor(s.u/20)+':'+Math.floor(s.v/7);
+ if(!blocks.has(key))blocks.set(key,{p:new T.Vector3(),count:0,people:Array.from({length:variants},()=>[]),lod:0,meshes:[]});
+ const block=blocks.get(key);block.people[k].push({s,i});block.p.add(v3(world(s.side,s.u,s.y,s.v)));block.count++}
  const dummy=new T.Object3D();
  for(const block of blocks.values()){
+ block.p.divideScalar(block.count);
  for(let k=0;k<variants;k++){const people=block.people[k];if(!people.length)continue;
  // Far mesh only; swap shared geometry on LOD transition (no duplicate buffers).
  const mesh=new T.InstancedMesh(geoms[k][0],material,people.length);mesh.receiveShadow=true;mesh.castShadow=false;
@@ -99,5 +124,5 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen}
  mesh.computeBoundingSphere();group.add(mesh);block.meshes.push({mesh,k})}
  }
  let last=-Infinity,quality='auto';
- return {blocks:blocks.size,setQuality(q){quality=q;last=-Infinity},update(camera,t){if(t-last<250)return;last=t;const limit=quality==='low'?0:quality==='high'?30:19;for(const b of blocks.values()){const distance=camera.position.distanceTo(v3(b.p));const near=limit>0&&distance<(b.near?limit+4:limit);if(near===b.near)continue;b.near=near;for(const {mesh,k} of b.meshes){mesh.geometry=geoms[k][near?1:0];mesh.computeBoundingSphere()}}}};
+ return {blocks:blocks.size,setQuality(q){quality=q;last=-Infinity},update(camera,t){if(t-last<250)return;last=t;const near=quality==='low'?0:quality==='high'?24:14,mid=quality==='low'?14:quality==='high'?65:45;for(const b of blocks.values()){const distance=camera.position.distanceTo(b.p);const lod=near>0&&distance<near+(b.lod===2?3:0)?2:distance<mid+(b.lod===1?4:0)?1:0;if(lod===b.lod)continue;b.lod=lod;for(const {mesh,k} of b.meshes){mesh.geometry=geoms[k][lod];mesh.computeBoundingSphere()}}}};
  }
