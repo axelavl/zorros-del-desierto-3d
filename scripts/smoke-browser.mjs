@@ -15,11 +15,21 @@ try{
   const context=await browser.newContext(profile),page=await context.newPage(),errors=[];page.setDefaultTimeout(90000);
   page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&/shader|webgl|three\.js|referenceerror|typeerror/i.test(m.text()))errors.push(m.text());});
   try{
+   await page.goto(base+'/');
+   assert.ok(await page.getByRole('heading',{name:'Zorros del Desierto 3D'}).isVisible());
+   assert.equal(await page.evaluate(()=>typeof window.__zdd),'undefined');
+   await page.locator('.hero-image').evaluate(el=>el.decode());
+   assert.equal(await page.locator('.action-primary').getAttribute('href'),'/3d.html');
+   assert.equal(await page.locator('.action-secondary').getAttribute('href'),'/3d.html?modo=avanzado');
+   assert.equal(await page.locator('.seat-link').getAttribute('href'),'/3d.html#seat-panel');
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   await page.screenshot({path:'test-results/'+browserName+'-'+name+'-landing.png'});
    await page.goto(base+'/diagnostico.html');
    const webgl2=await page.evaluate(()=>!!document.createElement('canvas').getContext('webgl2'));
    if(!webgl2){results.push({browser:browserName,profile:name,status:'skipped: WebGL2 unavailable in runner'});if(browserName==='chromium')throw Error('Chromium WebGL2 unavailable');continue;}
    await page.goto(base+'/?calidad=low&partido=0');
    await page.waitForFunction(()=>window.__zdd?.performance?.calls>0,{},{timeout:120000});
+   assert.ok(page.url().includes('/3d.html?calidad=low&partido=0'));
    const initial=await page.evaluate(()=>({version:window.__zdd.version,seatTotal:window.__zdd.seatTotal,geometry:window.__zdd.geometryAudit,performance:window.__zdd.performance,firstFrameMs:window.__zdd.firstFrameMs}));
    assert.equal(initial.seatTotal,6685);assert.equal(initial.geometry.invalid,0,'invalid architecture primitives');
    const keys=await page.locator('[data-view]').evaluateAll(es=>es.map(e=>e.dataset.view));assert.equal(keys.length,50);

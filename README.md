@@ -231,3 +231,7 @@ Escaleras metálicas con malla, descansos apoyados y puertas amarillas abiertas;
 
 ## 4.0.44 · R61 — visor simplificado
 Ocho localidades principales en selector persistente y 42 vistas de detalle en panel plegable; enlaces previos, mapa y visitas guiadas conservados. Joystick táctil analógico con zona muerta, normalización radial y liberación por cancelación o pérdida de foco; controles verticales y ajustes de movimiento plegables. Arranque en vista general, controles de desplazamiento ocultos inicialmente, información técnica fuera del lienzo y paneles de butaca, detalle, presentación y configuración separados. Sin cambios de geometría ni numeración. R60 CI completa aprobada; R61 pendiente de verificación de interfaz real y despliegue.
+
+
+## 4.0.45 · R62 — portada de bienvenida
+La raíz muestra una portada ligera, sin Three.js, con imagen local ilustrativa desde Andes (no fotografía), degradado, identidad Calama y accesos al visor, modo avanzado (paneles técnicos abiertos) y selección de butacas. El visor completo está en /3d.html, y /visual.html conserva la vista ligera. Los enlaces antiguos con parámetros de cámara, asiento, hora, calidad o partido redirigen conservando sus parámetros. Se mantienen las 50 cámaras, 6.685 butacas y joystick. R61 CI aprobada; R62 pendiente de resultados en navegador y despliegue.

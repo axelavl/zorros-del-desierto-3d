@@ -126,7 +126,7 @@ test('illustrative passes remain continuous and within pitch',()=>{
 import {cameraGroups,cameraCategory,matchesView} from '../src/viewer-controls.js';
 import {qualityProfile,renderRatio,shadowResolution,frameDeadline} from '../src/render-quality.js';
 test('camera groups cover each viewer button once',()=>{
- const h=readFileSync(new URL('../index.html',import.meta.url),'utf8'),keys=[...h.matchAll(/data-view="([^"]+)"/g)].map(m=>m[1]);
+ const h=readFileSync(new URL('../3d.html',import.meta.url),'utf8'),keys=[...h.matchAll(/data-view="([^"]+)"/g)].map(m=>m[1]);
  const grouped=cameraGroups.flatMap(g=>g[2]);assert.equal(new Set(grouped).size,grouped.length);assert.deepEqual([...grouped].sort(),keys.sort());
  assert.equal(cameraCategory('tunel'),'pacifico');assert.ok(matchesView('tunel','Interior túnel','pacifico','tunel'));assert.equal(matchesView('tunel','Interior túnel','exterior','tunel'),false);
 });
@@ -153,7 +153,7 @@ test('all numbered seats round trip through valid share links',()=>{
 
 import {tours,newTour,tourStep,STOP_MS} from '../src/guided-tours.js';
 test('guided tour stops refer to existing cameras and progress safely',()=>{
- const h=readFileSync(new URL('../index.html',import.meta.url),'utf8'),keys=new Set([...h.matchAll(/data-view="([^"]+)"/g)].map(m=>m[1]));
+ const h=readFileSync(new URL('../3d.html',import.meta.url),'utf8'),keys=new Set([...h.matchAll(/data-view="([^"]+)"/g)].map(m=>m[1]));
  assert.equal(tours.length,3);assert.equal(tours.reduce((n,t)=>n+t.stops.length,0),22);
  for(const t of tours){for(const s of t.stops)assert.ok(keys.has(s[0])&&s[1]&&s[2]);
  let q=newTour(t.id);assert.equal(q.playing,false);assert.equal(tourStep(q,'prev').index,0);
@@ -267,4 +267,13 @@ test('eight primary views and radial joystick without drift',()=>{
  assert.equal(joystickAxes(0,-30,30)[0],1);assert.equal(joystickAxes(30,0,30)[1],1);
  assert.ok(Math.abs(Math.hypot(...joystickAxes(100,-100,30))-1)<1e-9);
  assert.ok(joystickAxes(0,-15,30)[0]>0&&joystickAxes(0,-15,30)[0]<1);
+});
+
+import {legacyViewerPath} from '../src/entry-route.js';
+test('landing preserves old camera and numbered-seat links',()=>{
+ assert.equal(legacyViewerPath('',''),null);
+ assert.equal(legacyViewerPath('?utm_source=share',''),null);
+ assert.equal(legacyViewerPath('?vista=andes&hora=noche','#seat-panel'),'/3d.html?vista=andes&hora=noche#seat-panel');
+ assert.equal(legacyViewerPath('?tribuna=vip&sector=1&fila=0&butaca=2'),'/3d.html?tribuna=vip&sector=1&fila=0&butaca=2');
+ assert.equal(legacyViewerPath('','#seat-panel'),'/3d.html#seat-panel');
 });
