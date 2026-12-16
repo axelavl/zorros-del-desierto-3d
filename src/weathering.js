@@ -1,8 +1,9 @@
 // World-space material weathering, independent of object size / box UV scale.
 // Optional grain passes are controlled by a shared quality uniform.
-export function weatherMaterial(material,kind,detail={value:1}){
+export function weatherMaterial(material,kind,detail={value:1},roofBounce={value:0}){
  material.onBeforeCompile=shader=>{
  shader.uniforms.uZddDetail=detail;
+ if(kind==='roof')shader.uniforms.uRoofBounce=roofBounce;
  shader.vertexShader='varying vec3 vZddWorld;\n'+shader.vertexShader;
  shader.vertexShader=shader.vertexShader.replace('#include <worldpos_vertex>',`#include <worldpos_vertex>
  vec4 zddPosition=vec4(transformed,1.0);
@@ -67,8 +68,19 @@ export function weatherMaterial(material,kind,detail={value:1}){
  if(uZddDetail>.5){float fleck=zddGrain(vec2(p.x+p.z*.67,p.y+p.z*.33),17.);diffuseColor.rgb*=.95+.10*fleck;}
  `
  };
- shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+(effects[kind]||effects.concrete));
+ shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+(effects[kind==='roof'?'rust':kind]||effects.concrete));
+ if(kind==='roof'){
+ shader.fragmentShader='uniform float uRoofBounce;\n'+shader.fragmentShader;
+ shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+ // Approximate warm reflected light on the underside, not a new light source.
+ if(!gl_FrontFacing){
+  float zddRear=smoothstep(48.,57.,abs(vZddWorld.z));
+  float zddEdge=1.-smoothstep(48.,55.,abs(vZddWorld.x));
+  float zddModule=.62+.38*cos(vZddWorld.x*.785398)*cos(vZddWorld.x*.785398);
+  totalEmissiveRadiance+=vec3(1.,.67,.40)*uRoofBounce*zddRear*zddEdge*zddModule;
+ }`);
+ }
  };
- material.customProgramCacheKey=()=> 'zdd-weather-r58-'+kind;
+ material.customProgramCacheKey=()=> 'zdd-weather-r59-'+kind;
  material.needsUpdate=true;
 }

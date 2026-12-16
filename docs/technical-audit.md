@@ -38,3 +38,6 @@ R56 build aprobado al iniciar la revisión. R57 incorpora un lote adicional de s
 
 ## R58
 R57 run 49776540015: build, 28/28 regresiones y los tres motores de navegador aprobaron ambos perfiles. R58 reduce separación vertical pintura/césped, ajusta colores y textura del campo, sustituye torso lejano por esfera de pocos segmentos y añade cabello y variación de piel, con un lote adicional de sombras de contacto de público en auto/HD. El coste de los nuevos detalles debe medirse; no se presentan FPS de GPU software como FPS de un teléfono. 
+
+## R59
+R58 run 49778845022: build y 29/29 regresiones, Chromium/Firefox/WebKit aprobados. R59 aplica emisión localizada en tres materiales de palcos y la cara inferior de la cubierta mediante shader, sin nuevas luces dinámicas. Se agregan 180 soportes para escritorios y repisas existentes y alojamientos/suspensiones de luminarias. Se conserva la estructura de lotes por material. No hay aún resultados visuales ni de rendimiento R59.

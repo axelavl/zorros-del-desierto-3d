@@ -233,3 +233,15 @@ test('pitch markings contact turf and crowd footprints stay within treads',()=>{
  for(const standing of [true,false]){const s={u:4,y:5,v:50};const f=fanFootprint(s,standing);
  assert.ok(f.v-f.d/2>=s.v-.43&&f.v+f.d/2<=s.v+.43&&f.y>s.y&&f.w<.48);}
 });
+
+import {interiorLighting,suiteDeskSupports,suiteLightFinish} from '../src/interior-finish.js';
+test('suite supports connect floor and worktop and local lighting is bounded',()=>{
+ const cy=10.76,cv=55.92,legs=suiteDeskSupports(0,cy,cv);
+ assert.equal(legs.length,9);
+ for(const p of legs){assert.ok(p.h>0&&p.w>0&&p.d>0&&p.y-p.h/2>=cy-.88-1e-8&&p.y+p.h/2<=cy-.18);}
+ assert.equal(interiorLighting('day').strength,0);
+ assert.ok(interiorLighting('night').roof>interiorLighting('evening').roof);
+ const m={},u={value:.2};suiteLightFinish(m,'ceiling',u,cv,cy);
+ const shader={uniforms:{},vertexShader:'#include <worldpos_vertex>',fragmentShader:'#include <emissivemap_fragment>'};m.onBeforeCompile(shader);
+ assert.equal(shader.uniforms.uInteriorStrength,u);assert.ok(shader.fragmentShader.includes('totalEmissiveRadiance')&&shader.vertexShader.includes('instanceMatrix'));
+});

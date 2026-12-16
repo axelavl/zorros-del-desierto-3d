@@ -1,4 +1,4 @@
-# Control de fidelidad por zona — R58
+# Control de fidelidad por zona — R59
 Fuentes: fotos reales aportadas, Street View julio 2026 y vídeo de proyecto de 124 s. Prevalece lo construido; cotas estimadas.
 
 | Zona | Aplicado | Por confirmar |
@@ -29,3 +29,5 @@ R56: corrección del apoyo y continuidad de plataforma central de Pacífico, con
 R57: acabado de graderías con sombra vertical por tramo, vidrio por profundidad/altura, reducción de aliasing de microtextura y perfiles de iluminación. Integración de intradós y marcos en Pacífico. Pendiente comparar capturas reales.
 
 R58: césped con franjas menos contrastadas y pintura apoyada, público lejano de silueta redondeada, variación cromática y sombra de contacto dentro de peldaño. R57 CI completa aprobada; falta inspección visual R58.
+
+R59: soportes de escritorios en palcos, zócalos, luminarias existentes con suspensión y luz indirecta simulada por horario. R58 CI completa aprobada. Pendiente inspección de imágenes reales R59.
