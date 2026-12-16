@@ -43,3 +43,5 @@ R61: interfaz simplificada, ocho localidades principales y 42 detalles bajo dema
 R63: atardecer direccional según fotos, noche más oscura, focos orientados a cancha y serie de capturas reproducibles. F06/F07 implementación; F15 protocolo, pendientes imágenes y comparación.
 
 R64: continuidad de escaleras y puertas, remate de bancas y acceso despejado, apoyo de corredor bajo VIP y cierres de esquina permeables. F01–F05 ajustados parcialmente; falta inspección visual y recorrido.
+
+R65: identidad y exclusión reversible del ocupante de butaca seleccionada, encuadre adaptado, césped y hormigón refinados. F08–F11 implementados parcialmente, pendiente inspección visual y pruebas físicas.

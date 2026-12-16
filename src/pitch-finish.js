@@ -1,7 +1,7 @@
 // Existing pitch coordinates: turf boxes top at 0.16 m.
 export const TURF_TOP=.16,PAINT_TOP=.164,PAINT_DEPTH=.012;
 export const PAINT_CENTER=PAINT_TOP-PAINT_DEPTH/2;
-export const STRIPE_COLORS=[0x87b16d,0xaccd91];
+export const STRIPE_COLORS=[0x83a96a,0x9fbc85];
 export function marking(x1,z1,x2,z2,w=.13){
  return {x:(x1+x2)/2,y:PAINT_CENTER,z:(z1+z2)/2,length:Math.hypot(x2-x1,z2-z1),depth:PAINT_DEPTH,width:w,rot:-Math.atan2(z2-z1,x2-x1)};
 }

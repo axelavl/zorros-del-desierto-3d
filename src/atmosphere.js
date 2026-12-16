@@ -6,6 +6,7 @@ import {crowdDetail,crowdPose} from './detail-policy.js';
 import {evictDetail} from './spatial-batches.js';
 import {seatedY,fanPlacement} from './seat-contact.js';
 import {fanFootprint} from './pitch-finish.js';
+import {suppressInstance} from './seat-view.js';
 import {paintTwilight} from './twilight.js';
 
 export function surfaceTexture(T,renderer,type){
@@ -190,13 +191,30 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen}
  }
  const distant=Array.from({length:3},(_,i)=>silhouette(i)),vipDistant=silhouette(0,true);
  const detailGeom=(k,lod,vip=false)=>{const key=k+(vip?16:0);geoms[key]??=[];return geoms[key][lod]??(geoms[key][lod]=model(k,lod,vip));};
- const blocks=new Map();
+ const blocks=new Map(),personBySeat=new Map();let selectedId=null;
+ const sampleSeats={};
  for(let i=0;i<fans.length;i++){
   const s=fans[i],standing=!s.vip&&rng(i+602)<(s.side===-2?.55:s.side===2?.18:.12),k=standing?seatedVariants+Math.floor(rng(i+500)*(variants-seatedVariants)):Math.floor(rng(i+500)*seatedVariants),key=s.side+':'+Math.floor(s.u/20)+':'+Math.floor(s.v/7)+':'+!!s.vip;
   if(!blocks.has(key))blocks.set(key,{p:new T.Vector3(),count:0,people:Array.from({length:variants},()=>[]),poses:Array.from({length:3},()=>[]),lod:0,meshes:[],far:[],lastDetail:0,vip:!!s.vip});
-  const b=blocks.get(key),person={s,i,k};b.people[k].push(person);b.poses[crowdPose(k)].push(person);b.p.add(v3(world(s.side,s.u,s.y,s.v)));b.count++;
+  const b=blocks.get(key),person={s,i,k,refs:[]};
+  if(s.seatId){personBySeat.set(s.seatId,person);const tab=s.seatId.split(':')[0];sampleSeats[tab]??=s.seatId;}
+  b.people[k].push(person);b.poses[crowdPose(k)].push(person);b.p.add(v3(world(s.side,s.u,s.y,s.v)));b.count++;
  }
  const dummy=new T.Object3D();
+ function register(person,mesh,index,kind){
+  if(!person.s.seatId)return;
+  const ref={mesh,index,kind,restore:null};person.refs.push(ref);
+  if(person.s.seatId===selectedId)ref.restore=suppressInstance(mesh,index,T);
+ }
+ function setExcludedSeat(id=null){
+  if(id===selectedId)return;
+  for(const ref of personBySeat.get(selectedId)?.refs||[]){ref.restore?.();ref.restore=null;}
+  selectedId=id;
+  for(const ref of personBySeat.get(selectedId)?.refs||[])ref.restore=suppressInstance(ref.mesh,ref.index,T);
+ }
+ function forgetDetail(person){
+  person.refs=person.refs.filter(ref=>{if(ref.kind!=='detail')return true;ref.restore?.();return false;});
+ }
  // One two-triangle footprint per occupied seat; stays inside the tread.
  const shadeCanvas=document.createElement('canvas');shadeCanvas.width=shadeCanvas.height=64;
  const shadeCtx=shadeCanvas.getContext('2d'),shadeGradient=shadeCtx.createRadialGradient(32,32,2,32,32,32);
@@ -204,15 +222,16 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen}
  const shadeMap=new T.CanvasTexture(shadeCanvas);shadeMap.colorSpace=T.SRGBColorSpace;
  const shadeMat=new T.MeshBasicMaterial({map:shadeMap,transparent:true,depthWrite:false,alphaTest:.016,polygonOffset:true,polygonOffsetFactor:-1,toneMapped:false});
  const shadeGeometry=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),contact=new T.InstancedMesh(shadeGeometry,shadeMat,fans.length);
- let contactIndex=0;
- for(const b of blocks.values())for(const people of b.people)for(const {s,k} of people){
-  const fp=fanFootprint(s,k>=seatedVariants);dummy.position.set(...world(s.side,fp.u,fp.y,fp.v));dummy.rotation.set(0,Math.abs(s.side)===2?Math.PI/2:0,0);dummy.scale.set(fp.w,1,fp.d);dummy.updateMatrix();contact.setMatrixAt(contactIndex++,dummy.matrix);
+ let contactIndex=0;const contactPeople=[];
+ for(const b of blocks.values())for(const people of b.people)for(const person of people){const {s,k}=person;
+  const fp=fanFootprint(s,k>=seatedVariants);dummy.position.set(...world(s.side,fp.u,fp.y,fp.v));dummy.rotation.set(0,Math.abs(s.side)===2?Math.PI/2:0,0);dummy.scale.set(fp.w,1,fp.d);dummy.updateMatrix();contactPeople.push(person);contact.setMatrixAt(contactIndex++,dummy.matrix);
  }
  contact.computeBoundingSphere();contact.renderOrder=1;group.add(contact);
+ contactPeople.forEach((person,i)=>register(person,contact,i,'shadow'));
  function meshFor(people,geometry,mat,coarse){
   const mesh=new T.InstancedMesh(geometry,mat,people.length);mesh.receiveShadow=true;mesh.castShadow=false;
   people.forEach(({s,i,k},j)=>{const standing=k>=seatedVariants,anchor=fanPlacement(s,standing,(rng(i+900)-.5)*.035);const p=world(s.side,anchor.u,anchor.y,anchor.v);dummy.position.set(...p);const angle=s.side===1?Math.PI:s.side===-1?0:s.side===2?-Math.PI/2:Math.PI/2;dummy.rotation.set(0,angle+(rng(i+800)-.5)*.18,0);const sz=.88+.19*rng(i+77),build=.88+.22*rng(i+176);dummy.scale.set(sz*build,standing?sz:1,standing?sz*(.94+.12*rng(i+296)):.96);dummy.updateMatrix();mesh.setMatrixAt(j,dummy.matrix);const tint=.84+.22*rng(i+715);mesh.setColorAt(j,coarse?color.set(shirts[k]).multiplyScalar(tint):color.setRGB(tint,tint,tint));});
-  mesh.computeBoundingSphere();group.add(mesh);return mesh;
+  mesh.computeBoundingSphere();group.add(mesh);people.forEach((person,i)=>register(person,mesh,i,coarse?'far':'detail'));return mesh;
  }
  let farBatches=0,originalBatches=0;
  for(const b of blocks.values()){
@@ -220,9 +239,9 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen}
   for(let k=0;k<3;k++)if(b.poses[k].length){b.far.push(meshFor(b.poses[k],b.vip?vipDistant:distant[k],distantMaterial,true));farBatches++;}
  }
  let last=-Infinity,quality='auto',mobile=false,detailedFans=0,visibleBatches=farBatches,releasedBatches=0;
- function releaseBlock(b){for(const {mesh} of b.meshes){group.remove(mesh);mesh.dispose();releasedBatches++;}b.meshes=[];b.lod=0;b.far.forEach(m=>m.visible=true);}
+ function releaseBlock(b){if(b.meshes.length)for(const people of b.people)for(const person of people)forgetDetail(person);for(const {mesh} of b.meshes){group.remove(mesh);mesh.dispose();releasedBatches++;}b.meshes=[];b.lod=0;b.far.forEach(m=>m.visible=true);}
  function release(){for(const b of blocks.values())releaseBlock(b);detailedFans=0;visibleBatches=farBatches;last=-Infinity;}
- return {blocks:blocks.size,farBatches,originalBatches,contactCount:contactIndex,setHour(mode){shadeMat.opacity=mode==='night'?.65:mode==='evening'?.85:1;},get detailedFans(){return detailedFans},get visibleBatches(){return visibleBatches},get cachedBatches(){let n=0;for(const b of blocks.values())n+=b.meshes.length;return n;},get releasedBatches(){return releasedBatches},release,invalidate(){last=-Infinity;},
+ return {blocks:blocks.size,farBatches,originalBatches,contactCount:contactIndex,sampleSeats,setExcludedSeat,get selection(){const p=personBySeat.get(selectedId);return {id:selectedId,occupied:!!p,suppressed:p?.refs.filter(ref=>!!ref.restore).length||0};},setHour(mode){shadeMat.opacity=mode==='night'?.65:mode==='evening'?.85:1;},get detailedFans(){return detailedFans},get visibleBatches(){return visibleBatches},get cachedBatches(){let n=0;for(const b of blocks.values())n+=b.meshes.length;return n;},get releasedBatches(){return releasedBatches},release,invalidate(){last=-Infinity;},
  setQuality(q,m=false){quality=q;mobile=m;crowdMotion.value=q==='low'?0:1;contact.visible=q!=='low';last=-Infinity},
  update(camera,t){crowdTime.value=t*.001;if(t-last<250)return;last=t;detailedFans=0;visibleBatches=0;
   for(const b of blocks.values()){

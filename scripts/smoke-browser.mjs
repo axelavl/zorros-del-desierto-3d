@@ -82,6 +82,18 @@ try{
 
    await writeFile('test-results/'+browserName+'-'+name+'-views.json',JSON.stringify(samples,null,2));
    await page.screenshot({path:'test-results/'+browserName+'-'+name+'.png'});
+   // Select actual occupied seats through the same form as a visitor.
+   const seats=await page.evaluate(()=>window.__zdd.occupiedSeatSamples);
+   for(const tab of ['andes','pacifico','vip']){
+    assert.ok(seats[tab],tab+' must have an occupied sample');
+    const [t,sector,row,n]=seats[tab].split(':');
+    await change('#tribune',t);await change('#sector',sector);await change('#row',row);await change('#seat',n);
+    const before=await frame();await click('#go');await after(before);
+    const state=await page.evaluate(()=>window.__zdd.seatSelection);
+    assert.equal(state.id,seats[tab]);assert.equal(state.occupied,true);assert.ok(state.suppressed>=2);
+    await click('[data-view="cancha"]');await after(await frame());
+    assert.deepEqual(await page.evaluate(()=>window.__zdd.seatSelection),{id:null,occupied:false,suppressed:0});
+   }
    assert.deepEqual(errors,[]);results.push({browser:browserName,profile:name,status:'passed',initial,final,cameras:keys.length});
   }catch(e){results.push({browser:browserName,profile:name,status:'failed',error:e.message,errors});await page.screenshot({path:'test-results/'+browserName+'-'+name+'-failure.png'}).catch(()=>{});throw e;}
   finally{await context.close();}

@@ -52,3 +52,9 @@ Los 18 puntos son tareas pendientes de ajuste o confirmación, no 18 fallos demo
 - F03: voladizo retranqueado para liberar descenso, asientos redondeados y borde rematado. Pendiente cotejo fotográfico de profundidad.
 - F04: material específico más oscuro para cierres de esquina, misma permeabilidad y geometría; vacío inferior intacto.
 - F15/F16: R63 build y Firefox aprobados al iniciar R64. Capturas R63 no inspeccionadas aún. R64 utiliza el mismo protocolo de capturas.
+
+## Seguimiento R65 (4.0.48)
+- F08/F09: refinadas franjas y desgaste del césped, retirada del anillo artificial, variación moderada de hormigón y eliminación de juntas shader repetidas; las juntas geométricas permanecen. Pendiente comparación visual.
+- F10: identidad exacta de asiento, exclusión reversible del ocupante y sombra en LOD lejano/cercano; cota de ojo y FOV aproximados. Pruebas de 6685 identidades y restauración de matrices; CI añade selección de un asiento ocupado de cada localidad y cambio de vista.
+- F11: sin cambios de catálogo, conserva ocho vistas principales, controles, enlaces y reset. Encuadre de butaca responde al aspecto. Pendiente validación física.
+- F12–F14: siguiente prioridad. F15–F18 continúan abiertos hasta inspección de capturas, pruebas completas y despliegue.

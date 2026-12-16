@@ -50,3 +50,6 @@ R62 run 49807785148 completado con éxito. R63 modifica cielo y perfiles luminos
 
 ## R64
 R63 run 49811856003: compilación y 34/34 tests aprobados, Firefox completado al iniciar. R64 corrige continuidad geométrica de descansos y marcos de puertas bajas, alinea huecos de Galería Sur, libera descenso de bancas y mejora apoyos de corredor. Se introduce una geometría redondeada compartida para cojines técnicos. No se agregan cámaras ni luces. Pendiente CI, inspección de imágenes y navegación real; no se declara cumplimiento normativo.
+
+## R65
+R64 run 49813083972: build y Firefox aprobados al iniciar. Exclusión de una sola instancia por lote con restauración exacta de matriz/color; ninguna geometría adicional ni ocultación de la fila anterior. Pruebas de identidad y restauración más selección de tres localidades en CI. FOV vertical 50–82 grados según aspecto. Refinamiento de shader sin nuevas texturas ni luces. Pendientes resultados CI R65, revisión de capturas y dispositivos físicos.

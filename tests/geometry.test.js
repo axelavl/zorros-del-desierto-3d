@@ -306,3 +306,28 @@ test('front gates align with retaining walls and low gates have no fixed lintel'
  const b=benchSection();assert.ok(b.canopyFront>b.front+b.accessDepth&&b.canopyBack>b.back);
  assert.ok(b.canopyUnderside-b.floor>1.5);
 });
+
+import {numberedSeatId,seatEye,seatFov,suppressInstance} from '../src/seat-view.js';
+import {seatAnchor} from '../src/source-layout.js';
+test('all numbered seats have distinct identity and physically referenced eye position',()=>{
+ const ids=new Set();
+ for(const [tab,sections] of Object.entries(plan))for(const section of sections)for(let row=0;row<section.rows.length;row++)for(const n of section.rows[row]){
+  const a=seatAnchor(tab,section.section,row,n,plan);
+  assert.ok(a&&!ids.has(a.id));ids.add(a.id);
+  assert.equal(a.id,numberedSeatId(tab,section.section,row,n));
+  assert.ok(Math.abs(a.eye[1]-a.y-(tab==='vip'?1.12:1.02))<1e-9);
+  assert.ok(Math.abs(a.eye[2])<Math.abs(a.z)&&a.eye[0]===a.x);
+ }
+ assert.equal(ids.size,6685);assert.ok(seatFov(.5)>seatFov(1.8));assert.ok(seatFov(.2)<=82);assert.ok(seatFov(3)>=50);
+});
+test('instance exclusion swaps one spectator and restores every matrix and color',()=>{
+ class Value{constructor(){this.value=0;}}
+ for(const index of [0,1,2]){
+  const m={count:3,matrices:[11,22,33],colors:[1,2,3],instanceMatrix:{},instanceColor:{},
+   getMatrixAt(i,x){x.value=this.matrices[i]},setMatrixAt(i,x){this.matrices[i]=x.value},
+   getColorAt(i,x){x.value=this.colors[i]},setColorAt(i,x){this.colors[i]=x.value},computeBoundingSphere(){}};
+  const restore=suppressInstance(m,index,{Matrix4:Value,Color:Value});
+  assert.equal(m.count,2);assert.deepEqual(m.matrices.slice(0,2).sort((a,b)=>a-b),[11,22,33].filter((_,i)=>i!==index));
+  restore();restore();assert.equal(m.count,3);assert.deepEqual(m.matrices,[11,22,33]);assert.deepEqual(m.colors,[1,2,3]);
+ }
+});

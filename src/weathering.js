@@ -31,8 +31,12 @@ export function weatherMaterial(material,kind,detail={value:1},roofBounce={value
   float dry=smoothstep(.58,.91,broad*.65+zddNoise(p*1.23)*.35);
   diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.10,1.02,.83),dry*.21);
  }
- float radius=length(p),ring=sin(radius*2.5)*.5+.5;
- diffuseColor.rgb*=1.+.055*(ring-.5)*(1.-smoothstep(11.,15.,radius));
+ // Subtle irregular wear at high-traffic areas, no invented concentric rings.
+ float goal=exp(-pow((abs(p.x)-49.)/6.,2.)-pow(p.y/8.,2.));
+ float middle=exp(-dot(p,p)/66.);
+ float wear=(goal*.60+middle*.25)*smoothstep(.30,.86,zddNoise(p*.48));
+ float insidePitch=(1.-smoothstep(51.5,53.,abs(p.x)))*(1.-smoothstep(33.,34.5,abs(p.y)));
+ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.08,.97,.79),wear*.22*insidePitch);
  `,
  chalk:`
  vec2 q=vZddWorld.xz;
@@ -45,14 +49,16 @@ export function weatherMaterial(material,kind,detail={value:1},roofBounce={value
  // Project onto the actual dominant face rather than the same oblique UV on every box.
  vec2 q=n.y>max(n.x,n.z)?p.xz:(n.x>n.z?p.zy:p.xy);
  float broad=zddNoise(q*.8);
- diffuseColor.rgb*=.92+.16*broad;
+ float castTone=zddNoise(q*.25);
+ diffuseColor.rgb*=(.94+.12*broad)*(.96+.08*castTone);
  if(uZddDetail>.5){
   float grain=zddGrain(q,23.);
   float streak=smoothstep(.68,.95,zddNoise(vec2(q.x*2.8,q.y*.24)));
   float form=zddNoise(vec2(q.x*.6,q.y*.13));
   diffuseColor.rgb*=(.96+.08*grain)*(1.-.07*streak*(1.-n.y))*(.97+.06*form);
-  float seam=1.-smoothstep(.008,.032,abs(fract(p.y/1.25)-.5));
-  diffuseColor.rgb*=1.-.035*seam*(1.-n.y);
+  // Retain real modeled joints, do not draw equally spaced fake seams on every face.
+  float nearGrade=1.-smoothstep(.15,1.35,p.y);
+  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.91,.88,.83),nearGrade*(1.-n.y)*(.20+.40*form));
  }
  `,
  steel:`
@@ -81,6 +87,6 @@ export function weatherMaterial(material,kind,detail={value:1},roofBounce={value
  }`);
  }
  };
- material.customProgramCacheKey=()=> 'zdd-weather-r59-'+kind;
+ material.customProgramCacheKey=()=> 'zdd-weather-r65-'+kind;
  material.needsUpdate=true;
 }
