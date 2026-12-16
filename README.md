@@ -27,3 +27,6 @@ Cielo procedural día/tarde, terreno desértico con laderas y crestas, público 
 
 ## Beta 3.6.0 · R05
 Revisión arquitectónica según fotografías de referencia: cubiertas con trama perforada, cuatro pares de postes de iluminación por lateral, escaleras metálicas de acceso, casetas y barandas VIP, bancos abiertos, túnel naranja revestido y soportes de marcador. Geometría y medidas aproximadas; no se publican fotografías ni se modifican posiciones numeradas. Pendiente de verificación visual en dispositivo.
+
+## Beta 3.7.0 · R06
+Tratamiento visual natural: iluminación solar, menor relleno ambiental, contraste, sombras de butacas y materiales PBR opcionales de ambientCG (CC0). El prebuild intenta descargar los paquetes Grass001 y Concrete034 a 1K, extrae Color, NormalGL y Roughness; si falla, se conserva el material procedural. Recursos: https://ambientcg.com/view?id=Grass001 y https://ambientcg.com/view?id=Concrete034. No representan escaneos del estadio. El diagnóstico muestra si se cargan los materiales PBR. Pendiente de validación visual y rendimiento en dispositivo.

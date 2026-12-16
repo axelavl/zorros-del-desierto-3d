@@ -1,0 +1,19 @@
+// Texture upgrades are optional and loaded from the deployment, not a third-party CDN.
+export function loadPBR(T,renderer,targets,onResult){
+ const loader=new T.TextureLoader();
+ function load(url,srgb,repeat){return loader.loadAsync(url).then(t=>{t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(...repeat);t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t})}
+ const result={grass:false,concrete:false};
+ fetch('/materials/manifest.json').then(r=>r.ok?r.json():{}).then(async manifest=>{
+ await Promise.all(Object.entries(targets).map(async ([key,config])=>{
+ if(!manifest[key])return;
+ const loaded=[];
+ try{const maps=await Promise.allSettled(['color','normalgl','roughness'].map((m,i)=>load('/materials/'+key+'-'+m+'.jpg',i===0,config.repeat).then(t=>{loaded.push(t);return t})));
+ if(maps.some(m=>m.status!=='fulfilled'))throw Error('Incomplete maps');
+ const [color,normal,rough]=maps.map(m=>m.value);
+ for(const m of config.materials){m.map=color;m.normalMap=normal;m.normalScale.set(config.normal,config.normal);m.bumpMap=null;m.roughnessMap=rough;m.roughness=1;m.needsUpdate=true;}
+ result[key]=true;
+ }catch(e){for(const t of loaded)t.dispose();console.warn('PBR fallback',key,e)}
+ }));
+ onResult(result);
+ }).catch(()=>onResult(result));
+}
