@@ -1,0 +1,10 @@
+# R90 – sombras, acabados y continuidad exterior
+
+Continuación de las prioridades R89. Las referencias del usuario establecen las luminarias, el metal gris, las cubiertas cálidas y el ambiente naranja; esta iteración no pretende medir fotometría, materiales ni dimensiones faltantes.
+
+- Sombras en cancha: cada figura conserva una sombra de contacto suave, acompañada de una proyección orientada en sentido opuesto al sol y/o a los dos grupos de focos más cercanos en lados opuestos. Las intensidades, longitudes y desenfoque son ilustrativos. Se recortan al borde de la superficie de juego; los árbitros fuera de las líneas conservan una sombra de contacto. No se añaden luces, mapas de sombra ni llamadas de dibujo por persona: una sola malla instanciada reemplaza los discos anteriores.
+- Público: en la silueta de detalle bajo, brazos y piernas articulados con segmentos cónicos de cuatro caras, manos/antebrazos diferenciados y gradiente suave de ropa. Se conserva la agrupación en tres poses, las instancias por bloque, las 16 variantes cercanas, la ocupación y el movimiento de Galería Sur. No se añaden grupos por espectador.
+- Jugadores: pequeñas variaciones de perfiles de pelo, sin intentar identificar futbolistas reales.
+- Materiales: el color y microrrelieve de ambas cubiertas usan coordenadas métricas, independientes de la dimensión del panel, manteniendo los mapas originales de perforaciones. Acero gris galvanizado con acabado más mate y variaciones suaves; se aplica también a las rejas exteriores.
+- Perímetro: un único poste por unión de panel y esquina, con postes reforzados en extremos de accesos existentes. Se elimina la geometría duplicada que podía parpadear. No se cierra ninguna abertura existente, ni se altera el ancho de puertas no documentadas.
+- Pruebas: direcciones de proyección por horario, recorte al borde de cancha, número máximo de instancias, postes únicos y ausencia en calles, integridad de perforaciones y pruebas WebGL de opacidad y materiales. La distribución real exacta de las sombras depende de la óptica, clima y posición de los focos y no está medida.

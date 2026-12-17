@@ -24,6 +24,7 @@ export function weatherMaterial(material,kind,detail={value:1},roofBounce={value
   vec3 n=abs(cross(dFdx(p),dFdy(p)));
   return (n.y>max(n.x,n.z)?p.xz:(n.x>n.z?p.zy:p.xy))*.57;
  }
+ vec2 zddRoofUV(){return vZddWorld.xz*vec2(.62,.94);}
  float zddGrain(vec2 q,float f){vec2 p=q*f;float footprint=max(length(dFdx(p)),length(dFdy(p)));return mix(zddNoise(p),.5,smoothstep(.32,1.0,footprint));}
  `+shader.fragmentShader;
  const effects={
@@ -80,9 +81,11 @@ export function weatherMaterial(material,kind,detail={value:1},roofBounce={value
  `,
  steel:`
  vec3 p=vZddWorld;
- float dust=zddNoise(vec2(p.x+p.z*.63,p.y)*1.4);
- diffuseColor.rgb*=.94+.12*dust;
- if(uZddDetail>.5){float brushed=zddGrain(vec2(p.x+p.z,p.y*.039),18.);diffuseColor.rgb*=.98+.04*brushed;}
+ vec3 n=abs(normalize(cross(dFdx(p),dFdy(p))+vec3(0.,.000001,0.)));
+ vec2 q=n.y>max(n.x,n.z)?p.xz:(n.x>n.z?p.zy:p.xy);
+ float dust=zddNoise(q*1.4);
+ diffuseColor.rgb*=.90+.17*dust;
+ if(uZddDetail>.5){float brushed=zddGrain(vec2(q.x*1.7,q.y*.12),19.);float mottling=zddGrain(q,5.2);diffuseColor.rgb*=(.96+.08*brushed)*(.96+.08*mottling);}
  `,
  rust:`
  vec3 p=vZddWorld;
@@ -91,7 +94,13 @@ export function weatherMaterial(material,kind,detail={value:1},roofBounce={value
  if(uZddDetail>.5){float fleck=zddGrain(vec2(p.x+p.z*.67,p.y+p.z*.33),17.);diffuseColor.rgb*=.95+.10*fleck;}
  `
  };
- shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+(effects[kind==='roof'?'rust':kind]||effects.concrete));
+ effects.roof=`
+ vec2 q=vZddWorld.xz;
+ float patina=zddNoise(q*.43),dust=zddNoise(q*1.6);
+ diffuseColor.rgb*=mix(vec3(.83,.86,.88),vec3(1.09,1.05,1.01),patina)*(.94+.12*dust);
+ if(uZddDetail>.5){float ribs=zddGrain(vec2(q.x*.10,q.y),18.);float weather=zddGrain(q,9.);diffuseColor.rgb*=(.94+.10*ribs)*(.96+.08*weather);}
+ `;
+ shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+(effects[kind]||effects.concrete));
  if(kind==='grass'){
   shader.fragmentShader='uniform float uTurfLowLight;\n'+shader.fragmentShader;
   shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
@@ -128,7 +137,17 @@ export function weatherMaterial(material,kind,detail={value:1},roofBounce={value
   project('normal_fragment_maps','vNormalMapUv');
   project('bumpmap_pars_fragment','vBumpMapUv');
  }
+ if(kind==='steel'){
+  shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+   roughnessFactor=clamp(roughnessFactor*(.94+.10*dust),.70,1.);`);
+ }
  if(kind==='roof'){
+ // Preserve perforation alpha UVs exactly. Color and fine bump use the
+ // same metric surface coordinates so large sheets don't stretch grain.
+ for(const [chunk,uv] of [['map_fragment','vMapUv'],['bumpmap_pars_fragment','vBumpMapUv']]){
+  const tag='#include <'+chunk+'>';
+  shader.fragmentShader=shader.fragmentShader.replace(tag,'#define '+uv+' zddRoofUV()\n'+tag+'\n#undef '+uv);
+ }
  shader.fragmentShader='uniform float uRoofBounce;\n'+shader.fragmentShader;
  shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
  // Approximate warm reflected light on the underside, not a new light source.
@@ -140,7 +159,7 @@ export function weatherMaterial(material,kind,detail={value:1},roofBounce={value
  }`);
  }
  };
- material.customProgramCacheKey=()=> 'zdd-weather-r89-'+kind;
+ material.customProgramCacheKey=()=> 'zdd-weather-r90-'+kind;
  material.needsUpdate=true;
 }
 

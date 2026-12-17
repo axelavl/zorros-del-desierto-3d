@@ -124,6 +124,7 @@ try{
     const state=await saveCapture(file);
     const bounce=await page.evaluate(()=>window.__zdd.concourseLighting);assert.ok(bounce.count>100);assert.equal(bounce.active,hour!=='day');
     assert.equal(await page.evaluate(()=>window.__zdd.turfLowLight),hour==='night'?1:hour==='evening'?.72:0);
+    const shadows=await page.evaluate(()=>window.__zdd.playerShadows);assert.equal(shadows.mode,hour);assert.ok(shadows.count>=25&&shadows.count<=100);
     if(name==='mobile'&&key==='cancha'){assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.ok(await page.evaluate(()=>{const bar=document.querySelector('.stage-toolbar').getBoundingClientRect(),button=document.getElementById('fullscreen').getBoundingClientRect();return bar.left>=0&&button.right<=innerWidth+1;}));}assert.equal(state.hour,hour);assert.equal(state.quality,'low');assert.equal(state.eco,false);assert.equal(state.match,true);
     captures.push({file,key,...state});
     await writeFile('test-results/'+browserName+'-'+name+'-references.json',JSON.stringify(captures,null,2));

@@ -593,7 +593,7 @@ test('Cobreloa 2026 kits and real-reference advertising can be painted with loca
 import {createPlayers} from '../src/players.js';
 test('Players keep 25 animated figures and switch the ten Cobreloa outfield shirts and dorsal atlas',()=>{
  const previous=globalThis.document;
- globalThis.document={createElement(){return {width:0,height:0,getContext(){return {fillRect(){},clearRect(){},beginPath(){},lineTo(){},moveTo(){},closePath(){},fill(){},stroke(){},arc(){},fillText(){},drawImage(){}}}}}};
+ globalThis.document={createElement(){return {width:0,height:0,getContext(){return {fillRect(){},clearRect(){},createRadialGradient(){return {addColorStop(){}}},beginPath(){},lineTo(){},moveTo(){},closePath(){},fill(){},stroke(){},arc(){},fillText(){},drawImage(){}}}}}};
  try{
   const group=new Three.Group(),players=createPlayers(Three,group,n=>((Math.sin(n)*931)%1+1)%1);
   assert.equal(players.count,25);assert.equal(players.kit,'home');
@@ -712,7 +712,7 @@ test('R80 grass GLSL does not use the reserved tessellation qualifier patch',()=
  material.onBeforeCompile(shader);
  assert.doesNotMatch(shader.fragmentShader,/\bpatch\b/);
  assert.match(shader.fragmentShader,/\bzddPatch\b/);
- assert.equal(material.customProgramCacheKey(),'zdd-weather-r89-grass');
+ assert.equal(material.customProgramCacheKey(),'zdd-weather-r90-grass');
 });
 
 import {overviewPose,overviewSectors,pickOverviewSector} from '../src/overview-navigation.js';
@@ -953,4 +953,44 @@ test('R89: all grass quality and PBR paths apply matte roughness and low-angle h
  assert.match(shader.fragmentShader,/turfShoulder/);
  assert.equal(turfLowLight('day'),0);assert.ok(turfLowLight('night')>turfLowLight('evening'));
  const other={};weatherMaterial(other,'concrete',{value:1});const s={uniforms:{},vertexShader:ShaderLib.standard.vertexShader,fragmentShader:ShaderLib.standard.fragmentShader};other.onBeforeCompile(s);assert.doesNotMatch(s.fragmentShader,/turfSpecular/);
+});
+
+import {athleteShadowProfile,shadowPatches} from '../src/athlete-shadows.js';
+import {perimeterFenceLayout} from '../src/exterior-details.js';
+test('R90: projected player shadows follow sun and opposing floodlights; clipped at turf boundary',()=>{
+ const sun=[-72,95,40],banks=[-1,1].flatMap(side=>[-40.5,-13.5,13.5,40.5].map(x=>[x,24.5,side*56]));
+ const day=shadowPatches(0,0,1.77,'day',sun,banks),night=shadowPatches(0,0,1.77,'night',sun,banks),dusk=shadowPatches(0,0,1.77,'evening',[-34,12,-110],banks);
+ assert.equal(day.length,2);assert.equal(night.length,3);assert.equal(dusk.length,4);
+ assert.ok(day[1].x>0&&day[1].z<0);
+ assert.ok(night[1].z>0&&night[2].z<0);
+ assert.ok(dusk[1].d>day[1].d&&dusk[1].d<=4);
+ assert.ok(athleteShadowProfile('night').banks>athleteShadowProfile('evening').banks);
+ for(const mode of ['day','evening','night'])for(const x of [-52.49,-25,0,25,52.49])for(const z of [-33.9,0,33.9]){
+  const list=shadowPatches(x,z,1.8,mode,sun,banks);
+  assert.ok(list.length<=4&&list.every(p=>p.alpha>0&&p.alpha<=.34&&p.w>0&&p.d>0&&[p.x,p.z,p.angle].every(Number.isFinite)));
+  for(const p of list.slice(1)){
+   const edgeX=p.x+Math.sin(p.angle)*p.d/2,edgeZ=p.z+Math.cos(p.angle)*p.d/2;
+   assert.ok(Math.abs(edgeX)<=52.5&&Math.abs(edgeZ)<=34,JSON.stringify(p));
+  }
+ }
+ assert.equal(shadowPatches(1,35,1.7,'night',sun,banks).length,1);
+});
+test('R90: perimeter shared junctions use one post and preserve existing gate gaps',()=>{
+ const {runs,posts}=perimeterFenceLayout(),key=p=>Math.round(p.x*10000)+':'+Math.round(p.z*10000);
+ assert.equal(new Set(posts.map(key)).size,posts.length);
+ assert.ok(posts.length<runs.reduce((n,r)=>n+2*r.n,0));
+ assert.equal(posts.filter(p=>p.reinforced).length,6);
+ for(const p of posts)assert.equal(overlapsRoad(p.x,p.z),false);
+ for(const [a,b] of [...exteriorGateBreaks,[cornerFenceOpening.a,cornerFenceOpening.b]])for(const end of [a,b])
+  assert.ok(posts.some(p=>key(p)===key({x:end[0],z:end[1]})&&p.reinforced));
+ for(const r of runs)assert.ok(r.w<=2.7&&r.w>0);
+});
+test('R90: roof metric color and relief preserve the original perforation alpha channel; steel stays matte',()=>{
+ for(const kind of ['roof','steel']){
+  const m={};weatherMaterial(m,kind,{value:1});const s={uniforms:{},vertexShader:ShaderLib.standard.vertexShader,fragmentShader:ShaderLib.standard.fragmentShader};m.onBeforeCompile(s);
+  if(kind==='roof'){
+   assert.match(s.fragmentShader,/#define vMapUv zddRoofUV/);assert.match(s.fragmentShader,/#define vBumpMapUv zddRoofUV/);
+   assert.doesNotMatch(s.fragmentShader,/#define vAlphaMapUv/);assert.match(s.fragmentShader,/#include <alphamap_fragment>/);
+  }else assert.match(s.fragmentShader,/roughnessFactor=clamp\([^;]+,\.70,1\.\)/);
+ }
 });

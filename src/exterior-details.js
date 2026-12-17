@@ -7,6 +7,7 @@ import {directAccessFlight} from './open-passages.js';
 import {rearSupports} from './matta-frontage.js';
 import {pacificoTrees} from './pacifico-landscape.js';
 import {addReferenceParking} from './exterior-reference.js';
+import {weatherMaterial} from './weathering.js';
 export const exteriorBoundary=[
  [[-85.8,-38.1],[-85.8,-49.5]],
  [[-62,-68],[62,-68]],
@@ -16,6 +17,23 @@ export const exteriorBoundary=[
 // Open gate leaves are stylized at the broad exterior approaches; the exact
 // width and disposition of gates outside Matta are not visible in the sources.
 export const exteriorGateBreaks=[[[92,-5],[92,1]],[[45,70],[39,70]]];
+const fenceKey=(x,z)=>Math.round(x*10000)+':'+Math.round(z*10000);
+// Shared posts at bay joints, at corners and folded gate hinges. Previously
+// each panel repeated its end posts, producing coincident faces and flicker.
+export function perimeterFenceLayout(boundary=exteriorBoundary,gateBreaks=exteriorGateBreaks){
+ const posts=new Map(),runs=[],reserve=(x,z,pacifico=false,reinforced=false,rot=0)=>{
+  const key=fenceKey(x,z),old=posts.get(key);
+  posts.set(key,{x,z,pacifico:pacifico||!!old?.pacifico,reinforced:reinforced||!!old?.reinforced,rot:pacifico?rot:old?.rot||rot});
+ };
+ for(const [A,B] of boundary){
+  const length=Math.hypot(B[0]-A[0],B[1]-A[1]),dx=(B[0]-A[0])/length,dz=(B[1]-A[1])/length,rot=-Math.atan2(dz,dx);
+  const pacifico=A[1]===-68&&B[1]===-68&&A[0]>=-62,n=Math.ceil(length/2.7),w=length/n;
+  runs.push({A,B,length,dx,dz,rot,pacifico,n,w});
+  for(let i=0;i<=n;i++)reserve(A[0]+dx*i*w,A[1]+dz*i*w,pacifico,false,rot);
+ }
+ for(const [x,z] of [cornerFenceOpening.a,cornerFenceOpening.b,...gateBreaks.flat()])reserve(x,z,false,true);
+ return {runs,posts:[...posts.values()]};
+}
 const serviceSpecs={
  '-2':{face:69.6,depth:3.0,limit:38.05},
  '2':{face:70.65,depth:3.0,limit:38.05},
@@ -43,18 +61,17 @@ export function exteriorServiceBays(passages){
  }
  return result;
 }
-export function addExteriorDetails(T,scene,passages,{S,put,beam,world,mat,concrete,steel,corridorLamp}){
+export function addExteriorDetails(T,scene,passages,{S,put,beam,world,mat,concrete,steel,corridorLamp,weatherDetail}){
  const pale=mat(0xd4d7d3,.78,.20),foot=mat(0xaaa89f,.92),joint=mat(0x8e8d86,.96);
  const orange=mat(0xd5743b,.83),door=mat(0xc66b38,.82),dark=mat(0x4b4d4b,.88),counter=mat(0x7d7e79,.77,.2),plaster=mat(0xc4c3bb,.95),fixture=mat(0x858983,.73,.15);
  let panels=0,pacificoFencePanels=0;const spearTips=[];
  const mattaPale=mat(0xc1c9cd,.76,.23);
+ if(weatherDetail){weatherMaterial(pale,'steel',weatherDetail);weatherMaterial(mattaPale,'steel',weatherDetail);}
+ const fence=perimeterFenceLayout();
  // Pale welded vertical bars, framed in independent bays on a low concrete curb.
  // Existing Matta ticket offices and gates remain untouched.
- for(const [A,B] of exteriorBoundary){
-  const length=Math.hypot(B[0]-A[0],B[1]-A[1]),dx=(B[0]-A[0])/length,dz=(B[1]-A[1])/length,rot=-Math.atan2(dz,dx);
+ for(const {A,dx,dz,rot,pacifico,n,w} of fence.runs){
   const P=(t,y)=>[A[0]+dx*t,y,A[1]+dz*t];
-  const pacifico=A[1]===-68&&B[1]===-68&&A[0]>=-62;
-  const n=Math.ceil(length/2.7),w=length/n;
   for(let i=0;i<n;i++){
    const a=i*w,b=(i+1)*w,c=(a+b)/2;
    // The Pacifico street reference has close-set, light gray rectangular
@@ -62,8 +79,6 @@ export function addExteriorDetails(T,scene,passages,{S,put,beam,world,mat,concre
    put(concrete,...P(c,.04),w,.12,.21,rot,false);
    if(pacifico){
     for(const y of [.22,1.03,1.72])put(mattaPale,...P(c,y),w,.055,.050,rot,false);
-    if(i===0)put(mattaPale,...P(a,1.13),.095,2.18,.085,rot,false);
-    put(mattaPale,...P(b,1.13),.095,2.18,.085,rot,false);
     const k=Math.ceil(w/.155);
     for(let j=1;j<k;j++){
      const t=a+j*w/k;put(mattaPale,...P(t,1.13),.043,2.00,.039,rot,false);
@@ -72,7 +87,6 @@ export function addExteriorDetails(T,scene,passages,{S,put,beam,world,mat,concre
     pacificoFencePanels++;
    }else{
     for(const y of [.26,1.94])put(pale,...P(c,y),w,.044,.052,rot,false);
-    for(const t of [a,b])put(pale,...P(t,1.06),.075,2.04,.075,0,false);
     const k=Math.ceil(w/.145);
     for(let j=1;j<k;j++)put(pale,...P(a+j*w/k,1.075),.027,1.75,.034,rot,false);
     if(i%4===0)beam(P(a,.28),P(b,1.93),.028,pale);
@@ -80,12 +94,16 @@ export function addExteriorDetails(T,scene,passages,{S,put,beam,world,mat,concre
    panels++;
   }
  }
- // Reinforced end posts of the interrupted corner fence. Keep the
- // entire staircase and terrace opening free, including its kerb.
- for(const [x,z] of [cornerFenceOpening.a,cornerFenceOpening.b]){
-  put(concrete,x,.065,z,.29,.16,.29,0,false);
-  put(pale,x,1.09,z,.12,2.14,.12,0,false);
-  put(pale,x,2.175,z,.15,.035,.15,0,false);
+ // One post per junction. Reinforce the free ends at documented model
+ // openings without obstructing the route or repeating coincident boxes.
+ for(const {x,z,pacifico,reinforced,rot} of fence.posts){
+  const m=pacifico?mattaPale:pale;
+  if(reinforced){
+   put(concrete,x,.065,z,.29,.16,.29,0,false);
+   put(m,x,1.09,z,.12,2.14,.12,0,false);
+   put(m,x,2.175,z,.15,.035,.15,0,false);
+  }else if(pacifico)put(m,x,1.13,z,.095,2.18,.085,rot,false);
+  else put(m,x,1.06,z,.075,2.04,.075,0,false);
  }
  // Small triangular steel tips, batched once rather than a mesh per bar.
  if(T&&scene&&spearTips.length){
@@ -120,7 +138,6 @@ export function addExteriorDetails(T,scene,passages,{S,put,beam,world,mat,concre
   put(concrete,(A[0]+B[0])/2,-.035,(A[1]+B[1])/2,L,.07,2,rot,false);
   for(const [p,dir] of [[A,-1],[B,1]]){
    const P=(t,y)=>[p[0]+ux*t*dir-uz*.13,y,p[1]+uz*t*dir+ux*.13];
-   put(pale,...P(0,1.08),.11,2.16,.11);
    for(const y of [.22,1.97])beam(P(0,y),P(L/2,y),.05,pale);
    beam(P(0,.24),P(L/2,1.94),.035,pale);
    put(pale,...P(L/2,1.09),.07,1.82,.07);
@@ -221,7 +238,7 @@ export function addExteriorDetails(T,scene,passages,{S,put,beam,world,mat,concre
   for(const s of signs){const mesh=new T.Mesh(new T.PlaneGeometry(.42,.74),material);mesh.position.set(...world(s.side,s.u,s.y,s.v));mesh.rotation.y=s.side===-1?Math.PI:s.side===2?Math.PI/2:s.side===-2?-Math.PI/2:0;scene.add(mesh);}
  }
  const parking=addReferenceParking(T,scene,{put,mat});
- return {parking,fencePanels:panels,pacificoFencePanels,pacificoSpearTips:spearTips.length,pacificoPlanters:pacificoTrees.length,serviceBays:bays.length,restroomFronts:signs.length,commercialFronts:bays.length-signs.length,northTicketWindows:ticket.windows,stairGates};
+ return {parking,fencePanels:panels,fencePosts:fence.posts.length,pacificoFencePanels,pacificoSpearTips:spearTips.length,pacificoPlanters:pacificoTrees.length,serviceBays:bays.length,restroomFronts:signs.length,commercialFronts:bays.length-signs.length,northTicketWindows:ticket.windows,stairGates};
 }
 export const exteriorDetailViews={
  escalerasAndes:{name:'Andes · escalera directa a tribuna',p:[-9.36,1.73,62.1],t:[-9.36,2.5,53.7]},

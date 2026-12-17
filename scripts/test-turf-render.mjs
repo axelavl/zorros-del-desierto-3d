@@ -15,6 +15,7 @@ try{
  import {floodlightProfile,floodlightTarget} from './src/twilight.js';
  import {visualLight} from './src/visual-finish.js';
  import {applyCrowdMovement} from './src/south-support.js';
+ import {createAthleteShadows} from './src/athlete-shadows.js';
  globalThis.__turfTest=()=>{
   const renderer=new T.WebGLRenderer({preserveDrawingBuffer:true,antialias:false});
   renderer.setSize(240,100);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;
@@ -82,7 +83,29 @@ try{
   for(const q of [0,1]){motion.value=q;time.value=1.2;renderer.render(crowdScene,cc);const gl=renderer.getContext();
    for(const x of [70,170]){gl.readPixels(x,45,1,1,gl.RGBA,gl.UNSIGNED_BYTE,rgba);crowdPixels.push({quality:q,x,r:rgba[0],g:rgba[1],b:rgba[2]});}
   }
-  renderer.dispose();return {turf:pixels,ground:groundPixels,crowd:crowdPixels};
+  // Actual instanced alpha, gradient and direction in each light mode.
+  const shadowScene=new T.Scene(),floor=new T.Mesh(new T.PlaneGeometry(12,12).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0x77974f,toneMapped:false}));
+  floor.position.y=.16;shadowScene.add(floor);
+  const shadowGroup=new T.Group();shadowScene.add(shadowGroup);
+  const shadowSystem=createAthleteShadows(T,shadowGroup,1);
+  const shadowCam=new T.OrthographicCamera(-3,3,1.25,-1.25,.1,20);shadowCam.position.set(0,8,0);shadowCam.up.set(0,0,-1);shadowCam.lookAt(0,0,0);shadowCam.updateMatrixWorld();
+  const syntheticBanks=[[-12,24,-56],[-12,24,56]],shadowSamples=[];
+  for(const mode of ['day','evening','night']){
+   shadowSystem.setHour(mode,[-72,95,40],syntheticBanks);shadowSystem.begin();shadowSystem.add(0,0,1.8);shadowSystem.finish();
+   renderer.render(shadowScene,shadowCam);const gl=renderer.getContext(),sample=(x,y)=>{gl.readPixels(x,y,1,1,gl.RGBA,gl.UNSIGNED_BYTE,rgba);return rgba[1];};
+   shadowSamples.push({mode,count:shadowSystem.count,contact:sample(120,50),bare:sample(15,12)});
+  }
+  // Compile real roof map/bump/alpha and steel weathering together, ensuring
+  // no shader errors and valid non-background pixels from both materials.
+  const arch=new T.Scene();arch.background=new T.Color(0x111111);arch.add(new T.HemisphereLight(0xffffff,0x808080,2));
+  const roofTex=surfaceTexture(T,renderer,'roof'),roofMat=new T.MeshStandardMaterial({color:0xb27b59,roughness:.88,map:roofTex,bumpMap:roofTex,bumpScale:.018,alphaMap:new T.DataTexture(new Uint8Array([255,255,255,255]),1,1),alphaTest:.45,side:T.DoubleSide});
+  roofMat.alphaMap.needsUpdate=true;weatherMaterial(roofMat,'roof',detail);
+  const steelMat=new T.MeshStandardMaterial({color:0xc1c9cd,roughness:.76,metalness:.23});weatherMaterial(steelMat,'steel',detail);
+  for(const [m,x] of [[roofMat,-1.4],[steelMat,1.4]]){const panel=new T.Mesh(new T.BoxGeometry(2.3,2,1),m);panel.position.x=x;arch.add(panel);}
+  const archCam=new T.OrthographicCamera(-3,3,1.25,-1.25,.1,50);archCam.position.set(0,2,7);archCam.lookAt(0,0,0);
+  const archPixels=[];
+  for(const q of [0,1]){detail.value=q;renderer.render(arch,archCam);const gl=renderer.getContext();for(const x of [64,176]){gl.readPixels(x,50,1,1,gl.RGBA,gl.UNSIGNED_BYTE,rgba);archPixels.push({q,x,r:rgba[0],g:rgba[1],b:rgba[2]});}}
+  renderer.dispose();return {turf:pixels,ground:groundPixels,crowd:crowdPixels,shadows:shadowSamples,architecture:archPixels};
  };`,resolveDir:process.cwd(),sourcefile:'turf-regression.js'},bundle:true,write:false,format:'iife'});
  await page.addScriptTag({content:bundle.outputFiles[0].text});
  const report=await page.evaluate(()=>globalThis.__turfTest());
@@ -94,5 +117,7 @@ try{
  for(const {r,g,b,mode,mapped,q,x,z} of report.ground){
   assert.ok(g>r+5&&g>b+13&&g<246,'turf glare or color loss at field level '+JSON.stringify({mode,mapped,q,x,z,r,g,b}));
  }
+ for(const {mode,count,contact,bare} of report.shadows){assert.equal(count,mode==='day'?2:mode==='evening'?4:3);assert.ok(contact<bare-8,'missing contact shadow '+mode);}
+ for(const {q,x,r,g,b} of report.architecture)assert.ok(Math.max(r,g,b)>45,'architecture material invisible '+q+' '+x);
  for(const {r,g,b,quality,x} of report.crowd)assert.ok(r>g+12&&g>b+10,'orange instanced supporter not visible in mode '+quality+' at '+x);
 }finally{await browser?.close();}

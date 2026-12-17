@@ -118,7 +118,7 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen,
  q.fillStyle='rgba(0,0,0,.13)';for(let y=0;y<656;y+=4)q.fillRect(0,y,1024,1);led.needsUpdate=true;}
  paintScore();loadCrest().then(crest=>{if(crest)paintScore(crest);});
  let animationStep=1000/45,lastAthlete=-Infinity;
- const match={active:true,count:n,players:athletes.count,get kit(){return athletes.kit},setKit(mode){athletes.setKit(mode);lastAthlete=-Infinity;},crowd,details,ambience,banners:banners.length,southStats,southBanners:banners.filter(b=>b.side===-2).length,paperRibbons,setQuality(q,mobile=false){crowd.setQuality(q,mobile);ambience.setQuality(q,mobile);details.setQuality(q,mobile);clothInterval=q==='low'?220:mobile?140:80;animationStep=1000/(q==='low'?20:q==='high'?60:30);lastAthlete=-Infinity;},setActive(v){this.active=v;group.visible=v;if(!v)crowd.release();screen.material.map=v?led:empty;screen.material.needsUpdate=true},update(t,camera){if(!this.active)return;crowd.update(camera,t);if(t-lastAthlete>=animationStep-1){lastAthlete=t;athletes.update(t);details.update(t);}if(t-lastCloth>clothInterval){lastCloth=t;for(const b of banners){const p=b.mesh.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),loose=Math.max(0,Math.min(1,.5-y));p.setZ(i,.045*Math.sin(x*4.3)+.02*Math.sin(x*9.1+y*6)+loose*.032*Math.sin(x*3.1-t*.004+b.phase));}p.needsUpdate=true;b.mesh.geometry.computeVertexNormals();}}const b=athletes.ballAt(t);ball.position.set(b.x,b.y,b.z);ball.rotation.z=-t*.004;ball.rotation.x=t*.002}};match.setActive(true);return match;
+ const match={active:true,count:n,players:athletes.count,get kit(){return athletes.kit},setKit(mode){athletes.setKit(mode);lastAthlete=-Infinity;},crowd,details,ambience,banners:banners.length,southStats,southBanners:banners.filter(b=>b.side===-2).length,paperRibbons,get shadowStats(){return {count:athletes.shadows.count,mode:athletes.shadows.mode}},setHour(mode,sun,banks){crowd.setHour(mode);athletes.setHour(mode,sun,banks);lastAthlete=-Infinity;},setQuality(q,mobile=false){crowd.setQuality(q,mobile);ambience.setQuality(q,mobile);details.setQuality(q,mobile);clothInterval=q==='low'?220:mobile?140:80;animationStep=1000/(q==='low'?20:q==='high'?60:30);lastAthlete=-Infinity;},setActive(v){this.active=v;group.visible=v;if(!v)crowd.release();screen.material.map=v?led:empty;screen.material.needsUpdate=true},update(t,camera){if(!this.active)return;crowd.update(camera,t);if(t-lastAthlete>=animationStep-1){lastAthlete=t;athletes.update(t);details.update(t);}if(t-lastCloth>clothInterval){lastCloth=t;for(const b of banners){const p=b.mesh.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),loose=Math.max(0,Math.min(1,.5-y));p.setZ(i,.045*Math.sin(x*4.3)+.02*Math.sin(x*9.1+y*6)+loose*.032*Math.sin(x*3.1-t*.004+b.phase));}p.needsUpdate=true;b.mesh.geometry.computeVertexNormals();}}const b=athletes.ballAt(t);ball.position.set(b.x,b.y,b.z);ball.rotation.z=-t*.004;ball.rotation.x=t*.002}};match.setActive(true);return match;
 }
 
  // Seated synthetic supporters: colored, merged meshes with two geometric LODs.
@@ -195,26 +195,45 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen,
    #if defined(USE_COLOR) && defined(USE_INSTANCING_COLOR) && !defined(USE_COLOR_ALPHA)
    float skinVariation=fract(sin(dot(instanceMatrix[3].xz,vec2(12.9898,78.233)))*43758.5453);
    vec3 skinTone=mix(color*vec3(.65,.62,.59),min(color*vec3(1.28,1.22,1.17),vec3(1.)),skinVariation);
-   vColor=zddShirt<-.5?skinTone:mix(color,instanceColor,zddShirt);
+   vColor=zddShirt<-.5?skinTone:mix(color,color*instanceColor,zddShirt);
    #endif`);
- };distantMaterial.customProgramCacheKey=()=> 'zdd-crowd-distant-r88';
+ };distantMaterial.customProgramCacheKey=()=> 'zdd-crowd-distant-r90';
  function silhouette(pose,vip=false){
   const parts=[],standing=pose!==0;
   function part(g,x,y,z,w,h,d,c,shirt=0){
    g.scale(w,h,d);g.translate(x,y,z);const n=g.attributes.position.count;
    const cs=new Float32Array(n*3),mask=new Float32Array(n);color.set(c);
-   for(let i=0;i<n;i++){cs.set([color.r,color.g,color.b],i*3);mask[i]=shirt;}
+   for(let i=0;i<n;i++){
+    const py=g.attributes.position.getY(i),f=shirt>0?.90+.10*Math.max(0,Math.min(1,(py-(standing?.85:.35))/.55)):1;
+    cs.set([color.r*f,color.g*f,color.b*f],i*3);mask[i]=shirt;
+   }
    g.setAttribute('color',new T.BufferAttribute(cs,3));g.setAttribute('zddShirt',new T.BufferAttribute(mask,1));parts.push(g);
   }
   const box=(x,y,z,w,h,d,c,shirt=0)=>part(new T.BoxGeometry(1,1,1),x,y,z,w,h,d,c,shirt);
+  // Low-sided articulated limbs replace vertical rectangular silhouettes.
+  function segment(a,b,r1,r2,c,shirt=0){
+   const A=v3(a),B=v3(b),d=B.clone().sub(A),m=A.clone().add(B).multiplyScalar(.5);
+   const g=new T.CylinderGeometry(r2,r1,d.length(),4,1,shirt!==-1);
+   g.applyQuaternion(new T.Quaternion().setFromUnitVectors(up,d.normalize()));
+   part(g,m.x,m.y,m.z,1,1,1,c,shirt);
+  }
   const skin=0xb68a69,black=0x33383b;
   // Rounded low-poly torso and a hair cap replace the rectangular mannequin chest.
   part(new T.SphereGeometry(1,6,3),0,standing?1.29:.66,0,.185,standing?.28:.23,.112,0xffffff,1);
   part(new T.SphereGeometry(1,5,3),0,standing?1.68:.99,.015,.090,.116,.090,skin,-1);
   part(new T.SphereGeometry(1,5,3),0,standing?1.735:1.045,-.016,.093,.058,.092,0x302822);
   for(const sign of [-1,1]){
-   if(standing){box(sign*.083,.53,.015,.13,.96,.13,black);box(sign*.20,pose===2?1.66:1.19,.045,.10,pose===2?.51:.32,.12,0xffffff,1);if(pose===1)part(new T.SphereGeometry(1,5,3),sign*.20,1.02,.096,.043,.064,.045,skin,-1);if(pose===2)part(new T.SphereGeometry(1,5,3),sign*.20,1.94,.045,.047,.056,.048,skin,-1);}
-   else{box(sign*.095,.36,.13,.13,.16,.28,black);box(sign*.105,.185,.275,.09,.28,.09,black);box(sign*.105,.038,.32,.12,.076,.19,black);box(sign*.18,.57,.025,.10,.25,.12,0xffffff,1);}
+   if(standing){
+    const raised=pose===2,hip=[sign*.084,1.02,0],foot=[sign*.102,.095,.037],shoulder=[sign*.15,1.43,0],elbow=[sign*.22,raised?1.65:1.20,.07],hand=[sign*.17,raised?1.93:1.02,.13];
+    segment(hip,foot,.076,.049,black);box(sign*.103,.038,.09,.122,.075,.17,black);
+    segment(shoulder,elbow,.067,.045,0xffffff,1);segment(elbow,hand,.043,.028,skin,-1);
+   }else{
+    segment([sign*.083,.43,0],[sign*.102,.30,.24],.075,.06,black);
+    segment([sign*.102,.30,.24],[sign*.105,.075,.30],.060,.043,black);
+    box(sign*.105,.038,.32,.12,.076,.19,black);
+    segment([sign*.147,.77,-.015],[sign*.177,.52,.08],.061,.043,0xffffff,1);
+    segment([sign*.177,.52,.08],[sign*.126,.42,.23],.038,.028,skin,-1);
+   }
   }
   if(!standing)box(0,.43,-.015,.29,.22,.21,black);
   const g=mergeGeometries(parts,false);parts.forEach(p=>p.dispose());return groundGeometry(g,standing,vip);
