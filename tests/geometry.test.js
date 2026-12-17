@@ -638,3 +638,51 @@ test('R77: Pacifico street frontage has clear central access, pale spear fence a
   assert.equal(overlapsRoad(x,z),false);
  }
 });
+
+import {pacificoInteriorLayout,pacificoInteriorViews,addPacificoInterior} from '../src/pacifico-interior.js';
+test('R78: public Pacifico and VIP presets are anchored to separate existing seats',()=>{
+ const q=pacificoInteriorLayout(pacificAccess(plan.pacifico)),v=pacificoInteriorViews(plan,q);
+ assert.equal(v.pacifico.seatId,'pacifico:3:9:155');
+ assert.ok(v.pacifico.p[0]>17&&v.pacifico.p[2]>-49&&v.pacifico.p[1]<7.6);
+ assert.equal(v.vip.seatId,'vip:2:0:29');assert.ok(v.vip.p[1]>9.4);
+ assert.ok(v.palcos.p[1]===q.foyerY+1.62&&-v.palcos.p[2]>q.front&&-v.palcos.p[2]<q.back);
+ assert.ok(v.palcos.t[2]>0&&v.pasarelaPalcos.t[0]<v.pasarelaPalcos.p[0]);
+ // Both near touchline and pitch center remain above the walkway guard
+ // when viewed from the actual visitor eye height.
+ for(const target of [[0,.15,-34],[0,.15,0]]){
+  const p=v.palcos.p,f=(-q.front-.045-p[2])/(target[2]-p[2]);
+  assert.ok(p[1]+f*(target[1]-p[1])>q.foyerY+1.04);
+ }
+ assert.equal(cameraCategory('pasarelaPalcos'),'pacifico');
+});
+test('R78: walkable palcos walkway, VIP landing and mesh guards stay clear of numbered seats/stair heads',()=>{
+ const q=pacificoInteriorLayout(pacificAccess(plan.pacifico)),boxes=[],bars=[];
+ const collision=createCollisionIndex(),surfaces=createWalkSurfaces(()=>false),world=(side,u,y,v)=>[u,y,-v],m='concrete';
+ const S=(side,u,y,v,w,h,d,material)=>{
+  boxes.push({side,u,y,v,w,h,d,material});
+  assert.ok([u,y,v,w,h,d].every(Number.isFinite)&&Math.min(w,h,d)>0);
+  if(material===m&&Math.min(w,d)>=.18)surfaces.addBox(u,y,-v,w,h,d);
+  if(h>.035)collision.addBox(u,y,-v,w,h,d);
+ };
+ const beam=(a,b,w)=>{bars.push({a,b,w});collision.addBeam(a,b,w);};
+ const stats=addPacificoInterior(null,q,{S,beam,world,mat:c=>c,concrete:m,steel:'steel',fenceMesh:'mesh'});
+ assert.ok(stats.panels>60&&stats.walkwayWidth>1.15&&stats.intermediateWidth>=1.1);
+ assert.equal(stats.landings,5);assert.equal(stats.openings,4);
+ assert.ok(stats.thresholdRise<=.18);
+ for(const [l,h] of q.gaps)assert.ok(boxes.filter(b=>b.material==='mesh'&&Math.abs(b.v-q.front-.045)<.001).every(b=>b.u+b.w/2<=l+.001||b.u-b.w/2>=h-.001));
+ // Walk longitudinally on the fieldward lane; the shallow metal threshold
+ // stays next to the windows and does not interrupt this continuous route.
+ const start=[-6,q.foyerY+EYE,-(q.front+.28)],goal=[6,0,start[2]];
+ const route=auditWalkRoute(start,[goal,start],surfaces,collision.canWalk);
+ assert.ok(route.passed,JSON.stringify(route));
+ const v=pacificoInteriorViews(plan,q);
+ for(const key of ['palcos','pasarelaPalcos'])assert.equal(collision.overlaps(v[key].p).size,0);
+ // Upper platform begins behind the final numbered row; lower landing is
+ // inside the central unnumbered strip, not on public seating.
+ assert.ok(q.front>39+16*.86+.43);
+ for(const section of plan.pacifico)for(const [i,nums] of section.rows.entries()){
+  const v=39+i*.86;
+  if(v>=q.vip.front-.43&&v<=q.vip.back+.43)
+   for(const n of nums)assert.ok(Math.abs((n-114.5)*.48)>q.vip.half+.55);
+ }
+});

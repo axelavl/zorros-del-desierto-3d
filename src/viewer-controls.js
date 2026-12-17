@@ -2,7 +2,7 @@ export const primaryViews=["general","cancha","andes","pacifico","vip","norte","
 export const cameraGroups=[
  ['principal','Principales',['general','cancha','equipaciones','andes','pacifico','vip','norte','sur']],
  ['andes','Andes',['frenteAndes','pieAndes','salidaAndes','bordeAndes','butacas','pasilloAndes']],
- ['pacifico','Pacífico / VIP',['frentePacifico','detallePacifico','detalleVIP','palcos','pasarelaTecnica','bancas','bancaLocal','escaleraCancha','pasilloVIP','posteriorPacifico','pasilloPacifico','escaleraPosteriorPacifico','escaleraNortePacifico','ascensoresPacifico','bajoPacifico','tunel']],
+ ['pacifico','Pacífico / VIP',['frentePacifico','detallePacifico','detalleVIP','palcos','pasarelaPalcos','pasarelaTecnica','bancas','bancaLocal','escaleraCancha','pasilloVIP','posteriorPacifico','pasilloPacifico','escaleraPosteriorPacifico','escaleraNortePacifico','ascensoresPacifico','bajoPacifico','tunel']],
  ['galerias','Galerías',['frontalSur','frontalNorte','pieSur','marcador','mosaicoNorte','pasilloNorte','arcadaSur','panelesSur','panelesNorte']],
  ['estructura','Estructuras',['estructuraAndes','estructuraNorte','cubiertaSuperior','cubiertaVIP','cubiertaAndes','unionSur','unionNorte','aerea']],
  ['exterior','Exterior',['acceso','plaza','exterior','fachada','matta','portones','arbol','entornoAereo','parqueAcuatico','paseoBilbao','calleMatta','piscinas','exterioresMatta','serviciosSur','serviciosNorte','serviciosAndes','rejasPacifico','escalerasSur','escalerasNorte','escalerasAndes','muralPuebla','boleteriaNorte']]
@@ -52,4 +52,5 @@ export function setupViewerControls({stage,fullscreen,filter,search,views,result
  sync();
  return {setView(key){picker.querySelector('[data-current-detail]')?.remove();if(labels.has(key)&&!primaryViews.includes(key)){const o=option(key,labels.get(key));o.dataset.currentDetail='true';picker.append(o);}picker.value=labels.has(key)?key:'';}};
 }
+
 
