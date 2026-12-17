@@ -7,15 +7,15 @@ import {rearSupports} from './matta-frontage.js';
 export const exteriorBoundary=[
  [[-85.8,-38.1],[-85.8,-56]], [[-85.8,-56],[-73.5,-68]],
  [[-73.5,-68],[-65,-68]], [[-59,-68],[62,-68]],
- [[62,-68],[73,-60]], [[73,-60],[84,-44]], [[84,-44],[84,-5]], [[84,1],[84,66]],
+ [[62,-68],[73,-60]], [[73,-60],[84,-44]], [[84,-44],[92,-30]], [[92,-30],[92,-5]], [[92,1],[92,10]], [[92,26],[92,43]], [[92,43],[84,66]],
  [[84,66],[67,70]], [[67,70],[45,70]], [[39,70],[-58,70]], [[-58,70],[-85.8,73]]
 ];
 // Open gate leaves are stylized at the broad exterior approaches; the exact
 // width and disposition of gates outside Matta are not visible in the sources.
-export const exteriorGateBreaks=[[[-65,-68],[-59,-68]],[[84,-5],[84,1]],[[45,70],[39,70]]];
+export const exteriorGateBreaks=[[[-65,-68],[-59,-68]],[[92,-5],[92,1]],[[45,70],[39,70]]];
 const serviceSpecs={
- '-2':{face:65.74,depth:2.1,limit:38.05},
- '2':{face:72.48,depth:2.05,limit:38.05},
+ '-2':{face:69.6,depth:3.0,limit:38.05},
+ '2':{face:70.65,depth:3.0,limit:38.05},
  '1':{face:53.16,depth:2.15,limit:54.40},
  '-1':{face:53.10,depth:1.7,limit:54.40}
 };
@@ -23,7 +23,7 @@ export function exteriorServiceBays(passages){
  const result=[];
  for(const side of [-2,2,1,-1]){
   const {face,depth,limit}=serviceSpecs[side];
-  const supports=(side===-2?rearSupports(passages[side]):arcadeSupports(side,passages[side])).filter(u=>Math.abs(u)<limit);
+  const supports=(Math.abs(side)===2?rearSupports(passages[side]):arcadeSupports(side,passages[side])).filter(u=>Math.abs(u)<limit);
   const ranges=[-limit,...supports,limit].sort((a,b)=>a-b);
   let index=0;
   for(let i=1;i<ranges.length;i++){
@@ -31,8 +31,10 @@ export function exteriorServiceBays(passages){
    if(b-a<2.35||passages[side].some(p=>b>p.l-.45&&a<p.h+.45))continue;
    if(side===-1&&a<15&&b>-15)continue; // Existing central VIP service rooms.
    // Leave intermittent bays completely open.
-   if(side!==-2&&index++%4===3)continue;
-   const kind=(result.filter(q=>q.side===side).length%3===1)?'wc':'counter';
+   if(Math.abs(side)!==2&&index++%4===3)continue;
+   const mid=(a+b)/2;
+   // Two central concessions, with restrooms in the neighboring groups.
+   const kind=Math.abs(side)===2?(Math.abs(mid)>11&&Math.abs(mid)<24?'wc':'counter'):(result.filter(q=>q.side===side).length%3===1?'wc':'counter');
    result.push({side,a,b,face,depth,kind});
   }
  }
@@ -40,7 +42,7 @@ export function exteriorServiceBays(passages){
 }
 export function addExteriorDetails(T,scene,passages,{S,put,beam,world,mat,concrete,steel,corridorLamp}){
  const pale=mat(0xd4d7d3,.78,.20),foot=mat(0xaaa89f,.92),joint=mat(0x8e8d86,.96);
- const orange=mat(0xc66c42,.83),door=mat(0xbc6036,.82),dark=mat(0x4b4d4b,.88),counter=mat(0x7d7e79,.77,.2),plaster=mat(0xc4c3bb,.95),fixture=mat(0x858983,.73,.15);
+ const orange=mat(0xd5743b,.83),door=mat(0xc66b38,.82),dark=mat(0x4b4d4b,.88),counter=mat(0x7d7e79,.77,.2),plaster=mat(0xc4c3bb,.95),fixture=mat(0x858983,.73,.15);
  let panels=0;
  // Pale welded vertical bars, framed in independent bays on a low concrete curb.
  // Existing Matta ticket offices and gates remain untouched.
@@ -92,16 +94,21 @@ export function addExteriorDetails(T,scene,passages,{S,put,beam,world,mat,concre
    C(x,base+1.02,face+.01,.16,.045,.09,steel,false);
    signs.push({side,u:x,v:face+.095,y:base+1.48});
   }else{
-   const opening=Math.max(1.3,w-.75),top=base+h-.35,sill=base+.95;
+   const gallery=Math.abs(side)===2;
+   const opening=Math.max(1.3,w-(gallery?.28:.75)),top=base+h-(gallery?.45:.35),sill=base+(gallery?1.03:.95);
    C(u,(sill+base)/2,face,w,sill-base,.15,orange);
    C(u,(base+h+top)/2,face,w,base+h-top,.15,orange);
    for(const x of [a+(w-opening)/4,b-(w-opening)/4])C(x,(top+sill)/2,face,(w-opening)/2,top-sill,.15,orange);
    // Dark recessed rolling shutter and a projecting continuous orange counter.
    C(u,(top+sill)/2,face-.14,opening,top-sill,.06,dark);
-   for(let y=sill+.055;y<top-.03;y+=.105)C(u,y,face-.103,opening-.04,.014,.018,counter,false);
+   if(!gallery)for(let y=sill+.055;y<top-.03;y+=.105)C(u,y,face-.103,opening-.04,.014,.018,counter,false);
+   if(gallery){
+    for(let j=1;j<3;j++)C(u-opening/2+j*opening/3,(top+sill)/2,face-.065,.045,top-sill,.065,orange,false);
+    for(let x=a+.45;x<b-.25;x+=.8)beam(world(side,x,base+h+.13,face-.22),world(side,x,base+h+.91,face-.83),.035,fixture);
+   }
    C(u,sill+.025,face+.12,opening+.14,.095,.42,counter);
    C(u,sill-.09,face+.18,opening+.16,.13,.09,orange);
-   C(u,top+.03,face+.07,opening+.18,.15,.20,fixture);
+   C(u,top+.03,face+.07,opening+.18,.15,.20,gallery?orange:fixture);
    C(u,top+.025,face+.18,opening*.64,.035,.075,corridorLamp,false);
   }
   C(u,base+.065,face+.08,w-.04,.13,.03,dark,false);
@@ -109,7 +116,7 @@ export function addExteriorDetails(T,scene,passages,{S,put,beam,world,mat,concre
  // Floor expansion joints and clear approaches to the direct flights.
  for(const side of [1,2,-2]){
   const gallery=Math.abs(side)===2,limit=gallery?38.05:54.4;
-  const near=gallery?75.5:57.4,far=gallery?81.3:64.5;
+  const near=gallery?75.5:57.4,far=side===2?91.65:gallery?81.3:64.5;
   S(side,0,.005,(near+far)/2,limit*2,.12,far-near,concrete,false);
   for(let u=-limit+2.8;u<limit;u+=3.45)S(side,u,.069,(near+far)/2,.014,.008,far-near-.04,joint,false);
   for(const p of passages[side]){
@@ -117,6 +124,39 @@ export function addExteriorDetails(T,scene,passages,{S,put,beam,world,mat,concre
    // A low, flush threshold only; no raised landing or second stair.
    S(side,u,.059,end+.69,w+.12,.122,1.38,concrete,false);
   }
+ }
+ // Norte ticket-office module, inset roof and eight small outward-facing openings.
+ const white=mat(0xe6e5df,.95),roof=mat(0x777b79,.96),glass=mat(0x343c3d,.82);
+ const ticket={u:18,v:92,width:16,depth:3.4,windows:8};
+ const {u:tu,v:tv,width:tw,depth:td}=ticket;
+ S(2,tu,1.25,tv,tw,2.50,td,white);
+ S(2,tu,2.51,tv,tw-.22,.09,td-.22,roof,false);
+ for(const v of [tv-td/2,tv+td/2])S(2,tu,2.62,v,tw,.27,.13,white);
+ for(const u of [tu-tw/2,tu+tw/2])S(2,u,2.62,tv,.13,.27,td,white);
+ for(let j=0;j<ticket.windows;j++){
+  const u=tu-tw/2+1+j*2;
+  S(2,u,1.49,tv+td/2+.015,.37,.19,.03,glass,false);
+  S(2,u,1.33,tv+td/2+.07,.50,.05,.17,roof,false);
+ }
+ // The pale short gates have diagonal braces. Leaves are folded beside the
+ // stair walls in the walkable model to preserve the straight route.
+ let stairGates=0;
+ for(const side of [-2,2])for(const p of passages[side]){
+  const f=directAccessFlight(p),w=p.h-p.l;
+  // White-grey stair cheek walls, rising toward the interior while leaving
+  // the full clear passage untouched. Match the exposed concrete dividers.
+  for(const u of [p.l-.12,p.h+.12])for(let i=0;i<8;i++){
+   const v=70.45+i*.65,h=4.6-i*.34;
+   S(side,u,.12+h/2,v,.23,h,.65,plaster);
+  }
+  for(const u of [p.l+.06,p.h-.06]){
+   const hinge=f.outer+.035,end=hinge+w*.46;
+   for(const y of [f.base+.08,f.base+1.12])beam(world(side,u,y,hinge),world(side,u,y,end),.05,pale);
+   for(let v=hinge;v<=end+.001;v+=.16)beam(world(side,u,f.base+.08,v),world(side,u,f.base+1.12,v),.029,pale);
+   beam(world(side,u,f.base+.08,hinge),world(side,u,f.base+1.12,end),.037,pale);
+   S(side,u,f.base+.59,hinge,.075,1.18,.075,pale);
+  }
+  stairGates++;
  }
  // Simple restroom pictograms on the orange door; approximate distribution
  // and no invented business names or unverified interior bathroom plan.
@@ -129,7 +169,7 @@ export function addExteriorDetails(T,scene,passages,{S,put,beam,world,mat,concre
   const material=new T.MeshStandardMaterial({map:tex,transparent:true,depthWrite:false,roughness:.85,side:T.DoubleSide});
   for(const s of signs){const mesh=new T.Mesh(new T.PlaneGeometry(.42,.74),material);mesh.position.set(...world(s.side,s.u,s.y,s.v));mesh.rotation.y=s.side===-1?Math.PI:s.side===2?Math.PI/2:s.side===-2?-Math.PI/2:0;scene.add(mesh);}
  }
- return {fencePanels:panels,serviceBays:bays.length,restroomFronts:signs.length,commercialFronts:bays.length-signs.length};
+ return {fencePanels:panels,serviceBays:bays.length,restroomFronts:signs.length,commercialFronts:bays.length-signs.length,northTicketWindows:ticket.windows,stairGates};
 }
 export const exteriorDetailViews={
  escalerasAndes:{name:'Andes · escalera directa a tribuna',p:[-9.36,1.73,62.1],t:[-9.36,2.5,53.7]},
@@ -137,7 +177,9 @@ export const exteriorDetailViews={
  escalerasNorte:{name:'Norte · escalera directa a galería',p:[81.7,1.65,9],t:[70,2.7,9]},
  exterioresMatta:{name:'Sur · rejas y explanada Matta',p:[-91.2,1.68,6],t:[-76,2.7,-9]},
  serviciosSur:{name:'Sur · baños y locales bajo la galería',p:[-74.2,1.68,-20],t:[-65.7,1.7,-3]},
- serviciosNorte:{name:'Norte · servicios de la galería',p:[80.9,1.68,-24],t:[72.4,1.7,-4]},
+ serviciosNorte:{name:'Norte · servicios de la galería',p:[84,2.6,0],t:[70.5,3.1,0]},
+ boleteriaNorte:{name:'Norte · boletería y explanada',p:[103,4.3,5],t:[78,3.8,15]},
+ muralPuebla:{name:'Sur–Andes · mural de Puebla',p:[-71.2,2.6,47.3],t:[-70.4,3.9,38.8]},
  serviciosAndes:{name:'Andes · locales bajo la tribuna',p:[-43,1.68,56.3],t:[-19,1.68,53.1]},
  rejasPacifico:{name:'Pacífico · explanada y cerramiento',p:[-23,1.68,-70.2],t:[-5,3.0,-61.0]}
 };

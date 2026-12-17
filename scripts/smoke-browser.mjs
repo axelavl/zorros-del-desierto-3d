@@ -32,7 +32,7 @@ try{
    assert.ok(page.url().includes('/3d.html?calidad=low&partido=0'));
    const initial=await page.evaluate(()=>({version:window.__zdd.version,seatTotal:window.__zdd.seatTotal,geometry:window.__zdd.geometryAudit,performance:window.__zdd.performance,firstFrameMs:window.__zdd.firstFrameMs}));
    assert.equal(initial.seatTotal,6685);assert.equal(initial.geometry.invalid,0,'invalid architecture primitives');
-   const keys=await page.locator('[data-view]').evaluateAll(es=>es.map(e=>e.dataset.view));assert.equal(keys.length,67);
+   const keys=await page.locator('[data-view]').evaluateAll(es=>es.map(e=>e.dataset.view));assert.equal(keys.length,69);
    const click=selector=>page.locator(selector).evaluate(el=>el.click());
    const change=(selector,value)=>page.locator(selector).evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}));},value);
    await page.locator('.club-crest').evaluate(el=>el.decode());

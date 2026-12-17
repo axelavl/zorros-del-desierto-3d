@@ -603,3 +603,15 @@ test('Players keep 25 animated figures and switch the ten Cobreloa outfield shir
   players.setKit('home');players.update(2000);assert.equal(jersey.material.map,orange);
  }finally{globalThis.document=previous;}
 });
+
+import {pueblaWall} from '../src/puebla-mural.js';
+test('R76: paired central concession modules, adjacent toilet bays and ticket office outside stairs',()=>{
+ const rows=Array.from({length:21},(_,r)=>andesRow(plan.andes,r));
+ const passages=openPassages(rows,pacificAccess(plan.pacifico),G),bays=exteriorServiceBays(passages);
+ const north=bays.filter(b=>b.side===2);
+ assert.equal(north.filter(b=>b.kind==='counter'&&Math.abs((b.a+b.b)/2)<7).length,2);
+ assert.ok(north.filter(b=>b.kind==='wc').every(b=>Math.abs((b.a+b.b)/2)>11));
+ assert.ok(exteriorBoundary.every(([a,b])=>!(a[0]===92&&b[0]===92&&Math.min(a[1],b[1])<26&&Math.max(a[1],b[1])>10)));
+ assert.ok(pueblaWall.z>38.5&&pueblaWall.x0<pueblaWall.x1&&pueblaWall.h0>pueblaWall.h1);
+ assert.ok(readFileSync(new URL('../public/heritage/puebla-mural.webp',import.meta.url)).length>10000);
+});

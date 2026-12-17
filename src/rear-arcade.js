@@ -1,3 +1,4 @@
+import {addGalleryRearStructure} from './matta-frontage.js';
 // Visual approximation from project video and photographs, not structural engineering.
 export const arcadeSpecs={'-1':{edge:54.82,front:39,first:13,rows:17},1:{edge:54.82,front:39,first:12,rows:21},2:{edge:38.30,front:58,first:12,rows:21}};
 export function openRearDeck(side,row){return !!arcadeSpecs[side]&&row>=arcadeSpecs[side].first;}
@@ -15,9 +16,10 @@ export function arcadeSupports(side,passages){
  }
  return result;
 }
-export function addRearArcade(passages,{S,beam,world,concrete,mat}){
+export function addRearArcade(passages,{S,beam,world,concrete,mat,corridorLamp}){
  const plinth=mat(0xb2afa5,.96),joint=mat(0x8f8c83,.97),counts={};
  for(const side of [-1,1,2]){
+  if(side===2){counts[side]=addGalleryRearStructure(side,passages[side],{S,beam,world,mat,concrete,corridorLamp:corridorLamp||concrete}).length;continue;}
   const {edge,front,first,rows}=arcadeSpecs[side];
   const v0=front+first*.86-.43,v1=front+(rows-1)*.86+.43;
   const yAt=v=>1+first*.49-.44+(v-(front+first*.86))*.49/.86;
@@ -44,3 +46,4 @@ export function addRearArcade(passages,{S,beam,world,concrete,mat}){
  }
  return counts;
 }
+

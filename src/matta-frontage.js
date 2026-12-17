@@ -13,21 +13,31 @@ export function rearSupports(passages){
  }
  return all;
 }
-export function addMattaFrontage({S,put,beam,world,mat,concrete,rust,steel,corridorLamp,passages}){
- const side=-2,grey=mat(0xa3a39d,.95),light=mat(0xd6d7d0,.79,.16),orange=mat(0xc56038,.88),dark=mat(0x424b49,.92),white=mat(0xe5e4dd,.91),paving=mat(0x99968e,.97),joint=mat(0x77766e,.97);
+// Both rear elevations have the same visible precast column/raker rhythm.
+export function addGalleryRearStructure(side,passages,{S,beam,world,mat,concrete,corridorLamp}){
+ const grey=mat(0xa3a39d,.95),red=mat(0xc52e2a,.82),fixture=mat(0x858783,.8);
  const L=(u,y,v,U,Y,V,w,m=concrete)=>beam(world(side,u,y,v),world(side,U,Y,V),w,m);
  const supports=rearSupports(passages);
- // Raking precast beams, outer vertical piers and short inclined heads.
  for(const u of supports){
   L(u,.70,58.4,u,10.45,75.65,.52);
   L(u,.06,73.55,u,7.95,73.55,.55);
   L(u,7.95,73.55,u,10.45,75.65,.55);
   L(u,.06,65.3,u,4.46,65.3,.42);
   S(side,u,.19,73.55,.74,.38,.74,grey);
-  S(side,u,2.30,73.18,.17,.28,.13,grey,false);
+  S(side,u,2.30,73.91,.19,.29,.13,fixture,false);
+  S(side,u,2.27,74.00,.13,.15,.055,corridorLamp,false);
  }
- // Continuous beams above the clear passage heads; no wall across the portals.
- for(const [v,y] of [[70.6,6.65],[73.55,7.75]])L(-38.1,y,v,38.1,y,v,.36);
+ for(const [v,y] of [[70.6,6.65],[73.55,7.75]])L(-38.1,y,v,38.1,y,v,.43);
+ // Paired fire-safety fixtures on the visible sides of the entry columns.
+ for(const p of passages)for(const u of [p.l-.58,p.h+.58]){
+  S(side,u,.42,73.98,.24,.66,.24,red);S(side,u,.80,73.98,.14,.10,.15,fixture);
+ }
+ return supports;
+}
+export function addMattaFrontage({S,put,beam,world,mat,concrete,rust,steel,corridorLamp,passages}){
+ const side=-2,grey=mat(0xa3a39d,.95),light=mat(0xd6d7d0,.79,.16),orange=mat(0xc56038,.88),dark=mat(0x424b49,.92),white=mat(0xe5e4dd,.91),paving=mat(0x99968e,.97),joint=mat(0x77766e,.97);
+ const L=(u,y,v,U,Y,V,w,m=concrete)=>beam(world(side,u,y,v),world(side,U,Y,V),w,m);
+ const supports=addGalleryRearStructure(side,passages,{S,beam,world,mat,concrete,corridorLamp});
  // Infill orange service fronts set back under the seating, only outside passage footprints.
  const spans=[];let cursor=-38.05;
  for(const p of [...passages].sort((a,b)=>a.l-b.l)){

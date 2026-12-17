@@ -12,7 +12,7 @@ export function galleryScreenLayout(g){
 export function panelSample(u,v){
  const col=u*32,phase=col-Math.floor(col);
  const row=v*29+(Math.floor(col)%2)*.5,along=row-Math.floor(row);
- const dense=v<.19;
+ const dense=v<.27;
  const open=phase>(dense?.36:.22)&&phase<(dense?.64:.78)&&along>.10&&along<.90;
  const ridge=Math.exp(-Math.pow((phase-.08)*20,2));
  return {open,ridge,dense};
@@ -35,7 +35,7 @@ export function createGalleryPanelMaterial(T,anisotropy=1){
  }
  // A single two-sided sheet, no duplicated transparent box faces. Filtered
  // alpha preserves a view through the screen even at a distant camera.
- return new T.MeshStandardMaterial({color:0xa38b80,map:tex(tone,true),alphaMap:tex(alpha),transparent:true,opacity:.97,alphaTest:.055,depthWrite:false,forceSinglePass:true,side:T.DoubleSide,roughness:.85,metalness:.19});
+ return new T.MeshStandardMaterial({color:0x9a8173,map:tex(tone,true),alphaMap:tex(alpha),transparent:true,opacity:.97,alphaTest:.055,depthWrite:false,forceSinglePass:true,side:T.DoubleSide,roughness:.85,metalness:.19});
 }
 export function addGalleryPanels(T,scene,g,{S,beam,world,concrete,frame,bracing,material}){
  const q=galleryScreenLayout(g),geometry=T?new T.PlaneGeometry(q.width-.027,q.top-q.base-.045):null;
