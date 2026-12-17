@@ -18,3 +18,6 @@ h1{font-size:clamp(36px,6vw,78px);letter-spacing:-.055em;line-height:1.04;font-w
 @media(max-width:345px){.hero-actions{flex-wrap:wrap}.action{flex-basis:100%}.brand-name{font-size:17px}}
 @media(orientation:landscape) and (max-height:550px){.hero{min-height:420px;padding-top:110px}.site-header{padding-top:8px;padding-bottom:8px}}
 @media(prefers-reduced-motion:reduce){.action{transition:none}}
+
+
+.shield.club-crest{background:none;clip-path:none;object-fit:contain;padding:0;flex-shrink:0;}

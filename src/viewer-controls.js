@@ -1,6 +1,6 @@
 export const primaryViews=["general","cancha","andes","pacifico","vip","norte","sur","exterior"];
 export const cameraGroups=[
- ['principal','Principales',['general','cancha','andes','pacifico','vip','norte','sur']],
+ ['principal','Principales',['general','cancha','equipaciones','andes','pacifico','vip','norte','sur']],
  ['andes','Andes',['frenteAndes','pieAndes','salidaAndes','bordeAndes','butacas','pasilloAndes']],
  ['pacifico','Pacífico / VIP',['frentePacifico','detallePacifico','detalleVIP','palcos','pasarelaTecnica','bancas','bancaLocal','escaleraCancha','pasilloVIP','posteriorPacifico','pasilloPacifico','escaleraPosteriorPacifico','escaleraNortePacifico','ascensoresPacifico','bajoPacifico','tunel']],
  ['galerias','Galerías',['frontalSur','frontalNorte','pieSur','marcador','mosaicoNorte','pasilloNorte','arcadaSur','panelesSur','panelesNorte']],

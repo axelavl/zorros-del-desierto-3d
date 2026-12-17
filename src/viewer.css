@@ -98,3 +98,6 @@ button:focus-visible,select:focus-visible,summary:focus-visible,#joystick:focus-
 @media(orientation:landscape) and (max-height:520px){.stage{height:82svh;min-height:255px}#joystick{width:84px;height:84px}#joystick-knob{width:32px;height:32px}.tour-panel{top:60px;left:calc(50% - 125px);width:250px;max-height:calc(100% - 84px)}.mini-map,.stage.immersive .mini-map{top:60px;max-height:120px}.movement-settings-body{bottom:0;left:calc(100% + 8px)}}
 
 .viewer-header-nav{display:flex;gap:12px;margin-left:auto;font-size:12px;color:#c5cbc9;align-items:center}.viewer-header-nav a{text-decoration:none;white-space:nowrap}.viewer-header-nav a:hover{text-decoration:underline}header .viewer-header-nav+.header-fallback{margin-left:4px}@media(max-width:600px){header:has(.viewer-header-nav){flex-wrap:wrap}.viewer-header-nav{font-size:11px;gap:10px}.viewer-header-nav+.header-fallback{display:none}}
+
+
+.logo.club-crest{background:none;object-fit:contain;flex-shrink:0;padding:0;width:44px;height:44px;}

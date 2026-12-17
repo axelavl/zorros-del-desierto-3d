@@ -20,13 +20,14 @@ async function get(path){
 const manifestResponse=await get('/version.json');let manifest=null;
 if(manifestResponse)try{manifest=JSON.parse(manifestResponse.body);if(!manifest||typeof manifest!=='object')manifest=null;}catch{}
 const home=await get('/'),viewer=await get('/3d.html');
+const crest=await get('/branding/cobreloa.svg');if(crest&&!crest.body.includes('<svg'))report.issues.push('escudo inválido');
 const assessment=deploymentIssues(expected,manifest,viewer?.body);
 report.deployed=manifest?.version||assessment.observed||null;report.revision=manifest?.revision||null;
 report.versionSource=manifest?'manifest':assessment.observed?'viewer-html':'unknown';report.observedViewerVersion=assessment.observed;
 report.issues.push(...assessment.issues);
 function check(label,fn){try{fn();}catch(e){report.issues.push(label+': '+e.message);}}
 if(home)check('portada',()=>{assert.match(home.body,/href="\/3d\.html"/);assert.match(home.body,/href="\/3d\.html#seat-panel"/);});
-if(viewer)check('visor',()=>{assert.match(viewer.body,/id="view"/);assert.match(viewer.body,/id="seat-panel"/);assert.equal((viewer.body.match(/data-view="/g)||[]).length,66);});
+if(viewer)check('visor',()=>{assert.match(viewer.body,/id="view"/);assert.match(viewer.body,/id="seat-panel"/);assert.equal((viewer.body.match(/data-view="/g)||[]).length,67);});
 for(const path of ['/visual.html','/diagnostico.html']){const response=await get(path);if(response)check(path,()=>assert.match(response.type,/text\/html/i));}
 const assets=new Set();
 for(const html of [home?.body,viewer?.body].filter(Boolean)){

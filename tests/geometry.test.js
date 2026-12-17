@@ -574,3 +574,32 @@ test('Gallery screens use continuous framed perforated panels with a lower edge 
  for(const k of Object.keys(galleryPanelViews))assert.equal(cameraCategory(k),'galerias');
  meshMaterial.alphaMap.dispose();meshMaterial.map.dispose();meshMaterial.dispose();
 });
+
+import {crestPath,kitModes,normalizeKit,paintKit,paintAdvertising,advertising} from '../src/club-branding.js';
+test('Cobreloa 2026 kits and real-reference advertising can be painted with local crest',()=>{
+ assert.equal(crestPath,'/branding/cobreloa.svg');assert.equal(normalizeKit('away'),'away');assert.equal(normalizeKit('invalid'),'home');
+ assert.notEqual(kitModes.home.shirt,kitModes.away.shirt);
+ const svg=readFileSync(new URL('../public/branding/cobreloa.svg',import.meta.url),'utf8');
+ assert.match(svg,/<svg xmlns="http:\/\/www.w3.org\/2000\/svg"/);
+ assert.match(readFileSync(new URL('../public/branding/ATTRIBUTION.txt',import.meta.url),'utf8'),/Bdzu.*2022/);
+ const words=[],images=[];const ctx={fillRect(){},beginPath(){},lineTo(){},moveTo(){},closePath(){},fill(){},stroke(){},arc(){},fillText(t){words.push(t)},drawImage(im,...p){images.push(p)}};
+ for(const mode of ['home','away'])paintKit(ctx,mode,{naturalWidth:320,naturalHeight:316});
+ for(const name of ['SIKER','CODELCO','EL','ABRA','TASSARA','RENTAL','COBRELOA'])assert.ok(words.includes(name));
+ paintAdvertising(ctx,{naturalWidth:320,naturalHeight:316});
+ assert.ok(advertising.length>=12&&words.includes('GATORADE')&&words.includes('MINERA EL ABRA')&&words.includes('CHIER')&&images.length>=3);
+});
+
+import {createPlayers} from '../src/players.js';
+test('Players keep 25 animated figures and switch the ten Cobreloa outfield shirts and dorsal atlas',()=>{
+ const previous=globalThis.document;
+ globalThis.document={createElement(){return {width:0,height:0,getContext(){return {fillRect(){},clearRect(){},beginPath(){},lineTo(){},moveTo(){},closePath(){},fill(){},stroke(){},arc(){},fillText(){},drawImage(){}}}}}};
+ try{
+  const group=new Three.Group(),players=createPlayers(Three,group,n=>((Math.sin(n)*931)%1+1)%1);
+  assert.equal(players.count,25);assert.equal(players.kit,'home');
+  const jersey=group.children.find(m=>m.isInstancedMesh&&m.material.map&&m.geometry.type==='LatheGeometry');
+  assert.ok(jersey&&jersey.count===10);const orange=jersey.material.map;
+  players.setKit('away');players.update(1337);
+  assert.equal(players.kit,'away');assert.notEqual(jersey.material.map,orange);assert.equal(jersey.count,10);
+  players.setKit('home');players.update(2000);assert.equal(jersey.material.map,orange);
+ }finally{globalThis.document=previous;}
+});

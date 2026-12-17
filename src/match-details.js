@@ -1,12 +1,14 @@
+import {advertising,paintAdvertising,loadCrest,drawCrest} from './club-branding.js';
 import { andesFrontCenters } from './andes-layout.js';
 import {isStanding} from './match-ambience.js';
-// Original, fictional match-day graphics. No third-party photographs or sponsor logos.
+// Sponsor names from the reference images, independently typeset; positions illustrative.
 export function addMatchDetails(T,scene,group,renderer,fans,world,rng){
  const boards=new T.Group();group.add(boards);
- const labels=[['CALAMA','#e7e7e2','#29353a'],['DEPORTE LOCAL','#213b51','#f3f0e6'],['VAMOS ZORROS','#c95723','#fff3e3'],['NORTE GRANDE','#eeeae1','#29363b'],['EL LOA','#264f65','#fff'],['CALAMA DEPORTES','#d4a02b','#262521']];
- const atlas=document.createElement('canvas');atlas.width=1024;atlas.height=512;const ctx=atlas.getContext('2d');
- labels.forEach(([word,bg,fg],i)=>{const y=i*80;ctx.fillStyle=bg;ctx.fillRect(0,y,1024,80);ctx.fillStyle=fg;ctx.font='bold 47px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(word,512,y+40,960);ctx.fillStyle='rgba(0,0,0,.08)';ctx.fillRect(0,y+76,1024,4)});
+ const labels=advertising;
+ const atlas=document.createElement('canvas');atlas.width=1024;atlas.height=2048;const ctx=atlas.getContext('2d');
+ paintAdvertising(ctx);
  const tex=new T.CanvasTexture(atlas);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+ loadCrest().then(crest=>{if(crest){paintAdvertising(ctx,crest);tex.needsUpdate=true;}});
  const positions=[],uv=[],indices=[];
  const dummy=new T.Object3D(),frame=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({color:0x777b75,roughness:.88}),100);
  let count=0;
@@ -19,7 +21,7 @@ export function addMatchDetails(T,scene,group,renderer,fans,world,rng){
  dummy.position.set(x,y,z);dummy.rotation.set(0,angle,0);dummy.scale.set(w+.04,h+.04,.075);dummy.updateMatrix();frame.setMatrixAt(count,dummy.matrix);
  const base=positions.length/3;
  for(const [dx,dy] of [[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]])positions.push(x+dx*co+.041*si,y+dy,z-dx*si+.041*co);
- const bottom=1-(id*80+78)/512,top=1-(id*80+2)/512;uv.push(.003,bottom,.997,bottom,.997,top,.003,top);indices.push(base,base+1,base+2,base,base+2,base+3);count++;
+ const bottom=1-(id*80+78)/atlas.height,top=1-(id*80+2)/atlas.height;uv.push(.003,bottom,.997,bottom,.997,top,.003,top);indices.push(base,base+1,base+2,base,base+2,base+3);count++;
  }
  }
  frame.count=count;frame.computeBoundingSphere();frame.receiveShadow=true;boards.add(frame);
@@ -27,7 +29,7 @@ export function addMatchDetails(T,scene,group,renderer,fans,world,rng){
  const signs=new T.Mesh(geometry,new T.MeshStandardMaterial({map:tex,roughness:.85,metalness:0}));signs.receiveShadow=true;boards.add(signs);
  // Small fabric flags mounted among the standing supporters, not in access aisles.
  const flags=[],flagTextures=[];
- for(let j=0;j<3;j++){const c=document.createElement('canvas');c.width=256;c.height=160;const x=c.getContext('2d');x.fillStyle=j===1?'#202020':'#e86d23';x.fillRect(0,0,256,160);x.fillStyle=j===1?'#ed7824':'#222222';if(j===2){for(let i=0;i<4;i++)x.fillRect(0,i*44,256,20)}else{x.fillRect(0,0,256,22);x.fillRect(0,138,256,22);x.font='bold 42px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(j===0?'ZORROS':'LOÍNOS',128,80,236)}const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;flagTextures.push(t)}
+ for(let j=0;j<3;j++){const c=document.createElement('canvas');c.width=256;c.height=160;const x=c.getContext('2d');x.fillStyle=j===1?'#202020':'#e86d23';x.fillRect(0,0,256,160);x.fillStyle=j===1?'#ed7824':'#222222';if(j===2){for(let i=0;i<4;i++)x.fillRect(0,i*44,256,20)}else{x.fillRect(0,0,256,22);x.fillRect(0,138,256,22);x.font='bold 42px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(j===0?'ZORROS':'LOÍNOS',128,80,236)}const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;flagTextures.push(t);if(j===0)loadCrest().then(crest=>{if(crest){x.fillStyle='#e86d23';x.fillRect(0,22,256,116);drawCrest(x,crest,76,27,104,104);t.needsUpdate=true;}})}
  const poleMaterial=new T.MeshStandardMaterial({color:0x85847b,roughness:.75});
  const flagMaterials=flagTextures.map(map=>new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:1}));
  const selected=[];
@@ -50,3 +52,4 @@ export function addMatchDetails(T,scene,group,renderer,fans,world,rng){
  for(const f of flags){const p=f.mesh.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),a=x/f.w;p.setZ(i,a*(.12*Math.sin(x*7-t*.005+f.phase)+.045*Math.sin(y*9+x*13-t*.007)));}p.needsUpdate=true;f.mesh.geometry.computeVertexNormals();}
  }};
 }
+
