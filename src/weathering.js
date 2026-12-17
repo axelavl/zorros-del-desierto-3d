@@ -28,8 +28,8 @@ export function weatherMaterial(material,kind,detail={value:1},roofBounce={value
  const effects={
  grass:`
  vec2 p=vZddWorld.xz;
- float broad=zddNoise(p*.24),patch=zddNoise(p*.91);
- diffuseColor.rgb*=mix(vec3(.87,.91,.81),vec3(1.08,1.08,1.04),broad*.72+patch*.28);
+ float broad=zddNoise(p*.24),zddPatch=zddNoise(p*.91);
+ diffuseColor.rgb*=mix(vec3(.87,.91,.81),vec3(1.08,1.08,1.04),broad*.72+zddPatch*.28);
  if(uZddDetail>.5){
   float fine=zddGrain(p,9.),micro=zddGrain(p,43.);
   // Stretched blade pattern in world metres, filtered at grazing angles.
@@ -109,7 +109,7 @@ export function weatherMaterial(material,kind,detail={value:1},roofBounce={value
  }`);
  }
  };
- material.customProgramCacheKey=()=> 'zdd-weather-r79-'+kind;
+ material.customProgramCacheKey=()=> 'zdd-weather-r80-'+kind;
  material.needsUpdate=true;
 }
 

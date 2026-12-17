@@ -43,6 +43,8 @@ jobs:
           name: built-site
           path: dist
       - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - if: matrix.engine == 'chromium'
+        run: npm run test:turf
       - run: xvfb-run -a npm run test:browser
         env:
           ZDD_BROWSER: ${{ matrix.engine }}

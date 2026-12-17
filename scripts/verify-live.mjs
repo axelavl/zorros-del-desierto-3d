@@ -5,6 +5,8 @@ import {deploymentIssues} from './live-status.mjs';
 const pkg=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
 const base=new URL(process.env.ZDD_PUBLIC_URL||'https://zorros-del-desierto-3d.axel-valenzuela.workers.dev/');
 const expected=process.env.ZDD_EXPECTED_VERSION||pkg.version;
+const sourceViewer=await readFile(new URL('../3d.html',import.meta.url),'utf8');
+const expectedViews=(sourceViewer.match(/data-view="/g)||[]).length;
 const report={url:base.href,expected,checks:[],issues:[]};
 async function get(path){
  try{
@@ -27,7 +29,7 @@ report.versionSource=manifest?'manifest':assessment.observed?'viewer-html':'unkn
 report.issues.push(...assessment.issues);
 function check(label,fn){try{fn();}catch(e){report.issues.push(label+': '+e.message);}}
 if(home)check('portada',()=>{assert.match(home.body,/href="\/3d\.html"/);assert.match(home.body,/href="\/3d\.html#seat-panel"/);});
-if(viewer)check('visor',()=>{assert.match(viewer.body,/id="view"/);assert.match(viewer.body,/id="seat-panel"/);assert.equal((viewer.body.match(/data-view="/g)||[]).length,69);});
+if(viewer)check('visor',()=>{assert.match(viewer.body,/id="view"/);assert.match(viewer.body,/id="seat-panel"/);assert.equal((viewer.body.match(/data-view="/g)||[]).length,expectedViews);});
 for(const path of ['/visual.html','/diagnostico.html']){const response=await get(path);if(response)check(path,()=>assert.match(response.type,/text\/html/i));}
 const assets=new Set();
 for(const html of [home?.body,viewer?.body].filter(Boolean)){
@@ -38,4 +40,5 @@ for(const html of [home?.body,viewer?.body].filter(Boolean)){
 for(const path of assets){const response=await get(path);if(response)check(path,()=>assert.ok(!/text\/html/i.test(response.type)&&response.body.length>100,'invalid asset'));}
 report.status=report.issues.length?'failed':'passed';if(report.issues.length)process.exitCode=1;
 console.log(JSON.stringify(report,null,2));
+
 

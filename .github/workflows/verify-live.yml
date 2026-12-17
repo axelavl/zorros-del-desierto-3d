@@ -14,4 +14,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.16.0'
-      - run: npm run verify:live
+      - name: Esperar publicación de la versión prevista
+        run: |
+          for attempt in 1 2 3 4 5 6 7 8; do
+            if npm run verify:live; then exit 0; fi
+            if [ "$attempt" -lt 8 ]; then sleep 12; fi
+          done
+          exit 1

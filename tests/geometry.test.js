@@ -704,3 +704,12 @@ test('R79 structural contact shadows rest only on real floor surfaces and avoid 
  assert.equal(c.length,1);assert.ok(Math.abs(c[0].y-.105)<1e-9);assert.ok(c[0].w>.6);
  assert.deepEqual(structuralContacts([pillar],[]),[]);
 });
+
+test('R80 grass GLSL does not use the reserved tessellation qualifier patch',()=>{
+ const material={};weatherMaterial(material,'grass',{value:1});
+ const shader={uniforms:{},vertexShader:ShaderLib.standard.vertexShader,fragmentShader:ShaderLib.standard.fragmentShader};
+ material.onBeforeCompile(shader);
+ assert.doesNotMatch(shader.fragmentShader,/\bpatch\b/);
+ assert.match(shader.fragmentShader,/\bzddPatch\b/);
+ assert.equal(material.customProgramCacheKey(),'zdd-weather-r80-grass');
+});
