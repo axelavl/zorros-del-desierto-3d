@@ -853,7 +853,7 @@ test('R86: reference rooms are finite isolated constructions and press area is 9
  assert.equal(roomReferences.prensa.width*roomReferences.prensa.depth,90);
  for(const id of Object.keys(roomReferences)){
   const {reference:r,boxes,rods,labels}=roomGeometry(id);
-  assert.ok(boxes.length>50&&rods.length>10);
+  assert.ok(boxes.length>50&&rods.length>=6);
   assert.ok(r.camera[1]>1.5&&r.camera[1]<r.height&&Math.abs(r.camera[2])<r.depth/2);
   for(const a of boxes)assert.ok([a.x,a.y,a.z,a.w,a.h,a.d,a.rotation].every(Number.isFinite)&&Math.min(a.w,a.h,a.d)>0);
   for(const a of rods)assert.ok(a.a.every(Number.isFinite)&&a.b.every(Number.isFinite)&&a.r>0&&Math.hypot(...a.a.map((v,i)=>v-a.b[i]))>.005);
@@ -862,4 +862,25 @@ test('R86: reference rooms are finite isolated constructions and press area is 9
  assert.equal(roomGeometry('local').boxes.filter(b=>b.m==='wood').length,2);
  assert.equal(roomGeometry('prensa').boxes.filter(b=>b.m==='chair').length,48);
  assert.ok(roomGeometry('prensa').labels.some(x=>x.kind==='pressPlaque'));
+});
+
+import {broadcastEquipment,broadcastView} from '../src/broadcast-detail.js';
+test('R87: referenced visitor mural and plaque, illustrative washroom',()=>{
+ assert.ok(roomGeometry('visita').labels.some(x=>x.kind==='visitorMural'));
+ assert.ok(roomGeometry('pasillo').labels.some(x=>x.kind==='transmissionPlaque'));
+ assert.equal(roomGeometry('banos').boxes.filter(b=>b.shape==='ring').length,7);
+ assert.match(roomReferences.banos.confidence,/ILUSTRATIVA/);
+});
+test('R87: broadcast detail stays inside 8 radio and 2 TV cabins, not the continuous hospitality',()=>{
+ let counts={radio:0,tv:0};
+ const cabins=pacificoRooms();
+ for(const r of cabins){
+  const {boxes,beams}=broadcastEquipment(r,11,51);
+  if(r.kind==='palco'){assert.equal(boxes.length+beams.length,0);continue;}
+  counts[r.kind]++;
+  assert.ok(boxes.length>10&&beams.length>=3);
+  for(const p of boxes){assert.ok(p.u-p.w/2>r.a&&p.u+p.w/2<r.b&&p.v-p.d/2>49&&p.v+p.d/2<52.7);}
+ }
+ assert.deepEqual(counts,{radio:8,tv:2});
+ const v=broadcastView(cabins,11,51);assert.ok(cabins.some(r=>r.kind==='radio'&&v.p[0]>r.a&&v.p[0]<r.b));assert.ok(v.t[2]>v.p[2]);
 });

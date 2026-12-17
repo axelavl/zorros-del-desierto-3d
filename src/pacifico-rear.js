@@ -74,6 +74,8 @@ export function addPacificoRear(T,scene,passages,{S,beam,world,mat,concrete,stee
   const cuts=[l,...[-11,11].filter(x=>x>l&&x<h),h];
   for(let i=1;i<cuts.length;i++){
    const a=cuts[i-1],b=cuts[i],v=Math.abs((a+b)/2)<11?55.63:54.07;
+   // Wall-mounted service conduit ends at each clear portal. Placement illustrative.
+   if(b-a>.16)C((a+b)/2,floor+2.50,v+.105,b-a-.12,.034,.044,pipe,false);
    for(let x=a;x<b-.001;x+=2.1){
     const r=Math.min(x+2.1,b),w=r-x,u=(x+r)/2;
     C(u,floor+1.33,v,w-.022,2.66,.16,orangeWall);

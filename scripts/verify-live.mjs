@@ -32,7 +32,7 @@ if(home)check('portada',()=>{assert.match(home.body,/href="\/3d\.html"/);assert.
 if(viewer)check('visor',()=>{assert.match(viewer.body,/id="view"/);assert.match(viewer.body,/id="seat-panel"/);assert.match(viewer.body,/href="\/interiores\.html"/);assert.equal((viewer.body.match(/data-view="/g)||[]).length,expectedViews);});
 for(const path of ['/visual.html','/diagnostico.html']){const response=await get(path);if(response)check(path,()=>assert.match(response.type,/text\/html/i));}
 const assets=new Set();
-if(interior)check('interiores',()=>{assert.match(interior.body,/id="room-view"/);assert.match(interior.body,/id="room-select"/);});
+if(interior)check('interiores',()=>{assert.match(interior.body,/id="room-view"/);assert.match(interior.body,/id="room-select"/);for(const id of ["visita","banos","pasillo"])assert.ok(interior.body.includes('value="'+id+'"'));});
 for(const html of [home?.body,viewer?.body,interior?.body].filter(Boolean)){
  const paths=[...html.matchAll(/(?:src|href)="(\/assets\/[^"]+\.(?:js|css))"/g)].map(m=>m[1]);
  check('recursos compilados',()=>assert.ok(paths.some(p=>p.endsWith('.js'))));

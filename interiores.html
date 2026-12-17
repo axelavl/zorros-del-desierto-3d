@@ -5,12 +5,12 @@
 <main>
  <section class="interior-stage" aria-label="Visor tridimensional de interiores">
   <canvas id="room-view" tabindex="0" aria-label="Arrastra para mirar el interior. Usa flechas para girar y más o menos para ampliar."></canvas>
-  <div class="room-tools"><label class="sr-only" for="room-select">Dependencia</label><select id="room-select"><option value="local">Camarín local</option><option value="prensa">Sala de prensa</option></select><button id="room-reset">Restablecer vista</button></div>
+  <div class="room-tools"><label class="sr-only" for="room-select">Dependencia</label><select id="room-select"><option value="local">Camarín local</option><option value="visita">Camarín visitante</option><option value="prensa">Sala de prensa</option><option value="banos">Baños públicos</option><option value="pasillo">Pasillo de casetas</option></select><button id="room-reset">Restablecer vista</button></div>
   <div id="room-status" role="status">Cargando interior…</div>
   <div class="room-zoom" aria-label="Zoom"><button id="room-plus" aria-label="Acercar">+</button><button id="room-minus" aria-label="Alejar">−</button></div>
  </section>
  <section class="room-info">
-  <div><span class="kicker">RECONSTRUCCIÓN DE REFERENCIA</span><h1 id="room-name">Camarín local</h1><p id="room-description">Interpretación basada en fotografías del estadio.</p><span class="date" id="room-date">Mayo de 2025</span></div>
+  <div><span class="kicker" id="room-confidence">RECONSTRUCCIÓN DE REFERENCIA</span><h1 id="room-name">Camarín local</h1><p id="room-description">Interpretación basada en fotografías del estadio.</p><span class="date" id="room-date">Mayo de 2025</span></div>
   <div class="reference"><strong>Sobre esta vista</strong><p>El interior se muestra de forma independiente. Su distribución, medidas de detalle y ubicación dentro del edificio no han sido levantadas.</p><a id="room-reference" href="https://commons.wikimedia.org/wiki/File:EstadioZorrosdelDesiertoDressRoom.jpg" target="_blank" rel="noopener noreferrer">Ver fotografía de referencia</a></div>
  </section>
 </main><script type="module" src="/src/room-renderer.js"></script></body></html>

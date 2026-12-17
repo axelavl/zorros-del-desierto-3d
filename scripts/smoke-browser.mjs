@@ -43,12 +43,19 @@ try{
    await page.waitForFunction(n=>window.__zddRooms.current==='prensa'&&window.__zddRooms.frame>n,roomFrame,{timeout:120000});
    assert.ok((await page.locator('#room-name').textContent()).includes('Mario Lira Solas'));
    await page.screenshot({path:'test-results/'+browserName+'-'+name+'-interior-prensa.png'});
+   for(const room of ['visita','banos','pasillo']){
+    const previous=await page.evaluate(()=>window.__zddRooms.frame);
+    await page.locator('#room-select').selectOption(room);
+    await page.waitForFunction(([id,n])=>window.__zddRooms.current===id&&window.__zddRooms.frame>n,[room,previous],{timeout:120000});
+    assert.ok(await page.evaluate(()=>window.__zddRooms.counts>50));
+    await page.screenshot({path:'test-results/'+browserName+'-'+name+'-interior-'+room+'.png'});
+   }
    await page.goto(base+'/?calidad=low&partido=0');
    await page.waitForFunction(()=>window.__zdd?.performance?.calls>0,{},{timeout:120000});
    assert.ok(page.url().includes('/3d.html?calidad=low&partido=0'));
    const initial=await page.evaluate(()=>({version:window.__zdd.version,seatTotal:window.__zdd.seatTotal,geometry:window.__zdd.geometryAudit,performance:window.__zdd.performance,firstFrameMs:window.__zdd.firstFrameMs}));
    assert.equal(initial.seatTotal,6685);assert.equal(initial.geometry.invalid,0,'invalid architecture primitives');
-   const keys=await page.locator('[data-view]').evaluateAll(es=>es.map(e=>e.dataset.view));assert.equal(keys.length,70);
+   const keys=await page.locator('[data-view]').evaluateAll(es=>es.map(e=>e.dataset.view));assert.equal(keys.length,71);
    const click=selector=>page.locator(selector).evaluate(el=>el.click());
    const change=(selector,value)=>page.locator(selector).evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}));},value);
    await page.locator('.club-crest').evaluate(el=>el.decode());
@@ -106,7 +113,7 @@ try{
    await writeFile('test-results/'+browserName+'-'+name+'-controlled.json',JSON.stringify({empty,full},null,2));
    // Fixed low-quality comparison set; no adaptive pixel changes or cinema transitions.
    // These are actual browser captures, not photographic references or a fidelity score.
-   const referenceViews=[['andes','day'],['andes','evening'],['andes','night'],['frentePacifico','day'],['pacifico','day'],['vip','day'],['palcos','day'],['pasarelaPalcos','day'],['detalleVIP','day'],['escaleraCancha','day'],['bancaLocal','day'],['pasilloVIP','day'],['posteriorPacifico','day'],['pasilloPacifico','day'],['escaleraPosteriorPacifico','day'],['ascensoresPacifico','day'],['bajoPacifico','day'],['escaleraNortePacifico','day'],['serviciosSur','day'],['serviciosNorte','day'],['serviciosAndes','day'],['exterioresMatta','day'],['rejasPacifico','day'],['equipaciones','day'],['panelesSur','day'],['panelesNorte','day'],['escalerasAndes','day'],['escalerasSur','day'],['escalerasNorte','day'],['entornoAereo','day']];
+   const referenceViews=[['andes','day'],['andes','evening'],['andes','night'],['frentePacifico','day'],['pacifico','day'],['vip','day'],['palcos','day'],['casetaRadio','day'],['pasarelaPalcos','day'],['detalleVIP','day'],['escaleraCancha','day'],['bancaLocal','day'],['pasilloVIP','day'],['posteriorPacifico','day'],['pasilloPacifico','day'],['escaleraPosteriorPacifico','day'],['ascensoresPacifico','day'],['bajoPacifico','day'],['escaleraNortePacifico','day'],['serviciosSur','day'],['serviciosNorte','day'],['serviciosAndes','day'],['exterioresMatta','day'],['rejasPacifico','day'],['equipaciones','day'],['panelesSur','day'],['panelesNorte','day'],['escalerasAndes','day'],['escalerasSur','day'],['escalerasNorte','day'],['entornoAereo','day']];
    const captures=[];
    const saveCapture=async(file)=>{const {png,state}=await page.evaluate(()=>window.__zdd.captureFrame());assert.ok(png.startsWith('data:image/png;base64,'));const bytes=Buffer.from(png.split(',')[1],'base64');assert.ok(bytes.length>1024);assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');await writeFile('test-results/'+file,bytes);return state;};
    for(const [key,hour] of referenceViews){

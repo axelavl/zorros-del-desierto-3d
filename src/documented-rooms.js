@@ -2,6 +2,9 @@
 // Dimensions/layout are estimates except for the published press area (90 m²).
 export const roomReferences={
  local:{name:'Camarín local',date:'Mayo de 2025',width:8.8,depth:8.2,height:2.85,source:'https://commons.wikimedia.org/wiki/File:EstadioZorrosdelDesiertoDressRoom.jpg',description:'Casilleros grises abiertos, bancas de madera, barras metálicas, franjas naranjas, tubos fluorescentes y canalizaciones vistas. Dimensiones, cantidad de módulos y posición de la puerta estimadas.',camera:[0,1.65,3.45],target:[0,1.48,-3.15]},
+ visita:{name:'Camarín visitante',date:'Detalle mural documentado',width:8.8,depth:8.2,height:2.85,source:'https://commons.wikimedia.org/wiki/File:EstadioZorrosdelDesiertoRivalDressRoomMottos.jpg',description:'La fotografía muestra inscripciones históricas de Cobreloa en el camarín rival. Se interpreta el mural con texto abreviado, casilleros y bancas basados en la referencia del camarín local. Distribución, colores y dimensiones aproximados.',camera:[0,1.65,3.45],target:[0,1.55,-3.15],confidence:'MURAL DOCUMENTADO · RECINTO ESTIMADO'},
+ banos:{name:'Baños públicos',date:'Referencia de infraestructura',width:7.2,depth:6.8,height:2.85,source:'https://cobreloa.cl/club/instalaciones/zorros-del-desierto/',sourceLabel:'Consultar documentación del recinto',description:'El club documenta 753 m² de baños públicos en todo el estadio, pero no su distribución interna. Este ejemplo muestra cerámicas, lavamanos, espejos, sanitarios y divisiones; no reproduce un baño medido ni certifica accesibilidad.',camera:[-.65,1.67,2.78],target:[.30,1.30,-1.5],confidence:'MUESTRA ILUSTRATIVA · SIN RELEVAMIENTO'},
+ pasillo:{name:'Pasillo de casetas · Alfredo Lewellin Bustos',date:'Detalle de placa documentado',width:3.2,depth:7.8,height:2.75,source:'https://commons.wikimedia.org/wiki/File:EstadioZorrosdelDesiertoCasetasdetrasmisionAlfredoLewellinbustos.jpg',description:'Placa de madera dedicada a Alfredo Lewellin Bustos, muro claro, canalización naranja y extintor según la referencia. El corredor completo, su ancho y la disposición de las puertas son estimaciones; no es un plano de circulación.',camera:[-.85,1.63,2.25],target:[1.58,1.54,-.48],confidence:'PLACA DOCUMENTADA · PASILLO ESTIMADO'},
  prensa:{name:'Sala de prensa · Mario Lira Solas',date:'Referencia histórica',width:10,depth:9,height:3,source:'https://commons.wikimedia.org/wiki/File:EstadioZorrosdelDesiertoSaladePrensa.jpg',description:'Sala de conferencias de 90 m² según el club: mesa frontal naranja, sillas blancas, alfombra naranja y panel de prensa. Proporciones, mobiliario y gráfica del panel aproximados.',camera:[0,1.72,3.75],target:[0,1.42,-3.05]}
 };
 // Geometry as metre-space descriptors. Batches are grouped by material and
@@ -10,15 +13,18 @@ export function roomGeometry(id){
  const r=roomReferences[id];if(!r)throw Error('unknown reference room');
  const {width:w,depth:d,height:h}=r,x=w/2,z=d/2,boxes=[],rods=[],labels=[],shadows=[];
  const box=(m,x,y,z,w,h,d,rotation=0,round=false)=>boxes.push({m,x,y,z,w,h,d,rotation,round});
+ const shape=(kind,m,x,y,z,w,h,d)=>boxes.push({m,x,y,z,w,h,d,rotation:0,shape:kind});
+ const tileGrid=(step=.45)=>{for(let v=-z+step;v<z;v+=step)box('grout',0,.009,v,w-.025,.003,.010);for(let u=-x+step;u<x;u+=step)box('grout',u,.009,0,.010,.003,d-.025);};
+ const fluorescent=(x0,z0)=>{box('fixture',x0,h-.05,z0,.17,.10,1.32);box('luminous',x0,h-.115,z0,.12,.025,1.18);};
  const rod=(m,a,b,r)=>rods.push({m,a,b,r});
  const text=(kind,x,y,z,w,h,rotation=0)=>labels.push({kind,x,y,z,w,h,rotation});
  const shadow=(x,z,w,d)=>shadows.push({x,z,w,d});
  // Walls and ceiling, with the photographed far doorway in the local scene.
- box(id==='local'?'tiles':'carpet',0,-.06,0,w+.18,.12,d+.18);
+ box(id==='prensa'?'carpet':'tiles',0,-.06,0,w+.18,.12,d+.18);
  box('wall',-x-.065,h/2,0,.13,h,d+.26);box('wall',x+.065,h/2,0,.13,h,d+.26);
  box('wall',0,h/2,z+.065,w+.26,h,.13);box('ceiling',0,h+.075,0,w+.26,.15,d+.26);
- if(id==='local'){
-  const doorX=1.48,dw=1.04,dh=2.09;
+ if(id==='local'||id==='visita'){
+  const visitor=id==='visita',doorX=visitor?3.45:1.48,dw=1.04,dh=2.09;
   for(const [a,b] of [[-x,doorX-dw/2],[doorX+dw/2,x]])box('wall',(a+b)/2,h/2,-z-.065,b-a,h,.13);
   box('wall',doorX,(dh+h)/2,-z-.065,dw,h-dh,.13);
   // The photo permits seeing another doorway but not the adjacent room's plan:
@@ -56,11 +62,98 @@ export function roomGeometry(id){
   }
   box('orange',-2.05,.23,-z+.018,4.55,.46,.035);
   // Low wall-mounted board, the end wall otherwise left undetailed.
-  box('gray',-2.35,1.45,-z+.04,1.80,.90,.055);
+  if(visitor){
+   // The reference documents wall inscriptions but not the whole layout.
+   // Reproduce their subject in original, deliberately abbreviated lettering.
+   text('visitorMural',-.55,1.63,-z+.015,5.80,1.38);
+  }else box('gray',-2.35,1.45,-z+.04,1.80,.90,.055);
   for(const x0 of [-2.1,2.1])for(const z0 of [-2.55,0,2.55]){
    box('fixture',x0,h-.050,z0,.17,.10,1.32);
    box('luminous',x0,h-.115,z0,.12,.025,1.18);
   }
+ }else if(id==='banos'){
+  box('wall',0,h/2,-z-.065,w+.26,h,.13);
+  tileGrid(.45);
+  // A tiled wet zone with wall joints and a restrained orange horizontal band.
+  for(const s of [-1,1]){
+   box('ceramic',s*(x-.017),.95,0,.034,1.9,d);
+   box('orangeTile',s*(x-.038),1.39,0,.016,.22,d);
+   for(let v=-z+.36;v<z;v+=.36)box('wallJoint',s*(x-.041),.94,v,.004,1.88,.009);
+  }
+  for(let yy=.32;yy<1.91;yy+=.32)for(const s of [-1,1])box('wallJoint',s*(x-.04),yy,0,.004,.009,d);
+  box('ceramic',0,.95,-z+.016,w,1.9,.032);
+  box('orangeTile',0,1.39,-z+.036,w,.22,.014);
+  for(let u=-x+.36;u<x;u+=.36)box('wallJoint',u,.94,-z+.041,.009,1.88,.004);
+  const edges=[-3.46,-2.06,-.66,.74,3.46],front=-z+2.0;
+  for(let i=0;i<edges.length-1;i++){
+   const a=edges[i],b=edges[i+1],u=(a+b)/2,large=i===3;
+   // Ordinary privacy partitions with a shallow bottom gap; the sample
+   // includes a wider illustrative compartment, not an accessibility survey.
+   box('partition',a+.02,1.14,-z+1,.044,2.04,1.96);
+   box('partition',b-.02,1.14,-z+1,.044,2.04,1.96);
+   const dw=large?1.10:.79,hinge=u-dw/2;
+   for(const [l,rr] of [[a,hinge],[u+dw/2,b]])if(rr-l>.04)box('partition',(l+rr)/2,1.14,front,rr-l,2.04,.050);
+   // One leaf is ajar so the visitor can see the schematic fixture.
+   const angle=i===1?1.15:0,dc=dw/2;
+   box('stallDoor',hinge+dc*Math.cos(angle),1.14,front-dc*Math.sin(angle),dw-.024,2.0,.045,angle);
+   box('steel',hinge+.11,1.03,front+.036,.065,.040,.06);
+   for(const xx of [a+.04,b-.04])box('metal',xx,.09,front,.055,.18,.055);
+   const uz=-z+.65,ux=large?u-.55:u;
+   box('ceramic',ux,.34,uz-.28,.36,.66,.19,0,true); // cistern/tank
+   shape('oval','ceramic',ux,.22,uz+.17,.40,.42,.63);
+   shape('ring','ceramic',ux,.42,uz+.19,.425,.10,.65);
+   shape('oval','water',ux,.415,uz+.19,.245,.014,.40);
+   box('steel',ux,.62,uz-.37,.08,.06,.014,0,true);
+   if(large){rod('steel',[b-.25,.73,-z+.49],[b-.25,.73,-z+1.23],.023);rod('steel',[ux-.42,.73,-z+.42],[ux+.25,.73,-z+.42],.023);}
+   shadow(ux,uz+.12,.65,.86);
+  }
+  // Ceramic washbasins and mirrors along the side; no fictional brand.
+  const sinkX=x-.45;
+  box('counter',sinkX,.86,.85,.78,.11,2.72,0,true);
+  for(const v of [-.02,.86,1.74]){
+   shape('oval','ceramic',sinkX-.05,.87,v,.56,.20,.64);
+   shape('ring','ceramic',sinkX-.05,.98,v,.55,.07,.62);
+   shape('oval','water',sinkX-.05,.961,v,.34,.015,.39);
+   rod('steel',[x-.15,.94,v],[x-.15,1.13,v],.021);
+   rod('steel',[x-.15,1.13,v],[x-.31,1.13,v],.021);
+   rod('steel',[sinkX,.81,v],[sinkX,.48,v],.025);
+   box('mirror',x-.052,1.62,v,.026,.76,.68);
+   for(const yy of [1.23,2.01])box('metal',x-.069,yy,v,.024,.029,.71);
+   shadow(sinkX,v,.75,.80);
+  }
+  box('fixture',x-.10,1.24,2.64,.20,.31,.32,0,true);
+  box('skirt',-x+.016,.06,0,.032,.12,d);
+  box('metal',-.10,.012,.45,.19,.012,.19);
+  for(let k=0;k<7;k++)box('black',-.175+k*.025,.019,.45,.009,.005,.16);
+  for(const x0 of [-1.85,1.85])for(const z0 of [-1.65,1.6])fluorescent(x0,z0);
+  text('wc',-x+.045,1.95,2.45,.53,.35,Math.PI/2);
+ }else if(id==='pasillo'){
+  box('wall',0,h/2,-z-.065,w+.26,h,.13);tileGrid(.45);
+  for(const s of [-1,1])box('skirt',s*(x-.02),.065,0,.04,.13,d);
+  // Visible elements from the close-up: plaque, orange service conduit and
+  // a red wall-mounted fire extinguisher. The surrounding passage is estimated.
+  const face=x-.023,plaqueZ=-.52;
+  box('wood',face,1.52,plaqueZ,.040,.65,.84,0,true);
+  text('transmissionPlaque',face-.028,1.52,plaqueZ,.81,.62,-Math.PI/2);
+  rod('orange',[face-.026,2.37,-z+.14],[face-.026,2.37,z-.14],.014);
+  rod('orange',[face-.026,2.37,plaqueZ+.55],[face-.026,1.86,plaqueZ+.55],.014);
+  for(let v=-z+.35;v<z-.20;v+=.56)box('conduit',face-.027,2.37,v,.048,.035,.030);
+  const extZ=plaqueZ+.57;
+  rod('extinguisher',[face-.13,1.10,extZ],[face-.13,1.61,extZ],.105);
+  shape('oval','extinguisher',face-.13,1.62,extZ,.21,.12,.21);
+  rod('black',[face-.13,1.67,extZ],[face-.13,1.78,extZ],.025);
+  rod('black',[face-.13,1.76,extZ],[face-.13,1.73,extZ+.12],.019);
+  rod('black',[face-.13,1.73,extZ+.12],[face-.18,1.18,extZ+.15],.013);
+  box('ceramic',face-.24,1.39,extZ,.009,.16,.15);
+  // Generic closed service doors in the model only: no real route indicated.
+  for(const v of [-2.6,1.95]){
+   box('gray',-x+.025,1.06,v,.05,2.12,.91);
+   for(const q of [-.46,.46])box('metal',-x+.065,1.08,v+q,.06,2.15,.052);
+   box('metal',-x+.065,2.17,v,.06,.055,.96);
+   box('steel',-x+.08,1.05,v+.33,.067,.04,.15);
+  }
+  for(const z0 of [-2.65,0,2.65])fluorescent(0,z0);
+  shadow(face-.15,extZ,.35,.40);
  }else{
   box('wall',0,h/2,-z-.065,w+.26,h,.13);
   // Orange textile flooring, neutral walls, lower charcoal skirting.
