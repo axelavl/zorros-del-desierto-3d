@@ -80,7 +80,7 @@ export function createNavigation({T,camera,controls,canvas,panel,toggle,reset,sp
  });
  window.addEventListener('keyup',e=>keys.delete(e.code));
  window.addEventListener('blur',clear);document.addEventListener('visibilitychange',clear);
- toggle.onclick=()=>{panel.hidden=!panel.hidden;toggle.setAttribute('aria-expanded',String(!panel.hidden));toggle.querySelector('span').textContent=panel.hidden?'Mover':'Cerrar';clear();};
+ toggle.onclick=()=>{panel.hidden=!panel.hidden;toggle.setAttribute('aria-expanded',String(!panel.hidden));toggle.setAttribute('aria-label',panel.hidden?'Mover cámara':'Cerrar controles de movimiento');toggle.querySelector('span').textContent=panel.hidden?'Mover':'Cerrar';clear();};
  reset.onclick=()=>{clear();moved=false;blocked=false;onReset();};
  mode.onchange=()=>{clear();blocked=false;syncView();};
  function update(t){
@@ -90,3 +90,4 @@ export function createNavigation({T,camera,controls,canvas,panel,toggle,reset,sp
  }
  return {update,syncView,resetState(){clear();moved=false;blocked=false;walking=null;last=null;},clear};
 }
+

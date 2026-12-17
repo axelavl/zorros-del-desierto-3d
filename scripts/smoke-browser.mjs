@@ -19,6 +19,9 @@ try{
    assert.ok(await page.getByRole('heading',{name:'Zorros del Desierto 3D'}).isVisible());
    assert.equal(await page.evaluate(()=>typeof window.__zdd),'undefined');
    await page.locator('.hero-image').evaluate(el=>el.decode());
+   assert.equal(await page.locator('.hero-image').getAttribute('src'),'/photos/estadio-2017.webp');
+   assert.equal(await page.locator('.hero-image').evaluate(el=>el.naturalWidth),1280);
+   assert.match(await page.locator('.photo-credit').textContent(),/Andre el gigante.*CC BY-SA 4.0/);
    assert.equal(await page.locator('.action-primary').getAttribute('href'),'/3d.html');
    assert.equal(await page.locator('.action-secondary').getAttribute('href'),'/3d.html?modo=avanzado');
    assert.equal(await page.locator('.seat-link').getAttribute('href'),'/3d.html#seat-panel');
@@ -69,7 +72,7 @@ try{
    assert.equal(await page.locator('#view-picker option').count(),9);
    assert.equal(await page.locator('#advanced-mode').getAttribute('open'),null);
    assert.equal(await page.locator('#advanced-views').getAttribute('open'),null);
-   assert.equal(await page.locator('#nav-toggle').isVisible(),false);
+   assert.ok(await page.locator('#nav-toggle').isVisible());assert.ok(await page.locator('#map-toggle').isVisible());
    assert.equal(await page.locator('#nav-panel').isVisible(),false);
    assert.equal(await page.locator('#overview-hotspots button').count(),7);
    assert.equal(await page.locator('#overview-hotspots button:visible').count(),7);
@@ -77,8 +80,18 @@ try{
    for(const [i,a] of markers.entries())for(const b of markers.slice(i+1))assert.ok(a.x+a.w<=b.x+1||b.x+b.w<=a.x+1||a.y+a.h<=b.y+1||b.y+b.h<=a.y+1,'overview markers overlap: '+a.key+' / '+b.key);
    await click('[data-sector="cancha"]');assert.equal(await page.locator('#overview-hotspots').isVisible(),false);
    assert.equal(await page.locator('#view-picker').inputValue(),'cancha');
+   // Movement works without opening advanced mode and stays reachable in locality views.
+   await click('#nav-toggle');assert.ok(await page.locator('#joystick').isVisible());
+   const beforeMove=await page.evaluate(()=>window.__zdd.cameraState.position);
+   await click('[data-move="up"]');const afterMove=await page.evaluate(()=>window.__zdd.cameraState.position);
+   assert.ok(afterMove[1]>beforeMove[1]+.01,'basic movement control did not translate camera');
+   await click('#nav-reset');await click('#nav-toggle');assert.equal(await page.locator('#nav-panel').isVisible(),false);
+   await click('#map-toggle');assert.ok(await page.locator('#mini-map').isVisible());await click('#map-toggle');
+   assert.equal(await page.locator('#advanced-mode').getAttribute('open'),null);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    await click('#overview-return');assert.equal(await page.locator('#overview-hotspots').isVisible(),true);
    await click('[data-sector="andes"]');assert.equal(await page.locator('#view-picker').inputValue(),'andes');
+   await change('#view-picker','vip');assert.ok(await page.locator('#nav-toggle').isVisible());await click('#nav-toggle');assert.ok(await page.locator('#joystick').isVisible());await click('#nav-toggle');
    await page.locator('#advanced-mode').evaluate(el=>{el.open=true;el.dispatchEvent(new Event('toggle'));});
    assert.ok(await page.locator('#nav-toggle').isVisible());
    await click('#nav-toggle');assert.ok(await page.locator('#joystick').isVisible());await click('#nav-toggle');assert.equal(await page.locator('#nav-panel').isVisible(),false);

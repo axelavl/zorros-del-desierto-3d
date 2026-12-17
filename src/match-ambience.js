@@ -1,3 +1,4 @@
+import {insideGoalEnvelope} from './pitch-detail.js';
 import {pacificoRooms} from './pacifico-boxes.js';
 import {southOccupancy,southStanding} from './south-support.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -38,7 +39,8 @@ export function ambienceLayout(cv,cy,accesses,rng){
  // Turf apron, not the pitch, bench pits or stair flights.
  for(const side of [-1,1,-2,2]){
   const end=Math.abs(side)===2,v=end?54.1:35.1;
-  for(const u of end?[-25,-14,0,14,25]:[-48,-36,-23,-7,7,23,36,48]){
+  for(const u of end?[-25,-14,Math.sign(side)*6.8,14,25]:[-48,-36,-23,-7,7,23,36,48]){
+   if(end&&insideGoalEnvelope(v,u,.65))continue;
    if(accesses.some(a=>a.side===side&&u>a.center-4.0&&u<a.center+1.6))continue;
    people.push({role:'security',side,u,y:.145,v,variant:3});
   }

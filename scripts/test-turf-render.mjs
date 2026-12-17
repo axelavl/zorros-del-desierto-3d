@@ -12,6 +12,7 @@ try{
  import {weatherMaterial} from './src/weathering.js';
  import {surfaceTexture,addLandscape} from './src/atmosphere.js';
  import {createPlayers} from './src/players.js';
+ import {addPitchDetails} from './src/pitch-detail.js';
  import {STRIPE_COLORS,turfLowLight} from './src/pitch-finish.js';
  import {floodlightProfile,floodlightTarget} from './src/twilight.js';
  import {visualLight} from './src/visual-finish.js';
@@ -143,7 +144,22 @@ try{
   const desertCam=new T.PerspectiveCamera(20,2.4,.1,1100);desertCam.position.set(0,4,0);desertCam.lookAt(100,7,260);renderer.render(desert,desertCam);
   gl.readPixels(0,0,240,100,gl.RGBA,gl.UNSIGNED_BYTE,drawn);let desertPixels=0;
   for(let i=0;i<drawn.length;i+=4)if(drawn[i]>drawn[i+2]+10&&drawn[i]>70)desertPixels++;
-  renderer.dispose();return {turf:pixels,ground:groundPixels,crowd:crowdPixels,shadows:shadowSamples,architecture:archPixels,street,foliage:{green,gaps},reflection,distantPlayers,closePlayers,desertPixels};
+  // A green field/stand behind the actual net should remain visible at
+  // both near and grandstand scale; mipmapped strands must not form a white wall.
+  const goalScene=new T.Scene();goalScene.background=new T.Color(0x457743);goalScene.add(new T.HemisphereLight(0xffffff,0x808080,2));
+  addPitchDetails(T,goalScene);const nets=goalScene.children.filter(m=>m.name.startsWith('goal-net-'));
+  const netReport=[];
+  for(const side of [-1,1])for(const range of ['close','distant']){
+   const cam=range==='close'?new T.OrthographicCamera(-4.8,4.8,2,-2,.1,120):new T.OrthographicCamera(-45,45,18.75,-18.75,.1,120);
+   cam.position.set(side*(range==='close'?43:12),1.4,0);cam.lookAt(side*54,1.4,0);cam.updateMatrixWorld();
+   const halfW=range==='close'?58:6,halfH=range==='close'?18:2;
+   const region=new Uint8Array(halfW*2*halfH*2*4),clear=new Uint8Array(region.length);
+   nets.forEach(n=>n.visible=false);renderer.render(goalScene,cam);gl.readPixels(120-halfW,50-halfH,halfW*2,halfH*2,gl.RGBA,gl.UNSIGNED_BYTE,clear);
+   nets.forEach(n=>n.visible=true);renderer.render(goalScene,cam);gl.readPixels(120-halfW,50-halfH,halfW*2,halfH*2,gl.RGBA,gl.UNSIGNED_BYTE,region);
+   let change=0,green=0;for(let i=0;i<region.length;i+=4){change+=Math.abs(region[i]-clear[i]);if(region[i+1]>region[i]+8&&region[i+1]>region[i+2]+8)green++;}
+   netReport.push({side,range,meanChange:change/(region.length/4),greenFraction:green/(region.length/4)});
+  }
+  renderer.dispose();return {turf:pixels,ground:groundPixels,crowd:crowdPixels,shadows:shadowSamples,architecture:archPixels,street,foliage:{green,gaps},reflection,distantPlayers,closePlayers,desertPixels,netReport};
  };`,resolveDir:process.cwd(),sourcefile:'turf-regression.js'},bundle:true,write:false,format:'iife'});
  await page.addScriptTag({content:bundle.outputFiles[0].text});
  const report=await page.evaluate(()=>globalThis.__turfTest());
@@ -152,6 +168,7 @@ try{
  assert.equal(report.distantPlayers.far,25);assert.equal(report.distantPlayers.near,0);assert.ok(report.distantPlayers.drawn>0);
  assert.ok(report.closePlayers.near>0&&report.closePlayers.far>0&&report.closePlayers.drawn>0);
  assert.ok(report.desertPixels>100,'desert silhouette missing');
+ for(const n of report.netReport){assert.ok(n.meanChange>.2&&n.meanChange<25,'net invisible or over-opaque '+JSON.stringify(n));assert.ok(n.greenFraction>.78,'net obscures background '+JSON.stringify(n));}
  for(const {r,g,b,quality,stripe} of report.turf)assert.ok(g>r+5&&g>b+15,'turf not green in mode '+quality+', stripe '+stripe+' ('+[r,g,b]+')');
  for(const q of [0,1]){const [dark,bright]=report.turf.filter(x=>x.quality===q);assert.ok(bright.g>dark.g,'mowing stripes must retain visible contrast');}
  assert.ok(report.ground.length>=64,'insufficient ground-level samples');

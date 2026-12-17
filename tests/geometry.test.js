@@ -1063,3 +1063,37 @@ test('R92 player detail radius respects quality, mobile budget and hysteresis',(
  assert.ok(playerDetail(22,'high',true,false)&&!playerDetail(22,'auto',true,false));
  assert.ok(playerDetail(18,'auto',true,true)&&!playerDetail(18,'auto',true,false));
 });
+
+
+import {goalDimensions,goalNetGeometry,netTextureData,insideGoalEnvelope} from '../src/pitch-detail.js';
+test('R93 goal openings retain regulation clear dimensions; nets are rear, side and roof only',()=>{
+ const g=goalDimensions,half=g.openingWidth/2+g.radius;
+ assert.equal(g.openingWidth,7.32);assert.equal(g.openingHeight,2.44);
+ for(const side of [-1,1]){
+  const {position,uv,indices}=goalNetGeometry(side);assert.ok(position.every(Number.isFinite)&&uv.every(Number.isFinite));
+  assert.equal(position.length/3,uv.length/2);
+  for(let k=0;k<position.length;k+=3){
+   const [x,y,z]=position.slice(k,k+3);
+   assert.ok(Math.abs(x)>=g.line-1e-8&&Math.abs(x)<=g.line+g.depth+.05&&Math.abs(z)<=half+1e-8);
+   if(Math.abs(Math.abs(x)-g.line)<1e-8)assert.ok(Math.abs(Math.abs(z)-half)<1e-8||Math.abs(y-(g.base+g.openingHeight+g.radius))<1e-8);
+  }
+  for(let k=0;k<indices.length;k+=3){
+   const xs=indices.slice(k,k+3).map(i=>position[3*i]);
+   assert.ok(xs.some(x=>Math.abs(x)>g.line+.01),'no triangles across the front opening');
+  }
+ }
+ const px=netTextureData();let covered=0;
+ for(let i=1;i<px.length;i+=4)if(px[i])covered++;
+ assert.ok(covered/(px.length/4)>.025&&covered/(px.length/4)<.04);
+});
+test('R93 both end galleries keep personnel outside goal envelopes and field access openings',()=>{
+ const rng=i=>.61,gates=[{side:-2,center:-8},{side:2,center:9}];
+ const people=ambienceLayout(55.92,10.76,gates,rng);
+ assert.ok(insideGoalEnvelope(54.1,0,.65)&&insideGoalEnvelope(-54.1,0,.65));
+ for(const side of [-2,2]){
+  const staff=people.filter(p=>p.role==='security'&&p.side===side);
+  assert.ok(staff.length>=3);
+  assert.ok(staff.every(p=>!insideGoalEnvelope(Math.sign(side)*p.v,p.u,.65)));
+  assert.ok(staff.every(p=>!gates.some(q=>q.side===side&&p.u>q.center-4&&p.u<q.center+1.6)));
+ }
+});

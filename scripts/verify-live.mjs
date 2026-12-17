@@ -28,7 +28,8 @@ report.deployed=manifest?.version||assessment.observed||null;report.revision=man
 report.versionSource=manifest?'manifest':assessment.observed?'viewer-html':'unknown';report.observedViewerVersion=assessment.observed;
 report.issues.push(...assessment.issues);
 function check(label,fn){try{fn();}catch(e){report.issues.push(label+': '+e.message);}}
-if(home)check('portada',()=>{assert.match(home.body,/href="\/3d\.html"/);assert.match(home.body,/href="\/3d\.html#seat-panel"/);});
+if(home)check('portada',()=>{assert.match(home.body,/href="\/3d\.html"/);assert.match(home.body,/href="\/3d\.html#seat-panel"/);assert.match(home.body,/src="\/photos\/estadio-2017\.webp"/);assert.match(home.body,/Andre el gigante/);});
+const cover=await get('/photos/estadio-2017.webp');if(cover)check('fotografía de portada',()=>assert.match(cover.type,/image\/webp/i));
 if(viewer)check('visor',()=>{assert.match(viewer.body,/id="view"/);assert.match(viewer.body,/id="seat-panel"/);assert.match(viewer.body,/href="\/interiores\.html"/);assert.equal((viewer.body.match(/data-view="/g)||[]).length,expectedViews);});
 for(const path of ['/visual.html','/diagnostico.html']){const response=await get(path);if(response)check(path,()=>assert.match(response.type,/text\/html/i));}
 const assets=new Set();
