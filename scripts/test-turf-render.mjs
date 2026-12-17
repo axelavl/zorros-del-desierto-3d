@@ -10,7 +10,8 @@ try{
  page.on('console',m=>{if(m.type()==='error'&&/shader|webgl|three\.js/i.test(m.text()))errors.push(m.text());});
  const bundle=await build({stdin:{contents:`import * as T from 'three';
  import {weatherMaterial} from './src/weathering.js';
- import {surfaceTexture} from './src/atmosphere.js';
+ import {surfaceTexture,addLandscape} from './src/atmosphere.js';
+ import {createPlayers} from './src/players.js';
  import {STRIPE_COLORS,turfLowLight} from './src/pitch-finish.js';
  import {floodlightProfile,floodlightTarget} from './src/twilight.js';
  import {visualLight} from './src/visual-finish.js';
@@ -129,12 +130,28 @@ try{
   const object=new T.Mesh(new T.BoxGeometry(.85,.85,.85),new T.MeshBasicMaterial({color:0xf03b1d}));object.position.set(-1.2,0,2);mirrorScene.add(object);
   const mirrorCam=new T.PerspectiveCamera(45,2.4,.1,30);mirrorCam.position.set(3,0,5);mirrorCam.lookAt(0,0,0);
   renderer.render(mirrorScene,mirrorCam);gl.readPixels(120,50,1,1,gl.RGBA,gl.UNSIGNED_BYTE,rgba);const reflection=[rgba[0],rgba[1],rgba[2]];
-  renderer.dispose();return {turf:pixels,ground:groundPixels,crowd:crowdPixels,shadows:shadowSamples,architecture:archPixels,street,foliage:{green,gaps},reflection};
+  // Actual WebGL rendering of the new distant and detailed player batches.
+  const athleteScene=new T.Scene();athleteScene.background=new T.Color(0x111111);athleteScene.add(new T.HemisphereLight(0xffffff,0x92918b,2));
+  const athletes=createPlayers(T,athleteScene,rng),playerCam=new T.PerspectiveCamera(58,2.4,.1,220);
+  athletes.setQuality('auto',true);
+  playerCam.position.set(0,80,80);playerCam.lookAt(0,0,0);athletes.update(1000,playerCam);renderer.render(athleteScene,playerCam);
+  const distantPlayers={...athletes.detailStats,drawn:renderer.info.render.triangles};
+  playerCam.position.set(-49,2,5);playerCam.lookAt(-49,1,0);athletes.update(1000,playerCam);renderer.render(athleteScene,playerCam);
+  const closePlayers={...athletes.detailStats,drawn:renderer.info.render.triangles};
+  // The horizon must not collapse into empty sky following the mesh rewrite.
+  const desert=new T.Scene();desert.background=new T.Color(0x222222);desert.add(new T.HemisphereLight(0xffffff,0x987a5c,2));addLandscape(T,desert);
+  const desertCam=new T.PerspectiveCamera(20,2.4,.1,1100);desertCam.position.set(0,4,0);desertCam.lookAt(100,7,260);renderer.render(desert,desertCam);
+  gl.readPixels(0,0,240,100,gl.RGBA,gl.UNSIGNED_BYTE,drawn);let desertPixels=0;
+  for(let i=0;i<drawn.length;i+=4)if(drawn[i]>drawn[i+2]+10&&drawn[i]>70)desertPixels++;
+  renderer.dispose();return {turf:pixels,ground:groundPixels,crowd:crowdPixels,shadows:shadowSamples,architecture:archPixels,street,foliage:{green,gaps},reflection,distantPlayers,closePlayers,desertPixels};
  };`,resolveDir:process.cwd(),sourcefile:'turf-regression.js'},bundle:true,write:false,format:'iife'});
  await page.addScriptTag({content:bundle.outputFiles[0].text});
  const report=await page.evaluate(()=>globalThis.__turfTest());
  console.log(JSON.stringify({report,errors},null,2));
  assert.equal(errors.length,0,'no shader compilation errors');
+ assert.equal(report.distantPlayers.far,25);assert.equal(report.distantPlayers.near,0);assert.ok(report.distantPlayers.drawn>0);
+ assert.ok(report.closePlayers.near>0&&report.closePlayers.far>0&&report.closePlayers.drawn>0);
+ assert.ok(report.desertPixels>100,'desert silhouette missing');
  for(const {r,g,b,quality,stripe} of report.turf)assert.ok(g>r+5&&g>b+15,'turf not green in mode '+quality+', stripe '+stripe+' ('+[r,g,b]+')');
  for(const q of [0,1]){const [dark,bright]=report.turf.filter(x=>x.quality===q);assert.ok(bright.g>dark.g,'mowing stripes must retain visible contrast');}
  assert.ok(report.ground.length>=64,'insufficient ground-level samples');

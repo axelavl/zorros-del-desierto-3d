@@ -1,3 +1,4 @@
+import {playerDetail} from './player-lod.js';
 import {makeClubKitTexture,kitModes,normalizeKit} from './club-branding.js';
 import {athleteMotion,ballMotion} from './match-motion.js';
 import {createAthleteShadows} from './athlete-shadows.js';
@@ -6,12 +7,12 @@ import {createAthleteShadows} from './athlete-shadows.js';
 export function createPlayers(T,group,rng){
  const athletes=[],dummy=new T.Object3D(),up=new T.Vector3(0,1,0),axis=new T.Vector3(),mid=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3(),col=new T.Color();
  const mat=new T.MeshStandardMaterial({color:0xffffff,roughness:.86});
- const ellipse=new T.SphereGeometry(1,14,10),cyl=new T.CylinderGeometry(1,1,1,10);
+ const ellipse=new T.SphereGeometry(1,18,12),cyl=new T.CylinderGeometry(.78,1,1,12),farEllipse=new T.SphereGeometry(1,8,5),farCyl=new T.CylinderGeometry(.78,1,1,6);
  const torsoProfile=[[0,-.5],[.76,-.5],[.90,-.38],[.86,-.15],[1,.25],[.94,.38],[.62,.49],[0,.5]].map(([x,y])=>new T.Vector2(x,y));
  const torso=new T.LatheGeometry(torsoProfile,14),clubTorso=new T.LatheGeometry(torsoProfile,24,-Math.PI/2,Math.PI*2);
  const kitTextures={home:makeClubKitTexture(T,'home'),away:makeClubKitTexture(T,'away')};
  const clubMaterial=new T.MeshStandardMaterial({color:0xffffff,roughness:.86,map:kitTextures.home});let kit='home';
- const defs={ell:{g:ellipse,n:18},tube:{g:cyl,n:12},shirt:{g:torso,n:1},clubShirt:{g:clubTorso,n:1}};
+ const defs={ell:{g:ellipse,n:25},tube:{g:cyl,n:12},farEll:{g:farEllipse,n:8},farTube:{g:farCyl,n:12},shirt:{g:torso,n:1},clubShirt:{g:clubTorso,n:1}};
  const palette=[0xc18d68,0x8d6046,0xd7ad8b,0xaa7555,0xe0bc9b,0x76513b];
  function add(team,i,x,z,keeper=false){athletes.push({team,i,x,z,keeper,phase:rng(i+50)*6.283,skin:palette[i%palette.length],height:.94+.12*rng(i+70),shirt:keeper?(team===0?0x407ac3:0x9fae35):[0xe9651c,0x17655a,0x263137][team],short:keeper?0x30353b:[0xe9651c,0x1e534b,0x22272b][team],hair:[0x2a231e,0x3a2b23,0x181719,0x65472d][i%4]})}
  for(let team=0;team<2;team++){const sign=team===0?-1:1;add(team,team*11,sign*49,0,true);for(let i=1;i<=10;i++)add(team,team*11+i,sign*(5+Math.floor((i-1)/4)*13)+(rng(i+team*100)-.5)*7,((i-1)%4-1.5)*14+(rng(i+75)-.5)*4)}
@@ -19,41 +20,47 @@ export function createPlayers(T,group,rng){
  for(const [k,v] of Object.entries(defs)){v.mesh=new T.InstancedMesh(v.g,k==='clubShirt'?clubMaterial:mat,v.n*athletes.length);v.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);v.mesh.frustumCulled=false;v.mesh.receiveShadow=true;group.add(v.mesh)}
  // Shirt numbers on one dynamic mesh, with a shared original decal atlas.
  const decals=makeNumbers(T,group,athletes),shadows=createAthleteShadows(T,group,athletes.length);
- const indices={};let person=null,px=0,pz=0,heading=0,H=1;
+ const indices={};let px=0,pz=0,heading=0,H=1,near=true,quality='auto',mobile=false,nearCount=0;
  function transform(x,y,z,out){const co=Math.cos(heading),si=Math.sin(heading);return out.set(px+x*co+z*si,.17+y*H,pz-x*si+z*co)}
  function write(key,p,q,s,c){const v=defs[key],i=indices[key]++;dummy.position.copy(p);dummy.quaternion.copy(q);dummy.scale.set(...s);dummy.updateMatrix();v.mesh.setMatrixAt(i,dummy.matrix);if(c!==undefined){col.set(c);v.mesh.setColorAt(i,col)}}
  const q=new T.Quaternion();
- function oval(x,y,z,s,c){transform(x,y,z,a);q.setFromAxisAngle(up,heading);write('ell',a,q,[s[0],s[1]*H,s[2]],c)}
- function limb(A,B,r,c){transform(...A,a);transform(...B,b);axis.copy(b).sub(a);mid.copy(a).add(b).multiplyScalar(.5);const len=axis.length();q.setFromUnitVectors(up,axis.normalize());write('tube',mid,q,[r,len,r],c)}
+ function oval(x,y,z,s,c){transform(x,y,z,a);q.setFromAxisAngle(up,heading);write(near?'ell':'farEll',a,q,[s[0],s[1]*H,s[2]],c)}
+ function limb(A,B,r,c){transform(...A,a);transform(...B,b);axis.copy(b).sub(a);mid.copy(a).add(b).multiplyScalar(.5);const len=axis.length();q.setFromUnitVectors(up,axis.normalize());write(near?'tube':'farTube',mid,q,[r,len,r],c)}
  // Subtle contact shadow, separated from geometry so shadow maps can stay cached.
- function pose(p,t){person=p;H=p.height;const local=p.team===0&&!p.keeper,shirt=local?kitModes[kit].shirt:p.shirt,short=local?kitModes[kit].short:p.short;const motion=athleteMotion(p,t);
+ function pose(p,t,camera){H=p.height;const local=p.team===0&&!p.keeper,shirt=local?kitModes[kit].shirt:p.shirt,short=local?kitModes[kit].short:p.short;const motion=athleteMotion(p,t);
  px=motion.x;pz=motion.z;heading=motion.heading;
+ const pos=camera?.position;near=playerDetail(pos?Math.hypot(px-pos.x,pz-pos.z,1.2-pos.y):Infinity,quality,mobile,p.near);p.near=near;if(near)nearCount++;
  const {stride,gait}=motion,bob=.026*Math.abs(Math.sin(gait))*stride;
  shadows.add(px,pz,1.78*H);
  transform(0,1.29+bob,0,a);q.setFromAxisAngle(up,heading);write(local?'clubShirt':'shirt',a,q,[.185,.49*H,.112],local?0xffffff:shirt);
  if(p.team<2)decals.place(p.i,1.29+bob,transform,heading);
  oval(0,1.015+bob,-.005,[.151,.115,.107],short);
  oval(0,1.54+bob,0,[.055,.066,.054],p.skin);
- oval(0,1.665+bob,.008,[.089,.115,.087],p.skin);
+ oval(0,1.665+bob,.008,[.084,.115,.083],p.skin);
  // Different short hair profiles, while preserving face and head size.
  oval(0,1.724+bob,-.012,[.093,p.i%4===0?.055:p.i%4===1?.083:.067,.09],p.hair);
- oval(0,1.49+bob,.076,[.055,.016,.028],local?(kit==='home'?0xec6318:0xe6e7df):0x34383a);
+ if(near){oval(0,1.49+bob,.076,[.055,.016,.028],local?(kit==='home'?0xec6318:0xe6e7df):0x34383a);
  oval(0,1.655+bob,.09,[.021,.030,.019],p.skin);
  for(const sign of [-1,1]){oval(sign*.031,1.687+bob,.083,[.011,.006,.005],0x49382d);oval(sign*.031,1.704+bob,.079,[.017,.004,.006],p.hair);}
+ oval(0,1.605+bob,.073,[.051,.044,.036],p.skin);
+ oval(0,1.625+bob,.101,[.025,.005,.004],0x9b715b);}
  for(const sign of [-1,1]){
  const swing=Math.sin(gait+(sign===1?0:Math.PI))*stride,lift=Math.max(0,-swing)*.12;
  const hip=[sign*.078,1.02+bob,0],knee=[sign*.09,.60+lift,.07+swing*.13],ankle=[sign*.10,.135+lift,swing*.28],sock=[sign*.095,.45+lift,.04+swing*.20];
- limb(hip,knee,.072,short);limb(knee,sock,.045,p.skin);limb(sock,ankle,.047,shirt);
+ const shortsEnd=[sign*.085,.76+lift,.04+swing*.085];
+ limb(hip,shortsEnd,.080,short);limb(shortsEnd,knee,.058,p.skin);
+ limb(knee,sock,.045,p.skin);limb(sock,ankle,.049,shirt);
+ if(near)oval(...sock,[.052,.022,.052],local?(kit==='home'?0xf2a05f:0xc5c6c4):shirt);
  oval(sign*.10,.085+lift,swing*.28+.055,[.061,.052,.128],p.i%5===0?0xe5e0d1:p.i%4===0?0xb5b942:0x25272b);
- oval(sign*.10,.052+lift,swing*.28+.063,[.064,.016,.128],0x333638);
+ if(near)oval(sign*.10,.052+lift,swing*.28+.063,[.064,.016,.128],0x333638);
  const shoulder=[sign*.16,1.44+bob,0],elbow=[sign*.23,1.25+bob,-swing*.12],hand=[sign*.22,1.10+bob,.06-swing*.20];
- limb(shoulder,elbow,.062,shirt);limb(elbow,hand,.037,p.skin);oval(...hand,[.031,.045,.033],p.skin);
- oval(sign*.083,1.663+bob,.006,[.014,.025,.019],p.skin)
+ limb(shoulder,elbow,.062,shirt);limb(elbow,hand,.039,p.skin);if(near)oval(...hand,[.031,.045,.033],p.skin);
+ if(near)oval(sign*.083,1.663+bob,.006,[.014,.025,.019],p.skin)
  }
  }
- function update(t){for(const key in defs)indices[key]=0;shadows.begin();for(const p of athletes)pose(p,t);shadows.finish();decals.update();for(const v of Object.values(defs)){v.mesh.count=indices[Object.keys(defs).find(k=>defs[k]===v)];v.mesh.instanceMatrix.needsUpdate=true;if(v.mesh.instanceColor)v.mesh.instanceColor.needsUpdate=true}}
+ function update(t,camera){nearCount=0;for(const key in defs)indices[key]=0;shadows.begin();for(const p of athletes)pose(p,t,camera);shadows.finish();decals.update();for(const [key,v] of Object.entries(defs)){v.mesh.count=indices[key];v.mesh.visible=v.mesh.count>0;v.mesh.instanceMatrix.needsUpdate=true;if(v.mesh.instanceColor)v.mesh.instanceColor.needsUpdate=true}}
  update(0);
- return {count:athletes.length,shadows,setHour(mode,sun,banks){shadows.setHour(mode,sun,banks);},get kit(){return kit},setKit(mode){kit=normalizeKit(mode);clubMaterial.map=kitTextures[kit];clubMaterial.needsUpdate=true;decals.setKit(kit);},update,ballAt:t=>ballMotion(athletes,t)};
+ return {count:athletes.length,shadows,get detailStats(){return {near:nearCount,far:athletes.length-nearCount,triangles:Object.values(defs).reduce((n,v)=>n+v.mesh.count*v.g.index.count/3,0)}},setQuality(q,m=false){quality=q;mobile=m;},setHour(mode,sun,banks){shadows.setHour(mode,sun,banks);},get kit(){return kit},setKit(mode){kit=normalizeKit(mode);clubMaterial.map=kitTextures[kit];clubMaterial.needsUpdate=true;decals.setKit(kit);},update,ballAt:t=>ballMotion(athletes,t)};
 }
 
 function makeNumbers(T,group,athletes){

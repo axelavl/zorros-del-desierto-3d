@@ -307,7 +307,7 @@ test('front gates align with retaining walls and low gates have no fixed lintel'
  assert.ok(b.canopyUnderside-b.floor>1.5);
 });
 
-import {numberedSeatId,seatEye,seatFov,suppressInstance} from '../src/seat-view.js';
+import {numberedSeatId,seatEye,seatFov,seatTarget,suppressInstance} from '../src/seat-view.js';
 import {seatAnchor} from '../src/source-layout.js';
 test('all numbered seats have distinct identity and physically referenced eye position',()=>{
  const ids=new Set();
@@ -602,6 +602,12 @@ test('Players keep 25 animated figures and switch the ten Cobreloa outfield shir
   players.setKit('away');players.update(1337);
   assert.equal(players.kit,'away');assert.notEqual(jersey.material.map,orange);assert.equal(jersey.count,10);
   players.setKit('home');players.update(2000);assert.equal(jersey.material.map,orange);
+  const all=players.detailStats;assert.equal(all.near,25);assert.equal(all.far,0);
+  players.setQuality('auto',true);players.update(2000,{position:{x:0,y:70,z:80}});
+  const far=players.detailStats;assert.equal(far.near,0);assert.equal(far.far,25);assert.ok(far.triangles<all.triangles*.36);assert.equal(jersey.count,10);
+  players.update(2000,{position:{x:-49,y:1.7,z:0}});assert.ok(players.detailStats.near>0&&players.detailStats.far>0);
+  for(const mesh of group.children.filter(m=>m.isInstancedMesh))assert.ok(mesh.count<=mesh.instanceMatrix.count);
+  console.log('R92 player body triangles: all detailed='+all.triangles+' all distant='+far.triangles);
  }finally{globalThis.document=previous;}
 });
 
@@ -1028,4 +1034,32 @@ test('R91: shared washroom dividers are unique, mirror fields stay aligned and d
  assert.ok(mirrors.every(b=>b.x===mirrors[0].x&&b.y===mirrors[0].y&&b.h===mirrors[0].h));
  assert.ok(data.boxes.filter(b=>b.m==='stallDoor').some(b=>b.rotation>0));
  assert.ok(data.boxes.some(b=>b.m==='metal'&&b.h===.57));
+});
+
+
+import {desertMeshData,desertProfile} from '../src/desert-relief.js';
+import {playerDetail} from '../src/player-lod.js';
+test('R92 desert relief is closed, low, irregular and layered with non-flat color variation',()=>{
+ for(let l=0;l<2;l++){
+  const {vertices,indices,tones}=desertMeshData(l);
+  assert.ok(vertices.every(Number.isFinite)&&tones.every(Number.isFinite));
+  for(let j=0;j<=10;j++)for(let k=0;k<3;k++)assert.ok(Math.abs(vertices[(j*321)*3+k]-vertices[(j*321+320)*3+k])<.00001);
+  assert.ok(indices.every(i=>i>=0&&i<vertices.length/3));
+  const heights=vertices.filter((_,i)=>i%3===1);assert.ok(Math.max(...heights)>10&&Math.max(...heights)<55);
+  assert.ok(Math.max(...tones)-Math.min(...tones)>.12);
+  const profile=Array.from({length:180},(_,i)=>desertProfile(i*Math.PI/90,l));assert.ok(Math.max(...profile)-Math.min(...profile)>9);
+ }
+});
+test('R92 real seat identity remains unchanged and goal-centre angles are balanced, including edge sections',()=>{
+ for(const [tab,sections] of Object.entries(plan))for(const s of sections)for(let row=0;row<s.rows.length;row++)for(const n of s.rows[row]){
+  const a=seatAnchor(tab,s.section,row,n,plan),t=seatTarget(a.eye);
+  const angle=x=>Math.atan2(x-a.eye[0],Math.abs(a.eye[2]));
+  assert.ok(Math.abs(angle(t[0])-(angle(-52.5)+angle(52.5))/2)<1e-8);
+  assert.equal(t[2],0);assert.ok(Number.isFinite(t[1]));
+ }
+});
+test('R92 player detail radius respects quality, mobile budget and hysteresis',()=>{
+ assert.ok(playerDetail(0,'low',true,false));assert.ok(!playerDetail(40,'auto',true,false));
+ assert.ok(playerDetail(22,'high',true,false)&&!playerDetail(22,'auto',true,false));
+ assert.ok(playerDetail(18,'auto',true,true)&&!playerDetail(18,'auto',true,false));
 });

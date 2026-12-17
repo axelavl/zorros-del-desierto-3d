@@ -4,6 +4,15 @@ export function numberedSeatId(tab,sector,row,n){return [tab,sector,row,n].join(
 export function seatEye(x,y,z,vip=false){
  return [x,y+(vip?1.12:1.02),z-Math.sign(z)*.06];
 }
+// Frame the midpoint of the visible angular span of both goal centres,
+// not the geometric midpoint of the field. The eye stays at the selected seat.
+export function seatTarget(eye){
+ const [x,y,z]=eye;
+ const left=Math.atan2(-52.5-x,-Math.abs(z)),right=Math.atan2(52.5-x,-Math.abs(z));
+ const a=left+Math.atan2(Math.sin(right-left),Math.cos(right-left))/2;
+ const depth=Math.abs(z),targetX=x+Math.sin(a)*depth/Math.max(.01,-Math.cos(a));
+ return [Math.max(-52.5,Math.min(52.5,targetX)),.4,0];
+}
 export function seatFov(aspect){
  const a=Math.max(.20,Number.isFinite(aspect)?aspect:1);
  return Math.max(50,Math.min(82,2*Math.atan(Math.tan(36*Math.PI/180)/a)*180/Math.PI));
@@ -32,3 +41,4 @@ export function suppressInstance(mesh,index,T){
   mesh.computeBoundingSphere();
  };
 }
+

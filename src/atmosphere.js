@@ -1,3 +1,4 @@
+import {desertMeshData} from './desert-relief.js';
 import {fanClothingTone} from './fan-clothing.js';
 import {loadCrest,drawCrest} from './club-branding.js';
 import { southFront, southBanners } from './south-front.js';
@@ -50,21 +51,14 @@ export function createSky(T){
 }
 export function addLandscape(T,scene){
  const color=new T.Color();
- // Multiple rings with irregular ridge heights, sloping flanks and a continuous base.
  for(let layer=0;layer<2;layer++){
- const N=240,R=6,base=layer?355:245,depth=layer?115:95,vertices=[],indices=[],colors=[];
- for(let j=0;j<=R;j++){const t=j/R;
- for(let i=0;i<=N;i++){const a=i*Math.PI*2/N,noise=Math.sin(a*5+layer*2)*.42+Math.cos(a*11+1)*.24+Math.sin(a*23)*.13+Math.cos(a*47+layer)*.08;
- const ridge=layer?28+noise*19:13+noise*13;
- const r=base+t*depth+6*Math.sin(a*7+layer);
- const slope=Math.sin(Math.PI*t)**1.2;
- const y=Math.max(-.2,slope*(ridge+2*Math.cos(a*17+t*9)));
- vertices.push(Math.cos(a)*r,y,Math.sin(a)*r);
- color.set(layer?0x998b7e:0xb39a7c).multiplyScalar(.92+.075*Math.sin(a*17+t*11)+.04*Math.cos(a*43));colors.push(color.r,color.g,color.b);
- if(j<R&&i<N){const k=j*(N+1)+i;indices.push(k,k+1,k+N+1,k+1,k+N+2,k+N+1)}
- }}
- const mesh=new T.BufferGeometry();mesh.setAttribute('position',new T.Float32BufferAttribute(vertices,3));mesh.setAttribute('color',new T.Float32BufferAttribute(colors,3));mesh.setIndex(indices);mesh.computeVertexNormals();scene.add(new T.Mesh(mesh,new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide})));
+  const {vertices,indices,tones}=desertMeshData(layer),colors=[];
+  // More distant ranges are desaturated by dry-air haze; near ridges reveal sediment.
+  for(const tone of tones){color.set(layer?0xb5a69a:0xb6a084).multiplyScalar(tone);colors.push(color.r,color.g,color.b);}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(indices);g.computeVertexNormals();
+  const mesh=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0,side:T.DoubleSide}));mesh.name='Relieve desértico '+layer;scene.add(mesh);
  }
+
 }
 export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen,fieldAccesses,cv,cy}){
  const group=new T.Group();scene.add(group);
@@ -118,7 +112,7 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen,
  q.fillStyle='rgba(0,0,0,.13)';for(let y=0;y<656;y+=4)q.fillRect(0,y,1024,1);led.needsUpdate=true;}
  paintScore();loadCrest().then(crest=>{if(crest)paintScore(crest);});
  let animationStep=1000/45,lastAthlete=-Infinity;
- const match={active:true,count:n,players:athletes.count,get kit(){return athletes.kit},setKit(mode){athletes.setKit(mode);lastAthlete=-Infinity;},crowd,details,ambience,banners:banners.length,southStats,southBanners:banners.filter(b=>b.side===-2).length,paperRibbons,get shadowStats(){return {count:athletes.shadows.count,mode:athletes.shadows.mode}},setHour(mode,sun,banks){crowd.setHour(mode);athletes.setHour(mode,sun,banks);lastAthlete=-Infinity;},setQuality(q,mobile=false){crowd.setQuality(q,mobile);ambience.setQuality(q,mobile);details.setQuality(q,mobile);clothInterval=q==='low'?220:mobile?140:80;animationStep=1000/(q==='low'?20:q==='high'?60:30);lastAthlete=-Infinity;},setActive(v){this.active=v;group.visible=v;if(!v)crowd.release();screen.material.map=v?led:empty;screen.material.needsUpdate=true},update(t,camera){if(!this.active)return;crowd.update(camera,t);if(t-lastAthlete>=animationStep-1){lastAthlete=t;athletes.update(t);details.update(t);}if(t-lastCloth>clothInterval){lastCloth=t;for(const b of banners){const p=b.mesh.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),loose=Math.max(0,Math.min(1,.5-y));p.setZ(i,.045*Math.sin(x*4.3)+.02*Math.sin(x*9.1+y*6)+loose*.032*Math.sin(x*3.1-t*.004+b.phase));}p.needsUpdate=true;b.mesh.geometry.computeVertexNormals();}}const b=athletes.ballAt(t);ball.position.set(b.x,b.y,b.z);ball.rotation.z=-t*.004;ball.rotation.x=t*.002}};match.setActive(true);return match;
+ const match={active:true,count:n,players:athletes.count,get kit(){return athletes.kit},setKit(mode){athletes.setKit(mode);lastAthlete=-Infinity;},crowd,details,ambience,banners:banners.length,southStats,southBanners:banners.filter(b=>b.side===-2).length,paperRibbons,get playerDetail(){return athletes.detailStats},get shadowStats(){return {count:athletes.shadows.count,mode:athletes.shadows.mode}},setHour(mode,sun,banks){crowd.setHour(mode);athletes.setHour(mode,sun,banks);lastAthlete=-Infinity;},setQuality(q,mobile=false){crowd.setQuality(q,mobile);ambience.setQuality(q,mobile);details.setQuality(q,mobile);athletes.setQuality(q,mobile);clothInterval=q==='low'?220:mobile?140:80;animationStep=1000/(q==='low'?20:q==='high'?60:30);lastAthlete=-Infinity;},setActive(v){this.active=v;group.visible=v;if(!v)crowd.release();screen.material.map=v?led:empty;screen.material.needsUpdate=true},update(t,camera){if(!this.active)return;crowd.update(camera,t);if(t-lastAthlete>=animationStep-1){lastAthlete=t;athletes.update(t,camera);details.update(t);}if(t-lastCloth>clothInterval){lastCloth=t;for(const b of banners){const p=b.mesh.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),loose=Math.max(0,Math.min(1,.5-y));p.setZ(i,.045*Math.sin(x*4.3)+.02*Math.sin(x*9.1+y*6)+loose*.032*Math.sin(x*3.1-t*.004+b.phase));}p.needsUpdate=true;b.mesh.geometry.computeVertexNormals();}}const b=athletes.ballAt(t);ball.position.set(b.x,b.y,b.z);ball.rotation.z=-t*.004;ball.rotation.x=t*.002}};match.setActive(true);return match;
 }
 
  // Seated synthetic supporters: colored, merged meshes with two geometric LODs.

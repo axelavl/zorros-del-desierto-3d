@@ -31,12 +31,26 @@ export function neighborhoodGeometry(rng){
   // Flat roofs and shallow corrugated double-sloped roofs, frequently attached.
   if(id%3===0){const slope=.14,half=d/2+.12;for(const sign of [-1,1])B(roofs,x,h+.19,z+sign*d/4,w+.3,.105,half/Math.cos(slope),roof,0,sign*slope);}
   else{B(roofs,x,h+.08,z,w+.24,.16,d+.24,roof);if(id%4===0)B(roofs,x+w*.24,h+.38,z-d*.24,w*.28,.46,d*.32,c);}
-  const front=z+face*(d/2+.025);
+  const front=z+face*(d/2+.025),entry=x-w*.32;
+  // Painted masonry plinth, shaded openings, steel/wood lintels and roof edge.
+  // Small trim is batched with the existing urban boxes, not individual meshes.
+  B(walls,x,.15,front,w,.30,.05,0x9c9384);
+  if(id%3!==0)B(walls,x,h-.13,front,w,.18,.09,0xb6aa98);
   for(let u=-w/2+1.05;u<w/2-.65;u+=2.45)for(let y=1.6;y<h-.45;y+=2.6){
-   B(windows,x+u,y,front,1.08,.92,.045,0x586465);
-   B(walls,x+u,y-.51,front,.14+1.08,.075,.16,0xd4d0c1);
+   if(y<2.3&&Math.abs(x+u-entry)<1.12)continue;
+   const ww=id%4===0?1.40:1.08,hh=.92;
+   B(walls,x+u,y,front,ww+.15,hh+.13,.053,id%3===0?0xaaa397:0xc8c3b5);
+   B(windows,x+u,y,front+face*.045,ww,hh,.025,id%4===0?0x596263:0x707c7b);
+   B(walls,x+u,y-.51,front+face*.045,ww+.16,.075,.16,0xd4d0c1);
+   B(walls,x+u,y,front+face*.064,.045,hh,.035,0xaca99d);
+   if(id%5===0&&y<2.3)B(walls,x+u,y+.60,front+face*.19,ww+.28,.085,.43,0x948a7b);
   }
-  B(walls,x-w*.32,1.06,front,.82,2.08,.08,0x77776c);
+  B(walls,entry,1.06,front,.96,2.15,.055,0xb7ad98);
+  B(walls,entry,1.06,front+face*.06,.82,2.08,.06,[0x77776c,0x68574b,0x8c8071][id%3]);
+  B(walls,entry+.29,1.04,front+face*.105,.065,.045,.035,0xbab6aa);
+  // Windows visible from the street corners, avoiding identical four-sided boxes.
+  if(id%3!==1){const side=id%2?1:-1,sx=x+side*(w/2+.025);B(windows,sx,1.73,z+.75*face,.05,.67,1.06,0x697574);B(walls,sx+side*.028,1.34,z+.75*face,.13,.065,1.19,0xc6beb0);}
+  if(id%4===0&&id%3!==0)B(roofs,x-w*.22,h+.38,z+d*.18,.45,.56,.44,0xb2a696);
   const yZ=z+face*(d/2+1.4);B(yards,x,.025,yZ,w+.5,.06,2.6,0xc0b6a6);
   B(walls,x+w/2+.15,.63,yZ,.15,1.25,2.7,0xb0aba0);
  }
