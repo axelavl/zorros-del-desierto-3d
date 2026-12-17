@@ -48,10 +48,23 @@ export function createSky(T){
 export function addLandscape(T,scene){
  const color=new T.Color();
  for(let layer=0;layer<2;layer++){
-  const {vertices,indices,tones}=desertMeshData(layer),colors=[];
+  const segments=layer?512:768,rows=layer?14:20;
+  const {vertices,indices,tones}=desertMeshData(layer,segments,rows),colors=[];
   // More distant ranges are desaturated by dry-air haze; near ridges reveal sediment.
-  for(const tone of tones){color.set(layer?0xb5a69a:0xb6a084).multiplyScalar(tone);colors.push(color.r,color.g,color.b);}
+  const base=new T.Color(layer?0xc1b0a4:0xc8ab8b),rock=new T.Color(layer?0xa79996:0xa17d66);
+  tones.forEach((tone,i)=>{
+   const h=Math.max(0,vertices[3*i+1]);
+   const strata=.5+.5*Math.cos(h*1.55+vertices[i*3]*.032+vertices[i*3+2]*.04);
+   color.copy(base).lerp(rock,Math.min(.78,h*.032)*(.48+.52*strata)).multiplyScalar(tone);
+   colors.push(color.r,color.g,color.b);
+  });
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(indices);g.computeVertexNormals();
+  const norm=g.attributes.normal,v=new T.Vector3(),other=new T.Vector3();
+  for(let j=0;j<=rows;j++){
+   const a=j*(segments+1),b=a+segments;
+   v.fromBufferAttribute(norm,a).add(other.fromBufferAttribute(norm,b)).normalize();
+   for(const i of [a,b])norm.setXYZ(i,v.x,v.y,v.z);
+  }
   const mesh=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0,side:T.DoubleSide}));mesh.name='Relieve desértico '+layer;scene.add(mesh);
  }
 

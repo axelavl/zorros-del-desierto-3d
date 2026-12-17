@@ -20,8 +20,13 @@ export function desertVertex(angle,t,layer){
  const slope=Math.pow(Math.max(0,s),t<=crest?1.8:.95);
  const erosion=1+.06*Math.sin(angle*61+t*7)+.045*Math.sin(angle*29-t*18);
  const y=desertProfile(angle,layer)*slope*erosion-.15;
- const bands=.96+.055*Math.sin(t*18+angle*1.6)+.028*Math.sin(t*43+angle*9)+.045*Math.cos(angle*31+t*5);
- return {x:Math.cos(angle)*rho,y,z:Math.sin(angle)*rho,tone:bands};
+ // Angular frequencies are integers so both ends of the cylindrical mesh meet.
+ const channels=angle*87+2.7*Math.sin(angle*23+layer)+t*6+1.2*Math.sin(t*9+angle*13);
+ const wash=Math.pow(.5+.5*Math.cos(channels),5);
+ const spur=Math.sin(angle*157+.83*Math.cos(channels)+t*17);
+ const bands=.965+.047*Math.sin(t*18+angle*2)+.028*Math.sin(t*43+angle*9)+.045*Math.cos(angle*31+t*5)-.105*wash+.032*spur;
+ const cut=Math.min(1,Math.max(0,slope*2))*(.055*wash-.013*spur);
+ return {x:Math.cos(angle)*rho,y:y-(y+.15)*cut,z:Math.sin(angle)*rho,tone:bands};
 }
 export function desertMeshData(layer,N=320,R=10){
  const vertices=[],indices=[],tones=[];

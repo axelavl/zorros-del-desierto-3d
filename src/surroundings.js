@@ -1,3 +1,4 @@
+import {finishWindows} from './urban-light.js';
 import {buildRelief,applyRelief} from './surface-relief.js';
 // Context inspired by Calama: approximate vegetation and urban volumes,
 // not a geographically surveyed reconstruction.
@@ -109,9 +110,12 @@ export function addSurroundings(T,scene,rng){
   });
  }
  const buildingMeshes=boxes(buildings,.94,true),roofMeshes=boxes(roofs,.9,true),win=boxes(windows,.43,true);
+ const setWindowLight=finishWindows(win.material);
+ weatherMaterial(buildingMeshes.material,'concrete',roadDetail);
+ weatherMaterial(roofMeshes.material,'steel',roadDetail);
  urbanStats.buildings=buildingMeshes.meshes.length;urbanStats.roofs=roofMeshes.meshes.length;urbanStats.windows=win.meshes.length;
  boxes(local.surfaces,.99,true);boxes(local.yards,.97,true);boxes(local.walls,.91,true);boxes(roadMarks,.96);boxes(curbs,.95);boxes(sidewalkJoints,.97);boxes(poles,.85);const streetHeads=boxes(heads,.65);
- function setNight(night,dusk){streetHeads.material.emissive.set(0xffdfaa);streetHeads.material.emissiveIntensity=night?2.3:dusk?.65:0;win.material.emissive.set(night?0x33291c:dusk?0x1c1914:0x000000);win.material.emissiveIntensity=night?.35:dusk?.15:0;}
+ function setNight(night,dusk){streetHeads.material.emissive.set(0xffdfaa);streetHeads.material.emissiveIntensity=night?2.3:dusk?.65:0;setWindowLight(night,dusk);}
  return {surfaceTargets:()=>({asphalt,sidewalk}),urbanStats,localLots:local.lots.length,openGround:local.surfaces.length,trees:trees.length+pacificoVegetation.trees,treeDetails:{historical:historicTree,backgroundCards:crowns.length,backgroundBranches:branches.length,backgroundTriangles:crowns.length*2},pacificoVegetation,aquaticPark,streetLights:lights.length,sidewalkJoints:sidewalkJoints.length,skylineTowers:skylineLots.length,buildings:buildings.length,roadMarkings:roadMarks.length,curbs:curbs.length,streetSurfaces:{roadPolygons:pavements.length,sidewalkPolygons:walks.length,raisedJunctions:0},setQuality(q){roadDetail.value=q==='low'?0:1;},setNight};
 }
 

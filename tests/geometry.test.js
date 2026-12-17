@@ -1270,3 +1270,30 @@ test('Field-level grass has fixed roots, a mobile cap and no idle batch',()=>{
  t.update({...p,y:18});assert.equal(t.count,0);
  t.configure('low',false);assert.equal(scene.children.length,0);
 });
+
+import {addLandscape} from '../src/atmosphere.js';
+test('R99 horizon closes in color, normals and position on both ridges',()=>{
+ const scene=new Three.Scene();addLandscape(Three,scene);
+ assert.equal(scene.children.length,2);
+ for(const [i,m] of scene.children.entries()){
+  const n=i?512:768,g=m.geometry;
+  assert.ok(g.index.count/3<31000);
+  for(const a of Object.values(g.attributes)){
+   assert.ok(a.array.every(Number.isFinite));
+   for(let j=0;j<a.count;j+=n+1)for(let k=0;k<3;k++)
+    assert.ok(Math.abs(a.array[j*3+k]-a.array[(j+n)*3+k])<.0001);
+  }
+ }
+});
+import {finishWindows} from '../src/urban-light.js';
+test('R99 facade windows move through twilight without replacing materials',()=>{
+ const mat=new Three.MeshStandardMaterial(),change=finishWindows(mat);
+ const shader={uniforms:{},vertexShader:Three.ShaderLib.standard.vertexShader,fragmentShader:Three.ShaderLib.standard.fragmentShader};
+ mat.onBeforeCompile(shader);
+ assert.match(shader.vertexShader,/vPane=vec4/);
+ assert.match(shader.fragmentShader,/totalEmissiveRadiance\+=uInterior/);
+ const light=shader.uniforms.uInterior;
+ change(false,true);const twilight=light.value;
+ change(true,true);assert.ok(light.value>twilight&&twilight>0);
+ change(false,false);assert.equal(light.value,0);
+});

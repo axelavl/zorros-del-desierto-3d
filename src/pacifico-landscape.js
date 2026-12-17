@@ -20,7 +20,7 @@ export function addPacificoTrees(T,scene,rng){
  const bark=new T.MeshStandardMaterial({map:barkMap,roughness:1,bumpMap:barkMap,bumpScale:.065});
  const painted=new T.MeshStandardMaterial({color:0xd1ccc1,roughness:1});
  const oldPaint=new T.MeshStandardMaterial({color:0xb88869,roughness:1});
- const c=document.createElement('canvas');c.width=256;c.height=384;const ctx=c.getContext('2d');
+ const c=document.createElement('canvas');c.width=512;c.height=768;const ctx=c.getContext('2d');ctx.scale(2,2);
  // Thin curved twigs and lance-shaped leaves, tapering towards the bottom.
  for(let i=0;i<28;i++){
   const x=22+rng(i+53000)*212,start=5+rng(i+53100)*80,end=200+rng(i+53200)*178,
@@ -31,7 +31,10 @@ export function addPacificoTrees(T,scene,rng){
    const len=(6+14*rng(i*31+j+54000))*(1-.35*t);
    ctx.save();ctx.translate(xx+side*len*.38,yy);ctx.rotate(side*(.36+rng(i*29+j+55000)*.65));
    ctx.fillStyle=['#3c5037','#526547','#65734a','#78835b','#8b926b','#45593f'][(i+j)%6];
-   ctx.beginPath();ctx.ellipse(0,0,len*.20,len,0,0,Math.PI*2);ctx.fill();ctx.restore();
+   ctx.beginPath();ctx.moveTo(0,-len);ctx.quadraticCurveTo(-len*.36,-len*.1,len*.08,len);
+   ctx.quadraticCurveTo(len*.28,0,0,-len);ctx.fill();
+   ctx.beginPath();ctx.moveTo(0,-len);ctx.quadraticCurveTo(-len*.36,-len*.1,len*.08,len);
+   ctx.fillStyle='rgba(26,39,18,.26)';ctx.fill();ctx.restore();
   }
  }
  const leafMap=new T.CanvasTexture(c);leafMap.colorSpace=T.SRGBColorSpace;
@@ -67,8 +70,22 @@ export function addPacificoTrees(T,scene,rng){
   mesh.computeBoundingSphere();mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
  }
  drawBranches(branches,bark);drawBranches(paint,painted);drawBranches(patina,oldPaint);
- const leaf=new T.InstancedMesh(new T.PlaneGeometry(1,1),foliage,cards.length*2);
- cards.forEach((a,i)=>{for(let j=0;j<2;j++){dummy.position.set(a.x,a.y,a.z);dummy.rotation.set(j===1?.64+.16*Math.sin(i):.10*Math.sin(i),a.angle+j*Math.PI/2,.12*Math.cos(i));dummy.scale.set(a.w,a.h,1);dummy.updateMatrix();leaf.setMatrixAt(i*2+j,dummy.matrix);}});
+ // Bend the hanging clusters and shade their underside. Share one curved
+ // surface across the row of trees on Matta.
+ const spray=new T.PlaneGeometry(1,1,3,4),pos=spray.attributes.position,tones=[];
+ for(let i=0;i<pos.count;i++){
+  const u=pos.getX(i),v=pos.getY(i),tip=.5-v;
+  pos.setZ(i,.16*tip*tip-.28*u*u);pos.setX(i,u*(1.-.26*tip));
+  const shade=1.02-.27*tip+.13*Math.abs(u);
+  tones.push(shade,shade,shade*.96);
+ }
+ spray.computeVertexNormals();spray.setAttribute('color',new T.Float32BufferAttribute(tones,3));
+ foliage.vertexColors=true;
+ const leaf=new T.InstancedMesh(spray,foliage,cards.length*2);
+ const tint=new T.Color();
+ cards.forEach((a,i)=>{for(let j=0;j<2;j++){dummy.position.set(a.x,a.y,a.z);dummy.rotation.set(j===1?.64+.16*Math.sin(i):.10*Math.sin(i),a.angle+j*Math.PI/2,.12*Math.cos(i));dummy.scale.set(a.w,a.h,1);dummy.updateMatrix();leaf.setMatrixAt(i*2+j,dummy.matrix);
+  const light=.80+.25*rng(i+88010)+.08*j;
+  leaf.setColorAt(i*2+j,tint.setRGB(light*(.90+.21*rng(i+88120)),light,light*(.83+.25*rng(i+88330))));}});
  leaf.computeBoundingSphere();leaf.castShadow=true;leaf.receiveShadow=true;group.add(leaf);
  return {trees:pacificoTrees.length,branches:branches.length,foliageCards:leaf.count,batches:4};
 }

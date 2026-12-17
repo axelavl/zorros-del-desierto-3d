@@ -10,8 +10,9 @@ export const pacificoEntranceViews={
  portones:{name:'Pacífico · detalle de los tres portones',p:P(length*.575,1.8,-12),t:P(length*.575,2.0),fitWidth:length*.55,fitHeight:5},
  fachada:{name:'Pacífico · fachada de acceso',p:[-98,2.15,-76],t:P(length*.49,2.3),fitWidth:length+3,fitHeight:6}
 };
-export function addPacificoEntrance({T,scene,put,beam,mat,concrete,steel,corridorLamp}){
+export function addPacificoEntrance({T,scene,put,beam,mat,concrete,steel,corridorLamp,finish}){
  const white=mat(0xe1e0d8,.93),frame=mat(0xa2a6a1,.82,.22),brown=mat(0x604a3e,.89,.08),ribs=mat(0x765e50,.85,.18),dark=mat(0x3c3d3b,.91),pave=mat(0xb6b2a7,.96),joint=mat(0x8f8d83,.96),barrier=mat(0x9c7153,.86,.18),leaf=mat(0x73805b,.99);
+ finish?.({white,pave,frame,brown,ribs,dark,barrier});
  const C=(m,t,y,w,h,d,dep=0,shadow=true)=>put(m,...P(t,y,dep),w,h,d,rot,shadow);
  const L=(m,t,y,d,T,Y,D,w)=>beam(P(t,y,d),P(T,Y,D),w,m);
  const g=gateFractions.map(f=>f*length),ticketEnd=g[0]-.29,serviceStart=g[3]+.29;

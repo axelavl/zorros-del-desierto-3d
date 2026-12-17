@@ -9,6 +9,8 @@ try{
  const page=await browser.newPage({viewport:{width:340,height:220}}),errors=[];
  page.on('console',m=>{if(m.type()==='error'&&/shader|webgl|three\.js/i.test(m.text()))errors.push(m.text());});
  const bundle=await build({stdin:{contents:`import * as T from 'three';
+ import {finishWindows} from './src/urban-light.js';
+ import {addPacificoTrees} from './src/pacifico-landscape.js';
  import {closeTurf} from './src/close-turf.js';
  import {weatherMaterial} from './src/weathering.js';
  import {surfaceTexture,addLandscape} from './src/atmosphere.js';
@@ -138,6 +140,20 @@ try{
   renderer.render(treeScene,treeCam);const gl=renderer.getContext(),drawn=new Uint8Array(240*100*4);gl.readPixels(0,0,240,100,gl.RGBA,gl.UNSIGNED_BYTE,drawn);
   let green=0,gaps=0;
   for(let y=8;y<92;y++)for(let x=78;x<162;x++){const i=(y*240+x)*4;if(drawn[i+1]>drawn[i]+4&&drawn[i+1]>drawn[i+2]+8)green++;if(drawn[i]<25&&drawn[i+1]<25)gaps++;}
+  const grove=new T.Scene();grove.add(new T.HemisphereLight(0xffffff,0x909080,2));
+  addPacificoTrees(T,grove,rng);
+  const groveCam=new T.PerspectiveCamera(48,2.4,.1,120);groveCam.position.set(-35,4,-84);groveCam.lookAt(-35,6,-65);
+  renderer.render(grove,groveCam);gl.readPixels(0,0,240,100,gl.RGBA,gl.UNSIGNED_BYTE,drawn);
+  let leafy=0;for(let i=0;i<drawn.length;i+=4)if(drawn[i+1]>drawn[i]+2&&drawn[i+1]>drawn[i+2]+5)leafy++;
+  const town=new T.Scene(),panes=new T.MeshStandardMaterial({color:0x627171}),setInterior=finishWindows(panes);
+  const flats=new T.InstancedMesh(new T.BoxGeometry(.85,.9,.04),panes,24);
+  for(let i=0;i<24;i++)flats.setMatrixAt(i,new T.Matrix4().makeTranslation(i%8-3.5,Math.floor(i/8)-1,0));
+  town.add(flats);const townCam=new T.OrthographicCamera(-4,4,1.67,-1.67,.1,20);townCam.position.z=5;
+  const lamps=[];
+  for(const night of [false,true]){
+   setInterior(night,false);renderer.render(town,townCam);gl.readPixels(0,0,240,100,gl.RGBA,gl.UNSIGNED_BYTE,drawn);
+   let lit=0;for(let i=0;i<drawn.length;i+=4)if(drawn[i]>55)lit++;lamps.push(lit);
+  }
   // Static planar mirror should actually reflect a colored object off camera's
   // direct line of sight, not merely render a grey rectangle.
   const mirrorScene=new T.Scene();mirrorScene.background=new T.Color(0x111111);
@@ -198,12 +214,14 @@ try{
   const photoStats=photo.stats;let darker=0,bright=0,changed=0;
   for(let i=0;i<direct.length;i+=4){if(photoPixels[i]>55&&photoPixels[i+1]>55)bright++;if(direct[i]-photoPixels[i]>5&&direct[i+1]-photoPixels[i+1]>5)darker++;if(Math.abs(direct[i]-photoPixels[i])>6)changed++;}
   photo.configure('high',true,false);photo.render(photoScene,camPhoto);const ecoStats=photo.stats;
-  photo.dispose();renderer.dispose();return {visibleBlades,photoReport:{photoStats,ecoStats,darker,bright,changed},boardReport,boardParts:adStats.boardParts,boardCount:adStats.boards,turf:pixels,ground:groundPixels,crowd:crowdPixels,shadows:shadowSamples,architecture:archPixels,street,foliage:{green,gaps},reflection,distantPlayers,closePlayers,desertPixels,netReport};
+  photo.dispose();renderer.dispose();return {leafy,lamps,visibleBlades,photoReport:{photoStats,ecoStats,darker,bright,changed},boardReport,boardParts:adStats.boardParts,boardCount:adStats.boards,turf:pixels,ground:groundPixels,crowd:crowdPixels,shadows:shadowSamples,architecture:archPixels,street,foliage:{green,gaps},reflection,distantPlayers,closePlayers,desertPixels,netReport};
  };`,resolveDir:process.cwd(),sourcefile:'turf-regression.js'},bundle:true,write:false,format:'iife'});
  await page.addScriptTag({content:bundle.outputFiles[0].text});
  const report=await page.evaluate(()=>globalThis.__turfTest());
  console.log(JSON.stringify({report,errors},null,2));
  assert.equal(errors.length,0,'no shader compilation errors');
+ assert.ok(report.leafy>100,'missing Pacifico foliage');
+ assert.ok(report.lamps[0]===0&&report.lamps[1]>100&&report.lamps[1]<15500,'window lights');
  assert.ok(report.visibleBlades>50,"missing blades");
  assert.equal(report.distantPlayers.far,25);assert.equal(report.distantPlayers.near,0);assert.ok(report.distantPlayers.drawn>0);
  assert.ok(report.closePlayers.near>0&&report.closePlayers.far>0&&report.closePlayers.drawn>0);
