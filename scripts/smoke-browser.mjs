@@ -27,6 +27,22 @@ try{
    await page.goto(base+'/diagnostico.html');
    const webgl2=await page.evaluate(()=>!!document.createElement('canvas').getContext('webgl2'));
    if(!webgl2){results.push({browser:browserName,profile:name,status:'skipped: WebGL2 unavailable in runner'});if(browserName==='chromium')throw Error('Chromium WebGL2 unavailable');continue;}
+   // Independent interior references must render without loading the stadium
+   // and support both scenes, camera changes and zoom on desktop and mobile.
+   await page.goto(base+'/interiores.html');
+   await page.waitForFunction(()=>window.__zddRooms?.ready,{},{timeout:120000});
+   assert.equal(await page.evaluate(()=>window.__zddRooms.current),'local');
+   assert.equal(await page.evaluate(()=>typeof window.__zdd),'undefined');
+   assert.ok(await page.evaluate(()=>window.__zddRooms.counts>50&&document.documentElement.scrollWidth<=innerWidth+1));
+   await page.screenshot({path:'test-results/'+browserName+'-'+name+'-interior-local.png'});
+   const oldFov=await page.evaluate(()=>window.__zddRooms.camera.fov);
+   await page.locator('#room-plus').evaluate(e=>e.click());
+   assert.ok(await page.evaluate(fov=>window.__zddRooms.camera.fov<fov,oldFov));
+   const roomFrame=await page.evaluate(()=>window.__zddRooms.frame);
+   await page.locator('#room-select').selectOption('prensa');
+   await page.waitForFunction(n=>window.__zddRooms.current==='prensa'&&window.__zddRooms.frame>n,roomFrame,{timeout:120000});
+   assert.ok((await page.locator('#room-name').textContent()).includes('Mario Lira Solas'));
+   await page.screenshot({path:'test-results/'+browserName+'-'+name+'-interior-prensa.png'});
    await page.goto(base+'/?calidad=low&partido=0');
    await page.waitForFunction(()=>window.__zdd?.performance?.calls>0,{},{timeout:120000});
    assert.ok(page.url().includes('/3d.html?calidad=low&partido=0'));

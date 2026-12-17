@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#14191c"><meta name="robots" content="noindex"><title>Interiores · Zorros del Desierto 3D</title><link rel="stylesheet" href="/src/rooms.css"></head>
+<body>
+<header class="site-header"><a href="/3d.html?modo=avanzado" class="brand"><img src="/branding/cobreloa.svg" width="40" height="40" alt="Escudo de Cobreloa"><span>Zorros del Desierto<small>CALAMA / ESTADIO VIRTUAL</small></span></a><a class="back" href="/3d.html?modo=avanzado">Volver al estadio</a></header>
+<main>
+ <section class="interior-stage" aria-label="Visor tridimensional de interiores">
+  <canvas id="room-view" tabindex="0" aria-label="Arrastra para mirar el interior. Usa flechas para girar y más o menos para ampliar."></canvas>
+  <div class="room-tools"><label class="sr-only" for="room-select">Dependencia</label><select id="room-select"><option value="local">Camarín local</option><option value="prensa">Sala de prensa</option></select><button id="room-reset">Restablecer vista</button></div>
+  <div id="room-status" role="status">Cargando interior…</div>
+  <div class="room-zoom" aria-label="Zoom"><button id="room-plus" aria-label="Acercar">+</button><button id="room-minus" aria-label="Alejar">−</button></div>
+ </section>
+ <section class="room-info">
+  <div><span class="kicker">RECONSTRUCCIÓN DE REFERENCIA</span><h1 id="room-name">Camarín local</h1><p id="room-description">Interpretación basada en fotografías del estadio.</p><span class="date" id="room-date">Mayo de 2025</span></div>
+  <div class="reference"><strong>Sobre esta vista</strong><p>El interior se muestra de forma independiente. Su distribución, medidas de detalle y ubicación dentro del edificio no han sido levantadas.</p><a id="room-reference" href="https://commons.wikimedia.org/wiki/File:EstadioZorrosdelDesiertoDressRoom.jpg" target="_blank" rel="noopener noreferrer">Ver fotografía de referencia</a></div>
+ </section>
+</main><script type="module" src="/src/room-renderer.js"></script></body></html>

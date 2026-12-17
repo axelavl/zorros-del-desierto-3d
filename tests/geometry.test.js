@@ -833,3 +833,33 @@ test('R85: memorial and the Sur ticket-office follow documented reference counts
  const a=addMattaFrontage({S:()=>{},put:()=>{},beam:()=>{},world:(side,u,y,v)=>[u,y,v],mat:()=>m,concrete:m,rust:m,steel:m,corridorLamp:m,passages:all[-2]});
  assert.equal(a.ticketWindows,6);
 });
+
+import {parkingReference,parkingFootprints} from '../src/exterior-reference.js';
+import {roomReferences,roomGeometry} from '../src/documented-rooms.js';
+test('R86: parking sample fits inside the North apron without blocking the entrances',()=>{
+ const rows=Array.from({length:21},(_,r)=>andesRow(plan.andes,r)),passages=openPassages(rows,pacificAccess(plan.pacifico),G);
+ assert.equal(parkingReference.confidence,'approximate-location');
+ const spots=parkingFootprints();
+ assert.equal(spots.length,4);
+ for(const a of spots){
+  assert.ok(a.x-a.w/2>=85&&a.x+a.w/2<=91.65);
+  assert.ok(!overlapsRoad(a.x,a.z,a.w,a.d));
+  assert.ok(passages[2].every(p=>a.z+a.d/2<p.l-.4||a.z-a.d/2>p.h+.4));
+  assert.ok(a.z+a.d/2<-5.5); // clear vehicle/pedestrian gate and ticket office.
+ }
+ assert.ok(parkingReference.hedgeX+.49/2<=91.65);
+});
+test('R86: reference rooms are finite isolated constructions and press area is 90 m²',()=>{
+ assert.equal(roomReferences.prensa.width*roomReferences.prensa.depth,90);
+ for(const id of Object.keys(roomReferences)){
+  const {reference:r,boxes,rods,labels}=roomGeometry(id);
+  assert.ok(boxes.length>50&&rods.length>10);
+  assert.ok(r.camera[1]>1.5&&r.camera[1]<r.height&&Math.abs(r.camera[2])<r.depth/2);
+  for(const a of boxes)assert.ok([a.x,a.y,a.z,a.w,a.h,a.d,a.rotation].every(Number.isFinite)&&Math.min(a.w,a.h,a.d)>0);
+  for(const a of rods)assert.ok(a.a.every(Number.isFinite)&&a.b.every(Number.isFinite)&&a.r>0&&Math.hypot(...a.a.map((v,i)=>v-a.b[i]))>.005);
+  for(const a of labels)assert.ok(a.w>0&&a.h>0&&[a.x,a.y,a.z,a.rotation].every(Number.isFinite));
+ }
+ assert.equal(roomGeometry('local').boxes.filter(b=>b.m==='wood').length,2);
+ assert.equal(roomGeometry('prensa').boxes.filter(b=>b.m==='chair').length,48);
+ assert.ok(roomGeometry('prensa').labels.some(x=>x.kind==='pressPlaque'));
+});

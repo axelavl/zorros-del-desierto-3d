@@ -5,6 +5,7 @@ import {arcadeSupports} from './rear-arcade.js';
 import {directAccessFlight} from './open-passages.js';
 import {rearSupports} from './matta-frontage.js';
 import {pacificoTrees} from './pacifico-landscape.js';
+import {addReferenceParking} from './exterior-reference.js';
 export const exteriorBoundary=[
  [[-85.8,-38.1],[-85.8,-49.5]],
  [[-62,-68],[62,-68]],
@@ -211,7 +212,8 @@ export function addExteriorDetails(T,scene,passages,{S,put,beam,world,mat,concre
   const material=new T.MeshStandardMaterial({map:tex,transparent:true,depthWrite:false,roughness:.85,side:T.DoubleSide});
   for(const s of signs){const mesh=new T.Mesh(new T.PlaneGeometry(.42,.74),material);mesh.position.set(...world(s.side,s.u,s.y,s.v));mesh.rotation.y=s.side===-1?Math.PI:s.side===2?Math.PI/2:s.side===-2?-Math.PI/2:0;scene.add(mesh);}
  }
- return {fencePanels:panels,pacificoFencePanels,pacificoSpearTips:spearTips.length,pacificoPlanters:pacificoTrees.length,serviceBays:bays.length,restroomFronts:signs.length,commercialFronts:bays.length-signs.length,northTicketWindows:ticket.windows,stairGates};
+ const parking=addReferenceParking(T,scene,{put,mat});
+ return {parking,fencePanels:panels,pacificoFencePanels,pacificoSpearTips:spearTips.length,pacificoPlanters:pacificoTrees.length,serviceBays:bays.length,restroomFronts:signs.length,commercialFronts:bays.length-signs.length,northTicketWindows:ticket.windows,stairGates};
 }
 export const exteriorDetailViews={
  escalerasAndes:{name:'Andes · escalera directa a tribuna',p:[-9.36,1.73,62.1],t:[-9.36,2.5,53.7]},

@@ -10,7 +10,7 @@ export const pacificoEntranceViews={
  portones:{name:'Pacífico · detalle de los tres portones',p:P(length*.575,1.8,-12),t:P(length*.575,2.0),fitWidth:length*.55,fitHeight:5},
  fachada:{name:'Pacífico · fachada de acceso',p:[-98,2.15,-76],t:P(length*.49,2.3),fitWidth:length+3,fitHeight:6}
 };
-export function addPacificoEntrance({put,beam,mat,concrete,steel,corridorLamp}){
+export function addPacificoEntrance({T,scene,put,beam,mat,concrete,steel,corridorLamp}){
  const white=mat(0xe1e0d8,.93),frame=mat(0xa2a6a1,.82,.22),brown=mat(0x604a3e,.89,.08),ribs=mat(0x765e50,.85,.18),dark=mat(0x3c3d3b,.91),pave=mat(0xb6b2a7,.96),joint=mat(0x8f8d83,.96),barrier=mat(0x9c7153,.86,.18),leaf=mat(0x73805b,.99);
  const C=(m,t,y,w,h,d,dep=0,shadow=true)=>put(m,...P(t,y,dep),w,h,d,rot,shadow);
  const L=(m,t,y,d,T,Y,D,w)=>beam(P(t,y,d),P(T,Y,D),w,m);
@@ -71,12 +71,31 @@ export function addPacificoEntrance({put,beam,mat,concrete,steel,corridorLamp}){
   L(barrier,t,.46,dep,t,.98,dep,.035);
  }
  // Modest planted strip, flagpoles and twin-arm streetlight on the Matta side.
- for(const [t,dep,w] of [[length-2.6,-1.1,4.1],[1.9,1.7,2.9]]){
+ const planters=[[length-2.6,-1.1,4.1],[1.9,1.7,2.9]];
+ for(const [t,dep,w] of planters){
   C(concrete,t,.10,w,.18,1.2,dep);C(leaf,t,.20,w-.18,.035,.97,dep,false);
+  // Pale kerbed grass strip, lower ornamental planting and blooms as visible
+  // in the supplied July 2026 street views. No extra trees in the access lane.
+  const soil=mat(0x79715c,.98);C(soil,t,.224,w-.27,.024,.35,dep-.28,false);
+ }
+ if(T&&scene){
+  const geometry=new T.IcosahedronGeometry(1,1),m=new T.MeshStandardMaterial({color:0xffffff,roughness:1}),o=new T.Object3D(),color=new T.Color();
+  const shrubs=new T.InstancedMesh(geometry,m,54),flowers=new T.InstancedMesh(geometry,m,48);let si=0,fi=0;
+  for(const [t,dep,w] of planters)for(let j=0;j<9;j++){
+   const at=t-w*.42+(j+.5)*w*.84/9;
+   for(let k=0;k<3;k++){const n=Math.sin(j*4.6+k*2.4),pos=P(at+.065*n,.27+.06*k,dep-.28+.065*(k-1));o.position.set(...pos);o.scale.set(.15+.023*n,.12,.14);o.rotation.set(j,k,0);o.updateMatrix();shrubs.setMatrixAt(si,o.matrix);shrubs.setColorAt(si++,color.set(0x4b5c3d).lerp(new T.Color(0x818953),.5+.45*n));}
+   if(j%3!==2)for(let k=0;k<4;k++){const pos=P(at+.075*Math.cos(k*2.4),.39+.018*Math.sin(j+k),dep-.28+.09*Math.sin(k*2.4));o.position.set(...pos);o.scale.set(.031,.025,.031);o.updateMatrix();flowers.setMatrixAt(fi,o.matrix);flowers.setColorAt(fi++,color.set(k%3===0?0xb4504b:0xb97b6a));}
+  }
+  shrubs.computeBoundingSphere();flowers.computeBoundingSphere();shrubs.receiveShadow=true;shrubs.castShadow=true;scene.add(shrubs,flowers);
  }
  for(let i=0;i<3;i++){const t=length-2.7+i*.78;C(steel,t,3.22,.075,6.2,.075,-1.1,false);}
  const t=length-3.3,d=-.8;
  C(steel,t,3.23,.16,6.4,.16,d);
- for(const sign of [-1,1]){L(steel,t,6.37,d,t+sign*1.65,7.03,d,.075);C(barrier,t+sign*1.78,7.05,.53,.13,.21,d,false);C(corridorLamp,t+sign*1.78,6.96,.42,.04,.16,d,false);}
- return {windows:pacificoEntrance.windows,publicGates:3,serviceGate:1,pierCount:4,length};
+ for(const sign of [-1,1]){
+  // The original lamp arms curve out from the head of the pole.
+  const arm=j=>[t+sign*(j/9)*1.68,6.36+.63*Math.sin(j/9*Math.PI/2),d];
+  for(let j=0;j<9;j++)L(steel,...arm(j),...arm(j+1),.065-(j/9)*.019);
+  C(barrier,t+sign*1.79,7.015,.55,.13,.22,d,false);C(corridorLamp,t+sign*1.79,6.94,.42,.04,.16,d,false);
+ }
+ return {windows:pacificoEntrance.windows,publicGates:3,serviceGate:1,pierCount:4,length,landscapedPlanters:planters.length,curvedLampArms:2};
 }
