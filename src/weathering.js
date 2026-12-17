@@ -16,18 +16,25 @@ export function weatherMaterial(material,kind,detail={value:1},roofBounce={value
  float zddHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  float zddNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(zddHash(i),zddHash(i+vec2(1.,0.)),f.x),mix(zddHash(i+vec2(0.,1.)),zddHash(i+vec2(1.,1.)),f.x),f.y);}
  // Fade procedural grain as its projected frequency exceeds pixel density.
+ // Metric UVs prevent the same concrete texture from stretching across pillars,
+ // treads and long walls. Use the same projection for all PBR channels.
+ vec2 zddTextureUV(){
+  vec3 p=vZddWorld;
+  vec3 n=abs(cross(dFdx(p),dFdy(p)));
+  return (n.y>max(n.x,n.z)?p.xz:(n.x>n.z?p.zy:p.xy))*.57;
+ }
  float zddGrain(vec2 q,float f){vec2 p=q*f;float footprint=max(length(dFdx(p)),length(dFdy(p)));return mix(zddNoise(p),.5,smoothstep(.32,1.0,footprint));}
  `+shader.fragmentShader;
  const effects={
  grass:`
  vec2 p=vZddWorld.xz;
- float broad=zddNoise(p*.31);
- diffuseColor.rgb*=mix(vec3(.89,.94,.87),vec3(1.09,1.06,1.00),broad);
+ float broad=zddNoise(p*.24),patch=zddNoise(p*.91);
+ diffuseColor.rgb*=mix(vec3(.87,.91,.81),vec3(1.08,1.08,1.04),broad*.72+patch*.28);
  if(uZddDetail>.5){
   float fine=zddGrain(p,9.),micro=zddGrain(p,43.);
   // Stretched blade pattern in world metres, filtered at grazing angles.
   float blade=zddGrain(vec2(p.x*.28,p.y),56.);
-  diffuseColor.rgb*=(.95+.10*fine)*(.97+.06*micro)*(.965+.07*blade);
+  diffuseColor.rgb*=(.89+.22*fine)*(.94+.12*micro)*(.94+.12*blade);
   float dry=smoothstep(.58,.91,broad*.65+zddNoise(p*1.23)*.35);
   diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.10,1.02,.83),dry*.21);
  }
@@ -37,7 +44,7 @@ export function weatherMaterial(material,kind,detail={value:1},roofBounce={value
  float middle=exp(-dot(p,p)/66.);
  float wear=(goal*.60+middle*.25)*smoothstep(.30,.86,zddNoise(p*.48));
  float insidePitch=(1.-smoothstep(51.5,53.,abs(p.x)))*(1.-smoothstep(33.,34.5,abs(p.y)));
- diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.08,.97,.79),wear*.22*insidePitch);
+ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.08,.97,.79),wear*.30*insidePitch);
  `,
  chalk:`
  vec2 q=vZddWorld.xz;
@@ -51,31 +58,45 @@ export function weatherMaterial(material,kind,detail={value:1},roofBounce={value
  vec2 q=n.y>max(n.x,n.z)?p.xz:(n.x>n.z?p.zy:p.xy);
  float broad=zddNoise(q*.8);
  float castTone=zddNoise(q*.25);
- diffuseColor.rgb*=(.94+.12*broad)*(.96+.08*castTone);
+ diffuseColor.rgb*=(.88+.24*broad)*(.92+.16*castTone);
  if(uZddDetail>.5){
   float grain=zddGrain(q,23.);
   float streak=smoothstep(.68,.95,zddNoise(vec2(q.x*2.8,q.y*.24)));
   float form=zddNoise(vec2(q.x*.6,q.y*.13));
-  diffuseColor.rgb*=(.96+.08*grain)*(1.-.07*streak*(1.-n.y))*(.97+.06*form);
+  float pits=smoothstep(.72,.96,zddGrain(q,41.));
+  diffuseColor.rgb*=(.93+.14*grain)*(1.-.13*streak*(1.-n.y))*(.95+.10*form)*(1.-.15*pits);
   // Retain real modeled joints, do not draw equally spaced fake seams on every face.
   float nearGrade=1.-smoothstep(.15,1.35,p.y);
-  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.91,.88,.83),nearGrade*(1.-n.y)*(.20+.40*form));
+  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.91,.88,.83),nearGrade*(1.-n.y)*(.28+.52*form));
  }
  `,
  steel:`
  vec3 p=vZddWorld;
  float dust=zddNoise(vec2(p.x+p.z*.63,p.y)*1.4);
- diffuseColor.rgb*=.93+.12*dust;
+ diffuseColor.rgb*=.94+.12*dust;
  if(uZddDetail>.5){float brushed=zddGrain(vec2(p.x+p.z,p.y*.039),18.);diffuseColor.rgb*=.98+.04*brushed;}
  `,
  rust:`
  vec3 p=vZddWorld;
  float patina=zddNoise(vec2(p.x+p.z*.71,p.y+p.z*.19)*1.1);
- diffuseColor.rgb*=mix(vec3(.87,.87,.84),vec3(1.09,1.05,1.01),patina);
+ diffuseColor.rgb*=mix(vec3(.80,.85,.86),vec3(1.13,1.09,1.04),patina);
  if(uZddDetail>.5){float fleck=zddGrain(vec2(p.x+p.z*.67,p.y+p.z*.33),17.);diffuseColor.rgb*=.95+.10*fleck;}
  `
  };
  shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+(effects[kind==='roof'?'rust':kind]||effects.concrete));
+ if(kind==='concrete'){
+  // Macros are scoped to the Three shader chunks, so their varying declarations
+  // remain unchanged. The tangent frame must use exactly the same metric UV.
+  const project=(chunk,uv)=>{
+   const tag='#include <'+chunk+'>';
+   shader.fragmentShader=shader.fragmentShader.replace(tag,'#define '+uv+' zddTextureUV()\n'+tag+'\n#undef '+uv);
+  };
+  project('map_fragment','vMapUv');
+  project('roughnessmap_fragment','vRoughnessMapUv');
+  project('normal_fragment_begin','vNormalMapUv');
+  project('normal_fragment_maps','vNormalMapUv');
+  project('bumpmap_pars_fragment','vBumpMapUv');
+ }
  if(kind==='roof'){
  shader.fragmentShader='uniform float uRoofBounce;\n'+shader.fragmentShader;
  shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
@@ -88,6 +109,7 @@ export function weatherMaterial(material,kind,detail={value:1},roofBounce={value
  }`);
  }
  };
- material.customProgramCacheKey=()=> 'zdd-weather-r65-'+kind;
+ material.customProgramCacheKey=()=> 'zdd-weather-r79-'+kind;
  material.needsUpdate=true;
 }
+

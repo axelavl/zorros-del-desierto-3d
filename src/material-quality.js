@@ -4,9 +4,9 @@ import {glassGroupKey} from './visual-finish.js';
 export function materialProfile(quality,eco=false,mode='day'){
  const reduced=quality==='low'||eco;
  const night=mode==='night',evening=mode==='evening';
- return {detail:reduced?0:1,glassOpacity:night?.15:evening?.20:.23,
- glassReflection:night?.62:evening?.94:1.02,
- glassClearcoat:reduced?0:.55,glassRoughness:reduced?.24:.15,
+ return {detail:reduced?0:1,glassOpacity:night?.13:evening?.17:.19,
+ glassReflection:night?.68:evening?1.03:1.16,
+ glassClearcoat:reduced?0:.55,glassRoughness:reduced?.24:.115,
  name:reduced?'Ligero':'Detallado'};
 }
 export function glassFresnel(material){
@@ -32,3 +32,4 @@ export function glassBatches(items,span=12){
  }
  return [...groups.values()];
 }
+

@@ -15,13 +15,16 @@ export function surfaceTexture(T,renderer,type){
  const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d'),im=x.createImageData(512,512);
  let seed=83157;const r=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
  for(let y=0;y<512;y++)for(let j=0;j<512;j++){const i=(y*512+j)*4;let n=r(),v=r(),wave=Math.sin(j*.032+Math.sin(y*.021)*2)+Math.cos(y*.043+j*.018),rgb;
- if(type==='grass'){const q=15*n+9*v+3*wave;rgb=[111+q,121+q*.95,99+q*.78]}
+ if(type==='grass'){const q=31*n+17*v+5*wave;rgb=[183+q,191+q*.96,174+q*.83]}
  else if(type==='roof'){const q=16*n+7*wave+13*Math.cos(j*Math.PI/8);rgb=[174+q,166+q,155+q]}
- else{const q=24*n+8*wave-5*v;rgb=[173+q,169+q,160+q]}
+ else{const q=29*n+12*wave-8*v;rgb=[198+q,195+q,187+q]}
  im.data[i]=rgb[0];im.data[i+1]=rgb[1];im.data[i+2]=rgb[2];im.data[i+3]=255}
  x.putImageData(im,0,0);
- if(type==='grass'){x.lineWidth=.72;for(let k=0;k<20000;k++){let a=r()*512,b=r()*512;x.strokeStyle=r()<.5?'rgba(210,215,175,.15)':'rgba(47,57,35,.20)';x.beginPath();x.moveTo(a,b);x.lineTo(a+(r()-.5)*2,b-1-r()*5);x.stroke()}}
- if(type==='concrete'){for(let k=0;k<2200;k++){let a=r()*512,b=r()*512;x.fillStyle='rgba(43,39,34,'+(.04+r()*.14)+')';x.fillRect(a,b,.5+r()*2,.5+r()*2)}}
+ if(type==='grass'){x.lineWidth=.72;for(let k=0;k<20000;k++){let a=r()*512,b=r()*512;x.strokeStyle=r()<.5?'rgba(242,248,224,.23)':'rgba(52,66,40,.28)';x.beginPath();x.moveTo(a,b);x.lineTo(a+(r()-.5)*2,b-1-r()*5);x.stroke()}}
+ if(type==='concrete'){
+  for(let k=0;k<3100;k++){let a=r()*512,b=r()*512,rad=.35+r()*1.7;x.fillStyle='rgba(48,43,39,'+(.04+r()*.22)+')';x.beginPath();x.ellipse(a,b,rad,rad*(.45+r()*.55),r()*6.28,0,Math.PI*2);x.fill();}
+  for(let k=0;k<95;k++){let a=r()*512,b=r()*512,rad=5+r()*23;const g=x.createRadialGradient(a,b,0,a,b,rad);g.addColorStop(0,r()<.5?'rgba(101,83,64,.09)':'rgba(255,252,241,.09)');g.addColorStop(1,'rgba(128,117,104,0)');x.fillStyle=g;x.fillRect(a-rad,b-rad,rad*2,rad*2);}
+ }
  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=Math.min(16,renderer.capabilities.getMaxAnisotropy());return tex;
 }
 // Generated sky and desert terrain; no photographic assets or geographic claims.
@@ -33,10 +36,10 @@ export function createSky(T){
  if(key!=='day')paintTwilight(x,1024,512,key);
  else{
  const g=x.createLinearGradient(0,0,0,512);
- const stops=[[0,'#245f9c'],[.22,'#428bcd'],[.40,'#8dbce1'],[.49,'#d0e0e8'],[.53,'#d6c8b0'],[.76,'#b6a084'],[1,'#a18b71']];
+ const stops=[[0,'#185492'],[.22,'#3785c9'],[.40,'#8bbce2'],[.49,'#d6e6ed'],[.53,'#d4c9b8'],[.76,'#b8a58a'],[1,'#a18d73']];
  stops.forEach(([p,v])=>g.addColorStop(p,v));x.fillStyle=g;x.fillRect(0,0,1024,512);
- for(let i=0;i<28;i++){const cx=80+(i*137.5)%860,cy=60+(i*17)%150,rx=20+(i*31)%105,ry=3+(i*3)%8;
-  x.save();x.translate(cx,cy);x.scale(rx,ry);const cloud=x.createRadialGradient(0,0,0,0,0,1);cloud.addColorStop(0,'rgba(244,249,252,.16)');cloud.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=cloud;x.fillRect(-1,-1,2,2);x.restore();}
+ for(let i=0;i<8;i++){const cx=80+(i*137.5)%860,cy=60+(i*17)%150,rx=20+(i*31)%105,ry=3+(i*3)%8;
+  x.save();x.translate(cx,cy);x.scale(rx,ry);const cloud=x.createRadialGradient(0,0,0,0,0,1);cloud.addColorStop(0,'rgba(244,249,252,.07)');cloud.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=cloud;x.fillRect(-1,-1,2,2);x.restore();}
  }
  const tex=new T.CanvasTexture(c);tex.mapping=T.EquirectangularReflectionMapping;tex.colorSpace=T.SRGBColorSpace;cache.set(key,tex);return tex;
  }
@@ -268,4 +271,5 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen,
  }};
 
  }
+
 

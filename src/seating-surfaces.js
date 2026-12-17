@@ -6,7 +6,10 @@ export function seatingSurfaces(T,renderer){
  let seed=7358;for(let i=0;i<128*128;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const n=108+(seed>>>24)*.16;im.data[i*4]=im.data[i*4+1]=im.data[i*4+2]=n;im.data[i*4+3]=255}ctx.putImageData(im,0,0);
  const grain=new T.CanvasTexture(canvas);grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.repeat.set(2,2);grain.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
  const plastic=new T.MeshPhysicalMaterial({color:0xffffff,roughness:.47,metalness:0,clearcoat:.18,clearcoatRoughness:.39,bumpMap:grain,bumpScale:.0018});
- const fabric=new T.MeshStandardMaterial({color:0xffffff,roughness:.91,metalness:0,bumpMap:grain,bumpScale:.0045});
+ const textile=document.createElement('canvas');textile.width=textile.height=128;const tx=textile.getContext('2d'),weave=tx.createImageData(128,128);
+ for(let y=0;y<128;y++)for(let x=0;x<128;x++){const i=(y*128+x)*4,thread=(x%4<2?13:-13)+(y%4<2?10:-10),tone=128+thread*((Math.floor(x/4)+Math.floor(y/4))%2?1:-1);weave.data[i]=weave.data[i+1]=weave.data[i+2]=tone;weave.data[i+3]=255;}
+ tx.putImageData(weave,0,0);const weaveMap=new T.CanvasTexture(textile);weaveMap.wrapS=weaveMap.wrapT=T.RepeatWrapping;weaveMap.repeat.set(3,3);weaveMap.anisotropy=grain.anisotropy;
+ const fabric=new T.MeshPhysicalMaterial({color:0xffffff,roughness:.91,metalness:0,sheen:.45,sheenColor:0x9a8878,sheenRoughness:.84,bumpMap:weaveMap,bumpScale:.0025});
  // Continuous injection-moulded shell, with a curved transition from pan to back.
  // Local +Z points away from the pitch. The underside is closed with a thin wall.
  function bucket(near,ultra=false){
@@ -32,3 +35,4 @@ export function seatingSurfaces(T,renderer){
  const shadowGeometry=new T.PlaneGeometry(.53,.63);shadowGeometry.rotateX(-Math.PI/2);
  return {plastic,fabric,near:[near],far:[far],ultra:[ultra],shadowGeometry,shadowMaterial};
 }
+

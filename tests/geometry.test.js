@@ -686,3 +686,21 @@ test('R78: walkable palcos walkway, VIP landing and mesh guards stay clear of nu
    for(const n of nums)assert.ok(Math.abs((n-114.5)*.48)>q.vip.half+.55);
  }
 });
+
+import {structuralContacts} from '../src/contact-shadows.js';
+import {ShaderLib} from 'three';
+test('R79 metric material mapping keeps color, bump and PBR normal projection aligned',()=>{
+ const material={};weatherMaterial(material,'concrete',{value:1});
+ const shader={uniforms:{},vertexShader:ShaderLib.standard.vertexShader,fragmentShader:ShaderLib.standard.fragmentShader};
+ material.onBeforeCompile(shader);
+ for(const [chunk,uv] of [['map_fragment','vMapUv'],['roughnessmap_fragment','vRoughnessMapUv'],['normal_fragment_begin','vNormalMapUv'],['normal_fragment_maps','vNormalMapUv'],['bumpmap_pars_fragment','vBumpMapUv']]){
+  assert.ok(shader.fragmentShader.includes('#define '+uv+' zddTextureUV()\n#include <'+chunk+'>\n#undef '+uv));
+ }
+ assert.ok(shader.fragmentShader.includes('vec2 zddTextureUV()'));
+});
+test('R79 structural contact shadows rest only on real floor surfaces and avoid the pitch',()=>{
+ const floor=[0,0,-46,12,.2,8,0],pillar=[0,1.6,-46,.6,3,.6,0];
+ const c=structuralContacts([pillar,pillar,[0,1.6,0,.6,3,.6,0],[5.9,1.6,-46,.6,3,.6,0]],[floor]);
+ assert.equal(c.length,1);assert.ok(Math.abs(c[0].y-.105)<1e-9);assert.ok(c[0].w>.6);
+ assert.deepEqual(structuralContacts([pillar],[]),[]);
+});

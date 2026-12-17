@@ -26,3 +26,43 @@ export function createTreadShadows(T,scene){
  }
  return {add,finish,get risers(){return riserMesh?.count||0;},setMode(mode){material.opacity=visualLight(mode).contact;riserMaterial.opacity=visualLight(mode).contact;},setQuality(q){if(mesh)mesh.visible=true;if(riserMesh)riserMesh.visible=q!=='low';}};
 }
+
+
+// Use actual support and floor boxes, rather than placing floating blobs on an
+// assumed ground level. Reject seats, rails, pitch, and narrow floor edges.
+export function structuralContacts(supports,floors,max=420){
+ const out=[],seen=new Set();
+ const surface=(x,z,f,margin)=>{
+  const dx=x-f[0],dz=z-f[2],c=Math.cos(f[6]||0),s=Math.sin(f[6]||0);
+  return Math.abs(dx*c-dz*s)+margin<=f[3]/2&&Math.abs(dx*s+dz*c)+margin<=f[5]/2;
+ };
+ for(const p of supports){
+  const [x,y,z,w,h,d,rot=0]=p,bottom=y-h/2;
+  if(![x,y,z,w,h,d,rot].every(Number.isFinite)||h<1.65||Math.min(w,d)<.22||Math.max(w,d)>2.1||bottom<-.25||bottom>17||Math.abs(x)<56&&Math.abs(z)<36.5)continue;
+  const margin=Math.max(w,d)*.63+.20;
+  let level=-Infinity;
+  for(const f of floors){
+   const top=f[1]+f[4]/2;
+   if(top>=bottom-.20&&top<=bottom+.14&&top>level&&surface(x,z,f,margin))level=top;
+  }
+  if(!Number.isFinite(level))continue;
+  const key=[Math.round(x*4),Math.round(z*4),Math.round(level*4)].join(':');
+  if(seen.has(key))continue;
+  seen.add(key);out.push({x,z,y:level+.005,w:w*1.34+.40,d:d*1.34+.40,rot});
+  if(out.length>=max)break;
+ }
+ return out;
+}
+export function addStructuralContacts(T,scene,contacts){
+ if(!contacts.length)return {count:0,setMode(){},setQuality(){}};
+ const c=document.createElement('canvas');c.width=c.height=64;const ctx=c.getContext('2d');
+ const g=ctx.createRadialGradient(32,32,8,32,32,32);
+ g.addColorStop(0,'rgba(50,45,40,.43)');g.addColorStop(.48,'rgba(50,45,40,.25)');g.addColorStop(1,'rgba(50,45,40,0)');
+ ctx.fillStyle=g;ctx.fillRect(0,0,64,64);
+ const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
+ const m=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,alphaTest:.012,polygonOffset:true,polygonOffsetFactor:-1,toneMapped:false});
+ const geom=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),mesh=new T.InstancedMesh(geom,m,contacts.length),dummy=new T.Object3D();
+ contacts.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(0,p.rot,0);dummy.scale.set(p.w,1,p.d);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});
+ mesh.computeBoundingSphere();scene.add(mesh);
+ return {count:contacts.length,setMode(mode){m.opacity=mode==='night'?.72:1;},setQuality(q){mesh.visible=q!=='low';}};
+}

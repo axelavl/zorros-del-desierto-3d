@@ -12,7 +12,7 @@ export function loadPBR(T,renderer,targets,onResult){
  const [color,normal,rough]=maps.map(m=>m.value);
  for(const m of config.materials){
  const repeat=config.materialRepeats?.get(m);const textureFor=t=>{if(!repeat)return t;const clone=t.clone();clone.repeat.set(...repeat);clone.needsUpdate=true;return clone;};
- m.map=textureFor(color);m.normalMap=textureFor(normal);m.normalScale.set(config.normal,config.normal);m.bumpMap=null;m.roughnessMap=textureFor(rough);m.roughness=1;m.needsUpdate=true;
+ m.map=textureFor(color);m.normalMap=textureFor(normal);m.normalScale.set(config.normal,config.normal);m.bumpMap=null;m.roughnessMap=textureFor(rough);m.roughness=1;const tint=config.pbrColors?.get(m);if(tint!==undefined)m.color.set(tint);m.needsUpdate=true;
  }
  result[key]=true;
  }catch(e){for(const t of loaded)t.dispose();console.warn('PBR fallback',key,e)}
@@ -20,3 +20,4 @@ export function loadPBR(T,renderer,targets,onResult){
  onResult(result);
  }).catch(()=>onResult(result));
 }
+
