@@ -113,7 +113,7 @@ try{
    await writeFile('test-results/'+browserName+'-'+name+'-controlled.json',JSON.stringify({empty,full},null,2));
    // Fixed low-quality comparison set; no adaptive pixel changes or cinema transitions.
    // These are actual browser captures, not photographic references or a fidelity score.
-   const referenceViews=[['andes','day'],['andes','evening'],['andes','night'],['frentePacifico','day'],['pacifico','day'],['vip','day'],['palcos','day'],['casetaRadio','day'],['pasarelaPalcos','day'],['detalleVIP','day'],['escaleraCancha','day'],['bancaLocal','day'],['pasilloVIP','day'],['posteriorPacifico','day'],['pasilloPacifico','day'],['pasilloPacifico','night'],['escaleraPosteriorPacifico','day'],['ascensoresPacifico','day'],['bajoPacifico','day'],['escaleraNortePacifico','day'],['serviciosSur','day'],['serviciosNorte','day'],['serviciosAndes','day'],['exterioresMatta','day'],['rejasPacifico','day'],['equipaciones','day'],['panelesSur','day'],['panelesNorte','day'],['escalerasAndes','day'],['escalerasSur','day'],['escalerasNorte','day'],['entornoAereo','day']];
+   const referenceViews=[['andes','day'],['andes','evening'],['andes','night'],['cancha','evening'],['cancha','night'],['frentePacifico','day'],['pacifico','day'],['vip','day'],['palcos','day'],['casetaRadio','day'],['pasarelaPalcos','day'],['detalleVIP','day'],['escaleraCancha','day'],['bancaLocal','day'],['pasilloVIP','day'],['posteriorPacifico','day'],['pasilloPacifico','day'],['pasilloPacifico','night'],['escaleraPosteriorPacifico','day'],['ascensoresPacifico','day'],['bajoPacifico','day'],['escaleraNortePacifico','day'],['serviciosSur','day'],['serviciosNorte','day'],['serviciosAndes','day'],['exterioresMatta','day'],['rejasPacifico','day'],['equipaciones','day'],['panelesSur','day'],['panelesNorte','day'],['escalerasAndes','day'],['escalerasSur','day'],['escalerasNorte','day'],['entornoAereo','day']];
    const captures=[];
    const saveCapture=async(file)=>{const {png,state}=await page.evaluate(()=>window.__zdd.captureFrame());assert.ok(png.startsWith('data:image/png;base64,'));const bytes=Buffer.from(png.split(',')[1],'base64');assert.ok(bytes.length>1024);assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');await writeFile('test-results/'+file,bytes);return state;};
    for(const [key,hour] of referenceViews){
@@ -123,7 +123,8 @@ try{
     const file=browserName+'-'+name+'-ref-'+key+'-'+hour+'.png';
     const state=await saveCapture(file);
     const bounce=await page.evaluate(()=>window.__zdd.concourseLighting);assert.ok(bounce.count>100);assert.equal(bounce.active,hour!=='day');
-    assert.equal(state.hour,hour);assert.equal(state.quality,'low');assert.equal(state.eco,false);assert.equal(state.match,true);
+    assert.equal(await page.evaluate(()=>window.__zdd.turfLowLight),hour==='night'?1:hour==='evening'?.72:0);
+    if(name==='mobile'&&key==='cancha'){assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.ok(await page.evaluate(()=>{const bar=document.querySelector('.stage-toolbar').getBoundingClientRect(),button=document.getElementById('fullscreen').getBoundingClientRect();return bar.left>=0&&button.right<=innerWidth+1;}));}assert.equal(state.hour,hour);assert.equal(state.quality,'low');assert.equal(state.eco,false);assert.equal(state.match,true);
     captures.push({file,key,...state});
     await writeFile('test-results/'+browserName+'-'+name+'-references.json',JSON.stringify(captures,null,2));
    }

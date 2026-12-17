@@ -11,3 +11,6 @@ export function fanFootprint(seat,standing){
  return {u:seat.u,y:seat.y+.006,v:seat.v-(standing?.255:.27),w:standing?.30:.34,d:standing?.27:.24};
 }
 
+
+// Dry grass should not behave like a polished hard surface at field level.
+export function turfLowLight(mode){return mode==='night'?1:mode==='evening'?.72:0;}

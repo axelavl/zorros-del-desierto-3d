@@ -1,9 +1,10 @@
 // World-space material weathering, independent of object size / box UV scale.
 // Optional grain passes are controlled by a shared quality uniform.
-export function weatherMaterial(material,kind,detail={value:1},roofBounce={value:0}){
+export function weatherMaterial(material,kind,detail={value:1},roofBounce={value:0},turfLowLight={value:0}){
  material.onBeforeCompile=shader=>{
  shader.uniforms.uZddDetail=detail;
  if(kind==='roof')shader.uniforms.uRoofBounce=roofBounce;
+ if(kind==='grass')shader.uniforms.uTurfLowLight=turfLowLight;
  shader.vertexShader='varying vec3 vZddWorld;\n'+shader.vertexShader;
  shader.vertexShader=shader.vertexShader.replace('#include <worldpos_vertex>',`#include <worldpos_vertex>
  vec4 zddPosition=vec4(transformed,1.0);
@@ -92,9 +93,27 @@ export function weatherMaterial(material,kind,detail={value:1},roofBounce={value
  };
  shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+(effects[kind==='roof'?'rust':kind]||effects.concrete));
  if(kind==='grass'){
+  shader.fragmentShader='uniform float uTurfLowLight;\n'+shader.fragmentShader;
   shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-   // A slightly more satin-looking dense leaf surface; keep the field matte.
-   roughnessFactor=clamp(roughnessFactor*(.95+.09*fieldMottle),.64,1.);`);
+   // The optional roughness map must never turn the grass into a glossy sheet.
+   roughnessFactor=clamp(roughnessFactor*(.99+.04*fieldMottle),.92,1.);`);
+  shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+   // Dry grass blades scatter incoming light instead of creating a continuous
+   // dielectric glare across the field at shallow viewing angles.
+   float turfFacing=abs(dot(geometryNormal,geometryViewDir));
+   float turfSpecular=mix(.23,.045,uTurfLowLight)*mix(.12,1.,smoothstep(.04,.62,turfFacing));
+   reflectedLight.directSpecular*=turfSpecular;
+   reflectedLight.indirectSpecular*=turfSpecular;
+   // Compress extreme diffuse highlights uniformly across RGB, before the
+   // global tone mapper. Do not darken players, stands or the floodlights.
+   vec3 turfDiffuse=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse;
+   float turfPeak=max(turfDiffuse.r,max(turfDiffuse.g,turfDiffuse.b));
+   float turfKnee=mix(1.7,.66,uTurfLowLight);
+   if(turfPeak>turfKnee){
+    float turfShoulder=(turfKnee+.19*(1.-exp(-(turfPeak-turfKnee)*2.0)))/turfPeak;
+    reflectedLight.directDiffuse*=turfShoulder;
+    reflectedLight.indirectDiffuse*=turfShoulder;
+   }`);
  }
  if(kind==='concrete'){
   // Macros are scoped to the Three shader chunks, so their varying declarations
@@ -121,7 +140,7 @@ export function weatherMaterial(material,kind,detail={value:1},roofBounce={value
  }`);
  }
  };
- material.customProgramCacheKey=()=> 'zdd-weather-r88-'+kind;
+ material.customProgramCacheKey=()=> 'zdd-weather-r89-'+kind;
  material.needsUpdate=true;
 }
 

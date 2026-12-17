@@ -1,6 +1,7 @@
 // Architectural reconstruction based on the public project animation at 22–28 s,
 // the supplied aerial footage and the built Sur frontage. The full boundary
 // and service assignments are illustrative where photographs do not show them.
+import {cornerFenceOpening} from './corner-plaza.js';
 import {arcadeSupports} from './rear-arcade.js';
 import {directAccessFlight} from './open-passages.js';
 import {rearSupports} from './matta-frontage.js';
@@ -9,7 +10,7 @@ import {addReferenceParking} from './exterior-reference.js';
 export const exteriorBoundary=[
  [[-85.8,-38.1],[-85.8,-49.5]],
  [[-62,-68],[62,-68]],
- [[62,-68],[73,-60]], [[73,-60],[84,-44]], [[84,-44],[92,-30]], [[92,-30],[92,-5]], [[92,1],[92,10]], [[92,26],[92,43]], [[92,43],[84,66]],
+ [[62,-68],[73,-60]], [[73,-60],cornerFenceOpening.a], [cornerFenceOpening.b,[84,-44]], [[84,-44],[92,-30]], [[92,-30],[92,-5]], [[92,1],[92,10]], [[92,26],[92,43]], [[92,43],[84,66]],
  [[84,66],[67,70]], [[67,70],[45,70]], [[39,70],[-58,70]], [[-58,70],[-85.8,73]]
 ];
 // Open gate leaves are stylized at the broad exterior approaches; the exact
@@ -78,6 +79,13 @@ export function addExteriorDetails(T,scene,passages,{S,put,beam,world,mat,concre
    }
    panels++;
   }
+ }
+ // Reinforced end posts of the interrupted corner fence. Keep the
+ // entire staircase and terrace opening free, including its kerb.
+ for(const [x,z] of [cornerFenceOpening.a,cornerFenceOpening.b]){
+  put(concrete,x,.065,z,.29,.16,.29,0,false);
+  put(pale,x,1.09,z,.12,2.14,.12,0,false);
+  put(pale,x,2.175,z,.15,.035,.15,0,false);
  }
  // Small triangular steel tips, batched once rather than a mesh per bar.
  if(T&&scene&&spearTips.length){

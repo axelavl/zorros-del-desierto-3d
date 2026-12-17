@@ -712,7 +712,7 @@ test('R80 grass GLSL does not use the reserved tessellation qualifier patch',()=
  material.onBeforeCompile(shader);
  assert.doesNotMatch(shader.fragmentShader,/\bpatch\b/);
  assert.match(shader.fragmentShader,/\bzddPatch\b/);
- assert.equal(material.customProgramCacheKey(),'zdd-weather-r88-grass');
+ assert.equal(material.customProgramCacheKey(),'zdd-weather-r89-grass');
 });
 
 import {overviewPose,overviewSectors,pickOverviewSector} from '../src/overview-navigation.js';
@@ -919,4 +919,38 @@ test('R88: supporter apparel has varied original fabric details without changing
  }
  assert.ok(fanClothingTone(5,0,0,.8)<fanClothingTone(5,.55,0,.8));
  assert.ok(fanClothingTone(7,.85,0,.4)<fanClothingTone(7,.35,0,.4));
+});
+
+import {cornerPlazas,cornerPlazaGeometry,cornerFenceOpening,crossesFootprint} from '../src/corner-plaza.js';
+import {turfLowLight} from '../src/pitch-finish.js';
+test('R89: corner staircase and landing are continuous, outside road lanes and clear of perimeter fence',()=>{
+ for(const q of cornerPlazas()){
+  const {boxes,rails}=cornerPlazaGeometry(q),deck=boxes.find(b=>b.kind==='deck'),steps=boxes.filter(b=>b.kind==='step');
+  assert.equal(steps.length,4);assert.ok(Math.abs(steps.at(-1).y+steps.at(-1).h/2-q.deckY)<1e-9);
+  assert.ok(Math.abs(deck.y+deck.h/2-q.deckY)<1e-9);assert.ok(Math.abs(Math.abs(steps.at(-1).x)-steps.at(-1).w/2-q.edge)<1e-9);
+  for(const b of [deck,...steps]){
+   for(const [a,c] of exteriorBoundary)assert.equal(crossesFootprint(a,c,b,.09),false,JSON.stringify({q,b,a,c}));
+   for(const sx of [-1,1])for(const sz of [-1,1])assert.equal(overlapsRoad(b.x+sx*b.w/2,b.z+sz*b.d/2),false,JSON.stringify(b));
+  }
+  const surface=createWalkSurfaces(()=>true);
+  // Existing level concrete apron and continuous top surfaces.
+  surface.addBox(q.sx*(q.outer+.9),-.07,q.sz*q.center,1.8,.10,q.width);
+  for(const b of [deck,...steps])surface.addBox(b.x,b.y,b.z,b.w,b.h,b.d);
+  const coll=createCollisionIndex();for(const r of rails)coll.addBeam(r.a,r.b,r.r);
+  const start=[q.sx*(q.outer+.5),1.6,q.sz*q.center],goal=[q.sx*(q.edge-.7),0,q.sz*q.center];
+  const result=auditWalkRoute(start,[goal,start],surface,coll.canWalk);
+  assert.ok(result.passed&&result.maxY>=q.deckY-.01,JSON.stringify(result));
+ }
+ assert.ok(exteriorBoundary.some(([a,b])=>b===cornerFenceOpening.a)&&exteriorBoundary.some(([a,b])=>a===cornerFenceOpening.b));
+});
+test('R89: all grass quality and PBR paths apply matte roughness and low-angle highlight control',()=>{
+ const hour={value:1},m={};weatherMaterial(m,'grass',{value:0},undefined,hour);
+ const shader={uniforms:{},vertexShader:ShaderLib.standard.vertexShader,fragmentShader:ShaderLib.standard.fragmentShader};
+ m.onBeforeCompile(shader);assert.equal(shader.uniforms.uTurfLowLight,hour);
+ assert.match(shader.fragmentShader,/roughnessFactor=clamp\([^;]+,\.92,1\.\)/);
+ assert.match(shader.fragmentShader,/reflectedLight\.directSpecular\*=turfSpecular/);
+ assert.match(shader.fragmentShader,/reflectedLight\.indirectSpecular\*=turfSpecular/);
+ assert.match(shader.fragmentShader,/turfShoulder/);
+ assert.equal(turfLowLight('day'),0);assert.ok(turfLowLight('night')>turfLowLight('evening'));
+ const other={};weatherMaterial(other,'concrete',{value:1});const s={uniforms:{},vertexShader:ShaderLib.standard.vertexShader,fragmentShader:ShaderLib.standard.fragmentShader};other.onBeforeCompile(s);assert.doesNotMatch(s.fragmentShader,/turfSpecular/);
 });

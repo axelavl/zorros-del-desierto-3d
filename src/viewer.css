@@ -127,3 +127,13 @@ button:focus-visible,select:focus-visible,summary:focus-visible,#joystick:focus-
 .sector-leader{position:absolute;height:1px;background:#fffbc9d9;transform-origin:0 50%;pointer-events:none;box-shadow:0 0 2px #111}.sector-leader[hidden]{display:none}
 
 .room-entry{display:flex;flex-direction:column;gap:5px;padding:16px 0!important;border-bottom:1px solid #374045}.room-entry a{display:flex;align-items:center;justify-content:space-between;color:#f0ae7d;font-weight:600;text-decoration:none}.room-entry a:hover{text-decoration:underline}.room-entry small{color:#afb5b4;font-size:12px}
+/* Keep field-level controls and page content inside mobile viewport after
+   switching from overview to a locality. Retain the accessible return label. */
+@media(max-width:430px){
+ html,body{max-width:100%;overflow-x:clip}
+ .stage,.visitor-panel,.advanced-content{min-width:0;max-width:100%}
+ .stage-toolbar #overview-return{flex:0 0 42px;min-width:42px;padding:0 6px!important}
+ .stage-toolbar #overview-return span{display:none}
+ .stage-toolbar #view-picker{min-width:0}
+ .stage-toolbar .nav-toggle,.stage-toolbar .map-toggle,.stage-toolbar #fullscreen{flex-shrink:0}
+}

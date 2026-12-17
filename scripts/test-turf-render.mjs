@@ -11,7 +11,8 @@ try{
  const bundle=await build({stdin:{contents:`import * as T from 'three';
  import {weatherMaterial} from './src/weathering.js';
  import {surfaceTexture} from './src/atmosphere.js';
- import {STRIPE_COLORS} from './src/pitch-finish.js';
+ import {STRIPE_COLORS,turfLowLight} from './src/pitch-finish.js';
+ import {floodlightProfile,floodlightTarget} from './src/twilight.js';
  import {visualLight} from './src/visual-finish.js';
  import {applyCrowdMovement} from './src/south-support.js';
  globalThis.__turfTest=()=>{
@@ -35,6 +36,37 @@ try{
    const gl=renderer.getContext();
    for(const x of [64,176]){gl.readPixels(x,50,1,1,gl.RGBA,gl.UNSIGNED_BYTE,rgba);pixels.push({quality:q,stripe:x,r:rgba[0],g:rgba[1],b:rgba[2]});}
   }
+  // Reproduce the reported low-angle white glare, not just the aerial turf
+  // check. Use all eight broad stadium banks and a deliberately glossy
+  // synthetic roughness map as a stress test of the optional PBR path.
+  const fieldScene=new T.Scene();fieldScene.background=new T.Color(0x0c121b);
+  const fieldHemi=new T.HemisphereLight(0xc4dcff,0xa28a6a,.28),fieldSun=new T.DirectionalLight(0xffc08c,0);
+  fieldSun.position.set(-34,12,-110);fieldScene.add(fieldHemi,fieldSun);
+  const banks=[];for(const side of [-1,1])for(const u of [-40.5,-13.5,13.5,40.5]){
+   const lamp=new T.SpotLight(0xeef3ff,1,165,.70,.72,2);lamp.position.set(u,side===-1?24.43:24.59,side*(side===-1?56.82:55.74));lamp.target.position.set(...floodlightTarget(side,u));fieldScene.add(lamp,lamp.target);banks.push(lamp);
+  }
+  const lowLight={value:1},fieldMats=STRIPE_COLORS.map(c=>{
+   const m=new T.MeshStandardMaterial({color:c,roughness:.97,map:texture,bumpMap:texture,bumpScale:.008});weatherMaterial(m,'grass',detail,undefined,lowLight);return m;
+  });
+  for(let i=0;i<13;i++){const tile=new T.Mesh(new T.BoxGeometry(105/13,.1,68),fieldMats[i%2]);tile.position.set(-52.5+(i+.5)*105/13,.11,0);fieldScene.add(tile);}
+  const groundCam=new T.PerspectiveCamera(57,240/100,.12,150);groundCam.position.set(0,1.9,32);groundCam.lookAt(0,1.2,-32);groundCam.updateMatrixWorld();
+  const gloss=new T.DataTexture(new Uint8Array([48,48,48,255]),1,1);gloss.needsUpdate=true;
+  const groundPixels=[];
+  for(const mode of ['evening','night']){
+   const profile=floodlightProfile(mode),ambient=visualLight(mode);lowLight.value=turfLowLight(mode);fieldHemi.intensity=ambient.hemi;fieldSun.intensity=ambient.sun;renderer.toneMappingExposure=ambient.exposure;
+   for(const lamp of banks){lamp.intensity=profile.intensity;lamp.angle=profile.angle;lamp.penumbra=profile.penumbra;}
+   for(const mapped of [false,true]){
+    for(const m of fieldMats){m.roughnessMap=mapped?gloss:null;m.needsUpdate=true;}
+    for(const q of [0,1]){
+     detail.value=q;renderer.render(fieldScene,groundCam);const gl=renderer.getContext();
+     for(const z of [-27,-14,3,17])for(const x of [-7,3,12]){
+      const projected=new T.Vector3(x,.16,z).project(groundCam),px=Math.floor((projected.x+1)*120),py=Math.floor((projected.y+1)*50);
+      if(px<1||px>=239||py<1||py>=99)continue;
+      gl.readPixels(px,py,1,1,gl.RGBA,gl.UNSIGNED_BYTE,rgba);groundPixels.push({mode,mapped,q,x,z,r:rgba[0],g:rgba[1],b:rgba[2]});
+     }
+    }
+   }
+  }
   // Compile the same movement injection used on the actual distant and
   // detailed instanced crowd. A broken shader must not silently hide fans.
   const crowdScene=new T.Scene();crowdScene.background=new T.Color(0x989898);
@@ -50,7 +82,7 @@ try{
   for(const q of [0,1]){motion.value=q;time.value=1.2;renderer.render(crowdScene,cc);const gl=renderer.getContext();
    for(const x of [70,170]){gl.readPixels(x,45,1,1,gl.RGBA,gl.UNSIGNED_BYTE,rgba);crowdPixels.push({quality:q,x,r:rgba[0],g:rgba[1],b:rgba[2]});}
   }
-  renderer.dispose();return {turf:pixels,crowd:crowdPixels};
+  renderer.dispose();return {turf:pixels,ground:groundPixels,crowd:crowdPixels};
  };`,resolveDir:process.cwd(),sourcefile:'turf-regression.js'},bundle:true,write:false,format:'iife'});
  await page.addScriptTag({content:bundle.outputFiles[0].text});
  const report=await page.evaluate(()=>globalThis.__turfTest());
@@ -58,5 +90,9 @@ try{
  assert.equal(errors.length,0,'no shader compilation errors');
  for(const {r,g,b,quality,stripe} of report.turf)assert.ok(g>r+5&&g>b+15,'turf not green in mode '+quality+', stripe '+stripe+' ('+[r,g,b]+')');
  for(const q of [0,1]){const [dark,bright]=report.turf.filter(x=>x.quality===q);assert.ok(bright.g>dark.g,'mowing stripes must retain visible contrast');}
+ assert.ok(report.ground.length>=64,'insufficient ground-level samples');
+ for(const {r,g,b,mode,mapped,q,x,z} of report.ground){
+  assert.ok(g>r+5&&g>b+13&&g<246,'turf glare or color loss at field level '+JSON.stringify({mode,mapped,q,x,z,r,g,b}));
+ }
  for(const {r,g,b,quality,x} of report.crowd)assert.ok(r>g+12&&g>b+10,'orange instanced supporter not visible in mode '+quality+' at '+x);
 }finally{await browser?.close();}
