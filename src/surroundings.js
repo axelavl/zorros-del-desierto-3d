@@ -2,6 +2,7 @@
 // not a geographically surveyed reconstruction.
 import {neighborhoodTrees,neighborhoodGeometry,precinctReserved} from './neighborhood.js';
 import { addCornerTree } from './corner-tree.js';
+import {addPacificoTrees,pacificoTrees} from './pacifico-landscape.js';
 import {skylineGeometry,reservedUrbanLot,skylineLots} from './urban-context.js';
 import {addAquaticPark} from './aquatic-park.js';
 import {spatialBatches} from './spatial-batches.js';
@@ -14,6 +15,7 @@ export function addSurroundings(T,scene,rng){
  for(const tree of neighborhoodTrees)if(!overlapsRoad(tree[0],tree[1],0,0,.08)&&trees.every(t=>Math.hypot(t[0]-tree[0],t[1]-tree[1])>3.5))trees.push(tree);
  const crowns=[],branches=[];
  addCornerTree(T,scene,rng,trees[0]);
+ const pacificoVegetation=addPacificoTrees(T,scene,rng);
  for(let i=1;i<trees.length;i++){const [x,z,h]=trees[i];branches.push({a:[x,-.12,z],b:[x+.12,h*.69,z],r:h*.025});
  for(let j=0;j<9;j++){const t=j*2.399+i,reach=h*(.16+.10*rng(i*31+j)),cx=x+Math.cos(t)*reach,cz=z+Math.sin(t)*reach,cy=h*(.63+.19*rng(j+i*17));branches.push({a:[x,h*.34,z],b:[cx,cy,cz],r:h*.011});}
  for(let j=0;j<63;j++){const t=j*2.399+i,rr=Math.sqrt(rng(i*99+j+9))*h*.33,cy=h*(.51+.42*rng(i*77+j));crowns.push({x:x+Math.cos(t)*rr,y:cy,z:z+Math.sin(t)*rr,r:h*(.075+.065*rng(i*55+j)),tone:rng(i*37+j)});}
@@ -35,7 +37,8 @@ export function addSurroundings(T,scene,rng){
  const trunk=instanced(branches,new T.CylinderGeometry(.64,1,1,7),new T.MeshStandardMaterial({color:0x74604b,roughness:1}),v=>[(v.a[0]+v.b[0])/2,(v.a[2]+v.b[2])/2],(mesh,v,i)=>{
   const a=new T.Vector3(...v.a),b=new T.Vector3(...v.b),dir=b.clone().sub(a);dummy.position.copy(a.add(b).multiplyScalar(.5));dummy.quaternion.setFromUnitVectors(up,dir.clone().normalize());dummy.scale.set(v.r,dir.length(),v.r);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
  },true,false);
- urbanStats.trees=leaf.meshes.length+trunk.meshes.length;
+ urbanStats.trees=leaf.meshes.length+trunk.meshes.length+pacificoVegetation.batches;
+ urbanStats.batches+=pacificoVegetation.batches;urbanStats.instances+=pacificoVegetation.branches+pacificoVegetation.foliageCards+2*pacificoTrees.length;
  const buildings=[],windows=[],roofs=[],roadMarks=[],curbs=[];
  // Existing source road alignments, approximate in model space. Public references confirm Av. Matta / Bilbao and adjoining municipal aquatic park; no Street View verification.
  const slabBox=new T.BoxGeometry(1,1,1),slabMaterials=new Map();
@@ -106,6 +109,7 @@ export function addSurroundings(T,scene,rng){
  urbanStats.buildings=buildingMeshes.meshes.length;urbanStats.roofs=roofMeshes.meshes.length;urbanStats.windows=win.meshes.length;
  boxes(local.surfaces,.99,true);boxes(local.yards,.97,true);boxes(local.walls,.91,true);boxes(roadMarks,.96);boxes(curbs,.95);boxes(sidewalkJoints,.97);boxes(poles,.85);const streetHeads=boxes(heads,.65);
  function setNight(night,dusk){streetHeads.material.emissive.set(0xffdfaa);streetHeads.material.emissiveIntensity=night?2.3:dusk?.65:0;win.material.emissive.set(night?0x33291c:dusk?0x1c1914:0x000000);win.material.emissiveIntensity=night?.35:dusk?.15:0;}
- return {urbanStats,localLots:local.lots.length,openGround:local.surfaces.length,trees:trees.length,aquaticPark,streetLights:lights.length,sidewalkJoints:sidewalkJoints.length,skylineTowers:skylineLots.length,buildings:buildings.length,roadMarkings:roadMarks.length,curbs:curbs.length,setNight};
+ return {urbanStats,localLots:local.lots.length,openGround:local.surfaces.length,trees:trees.length+pacificoVegetation.trees,pacificoVegetation,aquaticPark,streetLights:lights.length,sidewalkJoints:sidewalkJoints.length,skylineTowers:skylineLots.length,buildings:buildings.length,roadMarkings:roadMarks.length,curbs:curbs.length,setNight};
 }
+
 

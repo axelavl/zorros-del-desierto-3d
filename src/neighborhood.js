@@ -9,9 +9,6 @@ export const openGround=[
  {x:39,z:-136,w:62,d:22,c:0xbdae99}
 ];
 export const neighborhoodTrees=[
- // Mature irregular row along the Pacifico road; keep the pedestrian entrances clear.
- [-51,-65.9,8.7],[-44,-66.4,9.8],[-36,-65.8,8.4],[-27,-65.9,7.3],[-19,-66,9.4],
- [3,-65.9,8.1],[11,-65.9,10.3],[19,-65.9,9.2],[26,-65.8,7.4],[36,-65.9,8.8],[44,-65.9,8.2],
  // Aquatic park / Andes shade and isolated trees in the dry plots.
  [-51,80,8.5],[-42,79,7.4],[-29,79,8.1],[-13,79,7.2],[0,79,8.8],[16,79,7.5],[34,79,7.9],[52,81,8.6],
  [-125,-47,5.4],[-150,-26,7],[-132,12,5.4],[-152,47,6.5],[-119,51,5.5],
@@ -73,3 +70,4 @@ export function neighborhoodGeometry(rng){
  }
  return {buildings,roofs,windows,yards,walls,surfaces,lots,court};
 }
+

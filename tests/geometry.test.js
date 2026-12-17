@@ -615,3 +615,26 @@ test('R76: paired central concession modules, adjacent toilet bays and ticket of
  assert.ok(pueblaWall.z>38.5&&pueblaWall.x0<pueblaWall.x1&&pueblaWall.h0>pueblaWall.h1);
  assert.ok(readFileSync(new URL('../public/heritage/puebla-mural.webp',import.meta.url)).length>10000);
 });
+
+
+import {pacificoTrees} from '../src/pacifico-landscape.js';
+test('R77: Pacifico street frontage has clear central access, pale spear fence and ribbed facade',()=>{
+ const rows=Array.from({length:21},(_,r)=>andesRow(plan.andes,r)),all=openPassages(rows,pacificAccess(plan.pacifico),G);
+ const q=pacificoRearLayout(all[-1]),boxes=[];
+ const world=(side,u,y,v)=>Math.abs(side)===2?[Math.sign(side)*v,y,u]:[u,y,Math.sign(side)*v];
+ const deps={S:(side,u,y,v,w,h,d,m)=>boxes.push({side,u,y,v,w,h,d,m}),beam:()=>{},world,mat:c=>c,concrete:'concrete',steel:'steel',rust:'rust',windscreen:'screen',fenceMesh:'mesh',corridorLamp:'lamp'};
+ const rear=addPacificoRear(null,null,all[-1],deps);
+ assert.equal(rear.entrySteps,3);assert.equal(rear.lifts,2);
+ assert.equal(rear.fascia,'vertical-ribbed');assert.equal(rear.liftFacade,'exposed-concrete');
+ assert.ok(boxes.filter(b=>b.m===0x786257&&b.w<.04).length>500);
+ assert.ok(boxes.filter(b=>b.m==='mesh'&&b.v>59).every(b=>b.h<=1.1));
+ assert.ok(boxes.filter(b=>b.m===0xd9b044&&b.w>8).length===3);
+ assert.equal(rear.endFlights,2);assert.equal(rear.passageCount,q.portals.length);
+ const ext=addExteriorDetails(null,null,all,{...deps,put:()=>{}});
+ assert.ok(ext.pacificoFencePanels>=40&&ext.pacificoSpearTips>650);
+ assert.equal(ext.pacificoPlanters,pacificoTrees.length);
+ for(const [x,z,h] of pacificoTrees){
+  assert.ok(Math.abs(x)>8&&Math.abs(x)<54&&z>-68&&z<-63&&h>10);
+  assert.equal(overlapsRoad(x,z),false);
+ }
+});

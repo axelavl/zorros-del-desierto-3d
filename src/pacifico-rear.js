@@ -22,7 +22,9 @@ export function addPacificoRear(T,scene,passages,{S,beam,world,mat,concrete,stee
  const L=(a,b,w,m=steel)=>beam(world(side,...a),world(side,...b),w,m);
  const seam=mat(0x99968e,.96),orangeWall=mat(0xc4764c,.68,.07),
   door=mat(0xb9633a,.62,.12),trim=mat(0x6a6057,.78),pipe=mat(0xa4a8a7,.65,.21),
-  shade=mat(0x67493d,.85,.19);
+  shade=mat(0x67493d,.85,.19),
+  nosing=mat(0xd9b044,.91),clad=mat(0x8b7367,.91,.12),rib=mat(0x786257,.88,.16),
+  rawConcrete=mat(0xa49c8c,.96),galv=mat(0xbfc3c2,.75,.22);
  // One continuous raised concourse, joined to every existing portal floor.
  C(0,floor-.11,mid,width,.22,outer-inner);
  for(let u=lo+.8;u<hi;u+=3.5) C(u,floor+.004,mid,.014,.008,outer-inner-.18,seam,false);
@@ -95,50 +97,70 @@ export function addPacificoRear(T,scene,passages,{S,beam,world,mat,concrete,stee
   for(const x of [p.l-.11,p.h+.11])C(x,floor+1.35,54.10,.20,2.7,.42);
   C(p.u,floor+2.86,54.10,p.w+.42,.32,.46);
  }
- // Transparent gray mesh panels, with a low concrete plinth and handrail, open
- // at the lift thresholds and the two ends. The four tunnel mouths are on the opposite wall.
+ // Open upper arcade with a waist-high pale gray railing: the street
+ // reference shows the orange inner band and structural soffits through it.
  let meshPanels=0;
  for(const [a,b] of [[lo,-liftHalf],[liftHalf,hi]]){
-  C((a+b)/2,floor+.15,outer-.06,b-a,.30,.24);
+  C((a+b)/2,floor+.09,outer-.06,b-a,.18,.24);
   const panelCount=Math.ceil((b-a)/1.72);
   for(let i=0;i<panelCount;i++){
    const w=(b-a)/panelCount,l=a+i*w,u=l+w/2;
-   C(u,floor+1.51,outer-.06,w-.056,2.40,.024,fenceMesh,false);
-   C(l,floor+1.51,outer-.06,.055,2.42,.065,steel,false);
-   for(const y of [floor+.31,floor+1.09,floor+2.72])C(u,y,outer-.06,w,.052,.074,steel,false);
+   C(u,floor+.61,outer-.06,w-.056,.86,.024,fenceMesh,false);
+   C(l,floor+.63,outer-.06,.055,1.16,.065,galv,false);
+   for(const y of [floor+.17,floor+.67,floor+1.16])C(u,y,outer-.06,w,.046,.067,galv,false);
    meshPanels++;
   }
-  C(b,floor+1.51,outer-.06,.055,2.42,.065,steel,false);
+  C(b,floor+.63,outer-.06,.055,1.16,.065,galv,false);
  }
- // Model of the central lift bank. The doors face the forecourt at ground
- // level and the concourse upstairs. The paired layout is an estimate.
- const face=outer+2.58,top=17.35;
- const aluminium=mat(0xa2a6a5,.40,.42),reveal=mat(0x394243,.75,.23);
- C(0,(top+base)/2,(outer+face)/2,liftHalf*2,top-base,face-outer,concrete);
- C(0,top+.08,(outer+face)/2,liftHalf*2+.22,.16,face-outer+.22,rust);
- for(const dir of [-1,1]){
-  const v=dir>0?face:outer,level=dir>0?base:floor;
+ // Concrete elevator block, recessed pale doors and a sheltered landing.
+ // The photographs show unglazed concrete faces and an adjacent open bay,
+ // not a black glazed shaft rising beyond the roof. The two lift positions
+ // are retained; the precise internal shafts are not visible in the photos.
+ const face=outer+2.58,doorFace=face-.43,top=8.91,landing=.34,entryW=8.6;
+ const aluminium=mat(0xbfc1bb,.42,.34),reveal=mat(0x62645e,.84),orangeDoor=mat(0xc75c30,.78,.06);
+ C(0,(top+base)/2,(outer+doorFace)/2,liftHalf*2,top-base,doorFace-outer,rawConcrete);
+ C(0,top-.12,(outer+face)/2,liftHalf*2+.54,.24,face-outer+.16,rawConcrete);
+ for(const x of [-liftHalf-.29,liftHalf+.29]){
+  C(x,(top+base)/2,(outer+face)/2,.58,top-base,face-outer+.04,rawConcrete);
+  for(let y=1.35;y<top;y+=1.55)C(x,y,face+.026,.56,.016,.023,seam,false);
+ }
+ // Street-level and elevated concourse doors. Frames are flush with the
+ // concrete core and the protective side returns project beyond the metalwork.
+ for(const [v,level,dir] of [[doorFace,landing,1],[outer,floor,-1],[doorFace,floor,1]]){
   for(const x of [-1.02,1.02]){
-   C(x,level+1.035,v+dir*.027,1.53,2.07,.054,reveal,false);
-   for(const dx of [-.325,.325])C(x+dx,level+.98,v+dir*.06,.63,1.96,.035,aluminium,false);
-   for(const dx of [-.74,.74])C(x+dx,level+1.025,v+dir*.098,.078,2.05,.10,steel);
-   C(x,level+2.04,v+dir*.09,1.55,.105,.10,steel);
-   C(x,level+2.22,v+dir*.055,.34,.145,.09,reveal,false);
-   C(x,level+2.22,v+dir*.105,.10,.033,.02,corridorLamp,false);
-   C(x,level+.008,v+dir*.11,1.41,.016,.21,steel,false);
+   const h=level===landing?1.90:2.02;
+   C(x,level+h/2,v+dir*.027,1.53,h,.054,reveal,false);
+   for(const dx of [-.325,.325])C(x+dx,level+(h-.09)/2,v+dir*.06,.63,h-.09,.035,aluminium,false);
+   for(const dx of [-.74,.74])C(x+dx,level+h/2,v+dir*.098,.078,h,.10,galv);
+   C(x,level+h-.03,v+dir*.09,1.55,.105,.10,galv);
+   if(level!==landing){C(x,level+h+.16,v+dir*.055,.34,.145,.09,reveal,false);
+   C(x,level+h+.16,v+dir*.105,.10,.033,.02,corridorLamp,false);}
   }
-  C(0,level+1.08,v+dir*.047,.17,.43,.08,reveal,false);
-  for(const h of [1.02,1.15])C(0,level+h,v+dir*.095,.055,.055,.02,corridorLamp,false);
  }
- // Dark vertical inset and slab edges in the projecting central volume.
- C(0,9.74,face+.025,2.82,13.62,.05,reveal);
- for(const x of [-1.43,0,1.43])C(x,9.74,face+.09,.09,13.72,.13,steel);
- for(const y of [2.93,6.77,9.55,12.83,16.55])C(0,y,face+.08,2.94,.14,.14,steel);
- for(const x of [-2.07,2.07])C(x,12.92,face+.09,.19,8.84,.22,rust);
- C(0,2.55,face+.56,4.62,.18,1.27,concrete);
- C(0,2.448,face+.78,2.8,.022,.15,corridorLamp,false);
- C(0,base-.067,face+2.04,8.6,.15,4.08,concrete);
- for(const x of [-3,-1.5,0,1.5,3])C(x,base+.012,face+2.04,.015,.007,4.08,seam,false);
+ // Covered upper landing and short grey guards. A separate orange service
+ // door and red fixture read between concrete columns, as in the reference.
+ C(0,floor-.10,face-.10,5.45,.20,1.42,concrete);
+ for(const x of [-2.63,2.63])C(x,floor+.55,face-.10,.055,1.10,1.42,galv,false);
+ for(const y of [floor+.15,floor+.68,floor+1.07])C(0,y,face+.59,5.30,.045,.055,galv,false);
+ for(let x=-2.55;x<=2.56;x+=.51)C(x,floor+.56,face+.59,.036,1.06,.045,galv,false);
+ C(4.25,1.20,outer-.92,1.24,2.18,.14,orangeDoor);
+ C(4.25,1.20,outer-.82,1.30,.055,.05,galv,false);
+ C(4.63,1.10,outer-.82,.12,.055,.055,galv,false);
+ C(3.45,floor+.55,outer-.50,.31,1.06,.27,mat(0xb5352b,.83),false);
+ // Three broad, one-level access steps (not another stair to the tribune),
+ // exposed yellow nosings and a flush concrete platform under the tower.
+ const riseEntry=(landing-base)/3,entryRun=.34,landingDepth=.98;
+ C(0,(landing+base)/2,face+landingDepth/2,entryW,landing-base,landingDepth,concrete);
+ for(let j=0;j<3;j++){
+  const y=landing-j*riseEntry,v=face+landingDepth+(j+.5)*entryRun;
+  C(0,(y+base)/2,v,entryW,y-base,entryRun,concrete);
+  C(0,y+.009,v+entryRun*.39,entryW-.04,.018,.065,nosing,false);
+ }
+ // Keep the broad middle stair free and provide a short handrail at each edge.
+ for(const x of [-entryW/2+.16,entryW/2-.16]){
+  L([x,landing+.95,face+.42],[x,base+.95,face+landingDepth+3*entryRun],.045,galv);
+  for(const [y,v] of [[landing,face+.42],[landing,face+landingDepth],[base,face+landingDepth+3*entryRun]])L([x,y+.04,v],[x,y+.95,v],.04,galv);
+ }
  // Only the two end runs connect the public concourse to the forecourt.
  // Longitudinal end stairs beneath the roof overhang, with heavy concrete
  // side cheeks and grey handrails as in the original end-on architectural view.
@@ -148,7 +170,7 @@ export function addPacificoRear(T,scene,passages,{S,beam,world,mat,concrete,stee
   for(let j=0;j<n;j++){
    const y=floor-(j+1)*rise,x=end+dir*(j+.5)*run;
    C(x,(y+base-.10)/2,endV,run,y-base+.10,endW);
-   C(x+dir*run*.39,y+.006,endV,.045,.012,endW-.02,seam,false);
+   C(x+dir*run*.39,y+.006,endV,.045,.012,endW-.02,nosing,false);
   }
   for(const e of [-1,1]){
    const v=endV+e*(endW/2+.15);
@@ -170,19 +192,25 @@ export function addPacificoRear(T,scene,passages,{S,beam,world,mat,concrete,stee
   C(end,floor+1.09,(a+b)/2,.065,.065,b-a,steel,false);
   for(const z of [a,b])C(end,floor+.55,z,.065,1.1,.065,steel,false);
  }
- // Keep the high-level technical openings permeable: copper perforated fascia
- // follows the roof edge rather than a dark opaque rear wall.
- const roofV=61.02,skinTop=17.02,skinBottom=8.91;
- for(const [left,right] of [[-56,-liftHalf],[liftHalf,56]])for(let a=left;a<right;a+=5.1){
-  const b=Math.min(a+5.1,right),u=(a+b)/2;
-  const dh=(skinTop-skinBottom)/3;
-  for(let j=0;j<3;j++)C(u,skinBottom+dh*(j+.5),roofV-.07,b-a-.035,dh-.025,.075,windscreen,false);
+ // A continuous muted brown vertical-ribbed fascia sits above the
+ // open concrete arcade. A narrow ventilated upper strip preserves the
+ // visible light openings instead of filling the rear with dark walls.
+ const roofV=61.02,skinTop=17.02,skinBottom=8.91,ventBottom=16.30;
+ for(let a=-56;a<56;a+=5.1){
+  const b=Math.min(a+5.1,56),u=(a+b)/2;
+  C(u,(skinBottom+ventBottom)/2,roofV-.07,b-a-.022,ventBottom-skinBottom,.075,clad,false);
+  for(let x=a+.055;x<b-.03;x+=.20)C(x,(skinBottom+ventBottom)/2,roofV-.012,.032,ventBottom-skinBottom-.06,.052,rib,false);
+  C(u,(ventBottom+skinTop)/2,roofV-.07,b-a-.035,skinTop-ventBottom-.03,.075,windscreen,false);
   L([a,skinBottom,roofV-.04],[a,9.48,59.3],.14,rust);
   L([a,skinBottom,roofV-.04],[a,skinTop,roofV-.04],.095,rust);
-  L([a,skinBottom,roofV-.04],[b,skinTop,roofV-.04],.065,rust);
   C(u,16.64,roofV-.32,b-a-.06,.13,.34,shade,false);
  }
- for(const y of [skinBottom,skinTop])C(0,y,roofV-.04,112,.10,.12,rust,false);
+ // Fascia wraps over the outward elevator block, rather than a glass tower
+ // cutting through the copper-brown cladding.
+ C(0,(skinBottom+ventBottom)/2,face+.025,5.04,ventBottom-skinBottom,.09,clad,false);
+ for(let x=-2.45;x<2.49;x+=.20)C(x,(skinBottom+ventBottom)/2,face+.085,.035,ventBottom-skinBottom-.06,.06,rib,false);
+ for(const x of [-2.5,2.5])C(x,(skinBottom+ventBottom)/2,(face+roofV)/2,.075,ventBottom-skinBottom,face-roofV,clad,false);
+ for(const y of [skinBottom,ventBottom,skinTop])C(0,y,roofV-.04,112,.10,.12,rust,false);
  // Small longitudinal fluorescent-style fixtures; no added expensive lights.
  for(let u=lo+2;u<hi;u+=4.5){
   C(u,6.57,57.86,.83,.14,.19,steel,false);
@@ -207,14 +235,15 @@ export function addPacificoRear(T,scene,passages,{S,beam,world,mat,concrete,stee
   const sign=new T.Mesh(new T.PlaneGeometry(1.25,.625),new T.MeshStandardMaterial({map:tex,roughness:.87,side:T.DoubleSide}));
   sign.position.set(-11.9,floor+2.20,-54.17);sign.rotation.y=Math.PI;scene.add(sign);
  }
- return {piers:piers.length,meshPanels,servicePanels:panels.length,portalFlights:0,passageCount:portals.length,lifts:2,endFlights:2,steps:n,clearWidth:outer-55.85,headroom:3.42,floor};
+ return {piers:piers.length,meshPanels,servicePanels:panels.length,portalFlights:0,passageCount:portals.length,lifts:2,endFlights:2,steps:n,clearWidth:outer-55.85,headroom:3.42,floor,entrySteps:3,fascia:'vertical-ribbed',liftFacade:'exposed-concrete'};
 }
 
 export const pacificoRearViews={
- posteriorPacifico:{name:'Pacífico · fachada posterior',p:[-32,7.6,-95],t:[0,7.7,-59],fitWidth:90,fitHeight:15},
+ posteriorPacifico:{name:'Pacífico · fachada posterior',p:[-36,8.0,-95],t:[0,7.0,-60],fitWidth:90,fitHeight:17},
  pasilloPacifico:{name:'Pacífico · corredor posterior',p:[-42,3.93,-56.85],t:[-21,4.28,-56.35]},
- ascensoresPacifico:{name:'Pacífico · ascensores centrales',p:[-2.6,1.60,-67.4],t:[0,1.55,-62.1]},
+ ascensoresPacifico:{name:'Pacífico · ascensores centrales',p:[-4.3,1.74,-67.0],t:[0,3.65,-61.5]},
  bajoPacifico:{name:'Pacífico · bajo la tribuna',p:[-43,1.60,-57.25],t:[-26,1.44,-56.4]},
  escaleraNortePacifico:{name:'Pacífico · escalera lateral norte',p:[62,1.60,-57.25],t:[49,4,-57.25]},
  escaleraPosteriorPacifico:{name:'Pacífico · escalera lateral sur',p:[-62,1.60,-57.25],t:[-48,4.0,-56.95]}
 };
+

@@ -4,6 +4,7 @@
 import {arcadeSupports} from './rear-arcade.js';
 import {directAccessFlight} from './open-passages.js';
 import {rearSupports} from './matta-frontage.js';
+import {pacificoTrees} from './pacifico-landscape.js';
 export const exteriorBoundary=[
  [[-85.8,-38.1],[-85.8,-56]], [[-85.8,-56],[-73.5,-68]],
  [[-73.5,-68],[-65,-68]], [[-59,-68],[62,-68]],
@@ -43,24 +44,65 @@ export function exteriorServiceBays(passages){
 export function addExteriorDetails(T,scene,passages,{S,put,beam,world,mat,concrete,steel,corridorLamp}){
  const pale=mat(0xd4d7d3,.78,.20),foot=mat(0xaaa89f,.92),joint=mat(0x8e8d86,.96);
  const orange=mat(0xd5743b,.83),door=mat(0xc66b38,.82),dark=mat(0x4b4d4b,.88),counter=mat(0x7d7e79,.77,.2),plaster=mat(0xc4c3bb,.95),fixture=mat(0x858983,.73,.15);
- let panels=0;
+ let panels=0,pacificoFencePanels=0;const spearTips=[];
+ const mattaPale=mat(0xc1c9cd,.76,.23);
  // Pale welded vertical bars, framed in independent bays on a low concrete curb.
  // Existing Matta ticket offices and gates remain untouched.
  for(const [A,B] of exteriorBoundary){
   const length=Math.hypot(B[0]-A[0],B[1]-A[1]),dx=(B[0]-A[0])/length,dz=(B[1]-A[1])/length,rot=-Math.atan2(dz,dx);
   const P=(t,y)=>[A[0]+dx*t,y,A[1]+dz*t];
+  const pacifico=A[1]===-68&&B[1]===-68&&A[0]>=-59;
   const n=Math.ceil(length/2.7),w=length/n;
   for(let i=0;i<n;i++){
    const a=i*w,b=(i+1)*w,c=(a+b)/2;
-   // low curb, upright bars and two rails; repeated thin boxes remain instanced.
+   // The Pacifico street reference has close-set, light gray rectangular
+   // palisades with pointed heads and three rails, not wire or diagonal bracing.
    put(concrete,...P(c,.04),w,.12,.21,rot,false);
-   for(const y of [.26,1.94])put(pale,...P(c,y),w,.044,.052,rot,false);
-   for(const t of [a,b])put(pale,...P(t,1.06),.075,2.04,.075,0,false);
-   const k=Math.ceil(w/.145);
-   for(let j=1;j<k;j++)put(pale,...P(a+j*w/k,1.075),.027,1.75,.034,rot,false);
-   if(i%4===0)beam(P(a,.28),P(b,1.93),.028,pale);
+   if(pacifico){
+    for(const y of [.22,1.03,1.72])put(mattaPale,...P(c,y),w,.055,.050,rot,false);
+    if(i===0)put(mattaPale,...P(a,1.13),.095,2.18,.085,rot,false);
+    put(mattaPale,...P(b,1.13),.095,2.18,.085,rot,false);
+    const k=Math.ceil(w/.155);
+    for(let j=1;j<k;j++){
+     const t=a+j*w/k;put(mattaPale,...P(t,1.13),.043,2.00,.039,rot,false);
+     spearTips.push({p:P(t,2.13),rot});
+    }
+    pacificoFencePanels++;
+   }else{
+    for(const y of [.26,1.94])put(pale,...P(c,y),w,.044,.052,rot,false);
+    for(const t of [a,b])put(pale,...P(t,1.06),.075,2.04,.075,0,false);
+    const k=Math.ceil(w/.145);
+    for(let j=1;j<k;j++)put(pale,...P(a+j*w/k,1.075),.027,1.75,.034,rot,false);
+    if(i%4===0)beam(P(a,.28),P(b,1.93),.028,pale);
+   }
    panels++;
   }
+ }
+ // Small triangular steel tips, batched once rather than a mesh per bar.
+ if(T&&scene&&spearTips.length){
+  const shape=new T.Shape();shape.moveTo(-.0215,0);shape.lineTo(.0215,0);shape.lineTo(0,.115);shape.closePath();
+  const geo=new T.ExtrudeGeometry(shape,{depth:.039,bevelEnabled:false});geo.translate(0,0,-.0195);
+  const tips=new T.InstancedMesh(geo,mattaPale,spearTips.length),o=new T.Object3D();
+  spearTips.forEach(({p,rot},i)=>{o.position.set(...p);o.rotation.y=rot;o.updateMatrix();tips.setMatrixAt(i,o.matrix);});
+  tips.computeBoundingSphere();tips.castShadow=true;tips.receiveShadow=true;scene.add(tips);
+ }
+ // Paved frontage and narrow grass islands inside the fence, behind the
+ // sidewalk. Keep the central lift approach and the two lateral stairs clear.
+ const pavingJoint=mat(0x9c9991,.96),planterGreen=mat(0x677750,.99),planterEdge=mat(0xa6a397,.95);
+ put(concrete,0,.015,-64.0,112,.16,7.95,0,false);
+ for(let x=-53.5;x<55;x+=3.2)put(pavingJoint,x,.1,-64.0,.019,.008,7.85,0,false);
+ for(const z of [-61.8,-65.4])put(pavingJoint,0,.1,z,111.9,.008,.018,0,false);
+ for(const [x,z] of pacificoTrees){
+  put(planterEdge,x,.115,z,3.7,.16,2.30,0,false);
+  put(planterGreen,x,.199,z,3.43,.020,2.03,0,false);
+ }
+ // Slim street lights seen through the palisade; no extra runtime lights.
+ for(const x of [-45,-25,5.8,35]){
+  const z=-66.9;
+  put(steel,x,2.9,z,.105,5.7,.11,0,false);
+  beam([x,5.72,z],[x,5.96,z+.70],.072,steel);
+  put(steel,x,5.96,z+.79,.30,.10,.38,0,false);
+  put(corridorLamp,x,5.90,z+.79,.23,.025,.30,0,false);
  }
  // Model light steel gate leaves folded along the boundary rather than
  // blocking the pedestrian approaches in the virtual walkthrough.
@@ -169,7 +211,7 @@ export function addExteriorDetails(T,scene,passages,{S,put,beam,world,mat,concre
   const material=new T.MeshStandardMaterial({map:tex,transparent:true,depthWrite:false,roughness:.85,side:T.DoubleSide});
   for(const s of signs){const mesh=new T.Mesh(new T.PlaneGeometry(.42,.74),material);mesh.position.set(...world(s.side,s.u,s.y,s.v));mesh.rotation.y=s.side===-1?Math.PI:s.side===2?Math.PI/2:s.side===-2?-Math.PI/2:0;scene.add(mesh);}
  }
- return {fencePanels:panels,serviceBays:bays.length,restroomFronts:signs.length,commercialFronts:bays.length-signs.length,northTicketWindows:ticket.windows,stairGates};
+ return {fencePanels:panels,pacificoFencePanels,pacificoSpearTips:spearTips.length,pacificoPlanters:pacificoTrees.length,serviceBays:bays.length,restroomFronts:signs.length,commercialFronts:bays.length-signs.length,northTicketWindows:ticket.windows,stairGates};
 }
 export const exteriorDetailViews={
  escalerasAndes:{name:'Andes · escalera directa a tribuna',p:[-9.36,1.73,62.1],t:[-9.36,2.5,53.7]},
@@ -181,5 +223,6 @@ export const exteriorDetailViews={
  boleteriaNorte:{name:'Norte · boletería y explanada',p:[103,4.3,5],t:[78,3.8,15]},
  muralPuebla:{name:'Sur–Andes · mural de Puebla',p:[-71.2,2.6,47.3],t:[-70.4,3.9,38.8]},
  serviciosAndes:{name:'Andes · locales bajo la tribuna',p:[-43,1.68,56.3],t:[-19,1.68,53.1]},
- rejasPacifico:{name:'Pacífico · explanada y cerramiento',p:[-23,1.68,-70.2],t:[-5,3.0,-61.0]}
+ rejasPacifico:{name:'Pacífico · explanada y cerramiento',p:[-23,1.68,-70.65],t:[-7,5.1,-60.8]}
 };
+
