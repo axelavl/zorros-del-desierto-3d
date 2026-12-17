@@ -101,3 +101,27 @@ button:focus-visible,select:focus-visible,summary:focus-visible,#joystick:focus-
 
 
 .logo.club-crest{background:none;object-fit:contain;flex-shrink:0;padding:0;width:44px;height:44px;}
+
+
+/* R81 — one aerial entry, seven real-sector destinations, optional advanced tools. */
+.overview-hotspots{position:absolute;inset:0;pointer-events:none;z-index:4}
+.overview-hotspots[hidden],.sector-hotspot[hidden]{display:none!important}
+.sector-hotspot{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;touch-action:manipulation;min-height:39px;min-width:54px;padding:8px 12px;border:1px solid #ffffffa0;border-radius:7px;background:#152126ed;color:#fff;font-size:13px;font-weight:650;white-space:nowrap;box-shadow:0 2px 12px #0006;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+.sector-hotspot::before{content:"";width:7px;height:7px;flex:none;border-radius:50%;background:#f4a46c;box-shadow:0 0 0 2px #ed92454d}
+.sector-hotspot:hover,.sector-hotspot:focus-visible{background:#9b471e;border-color:#f5bc94}
+.stage-toolbar #overview-return{display:flex;align-items:center;justify-content:center;gap:6px;min-width:77px;padding:0 9px;font-weight:550;white-space:nowrap}
+.stage.is-overview #overview-return{display:none!important}
+.stage:not(.advanced-mode) #nav-toggle,.stage:not(.advanced-mode) #map-toggle,.stage:not(.advanced-mode) #nav-panel,.stage:not(.advanced-mode) #mini-map{display:none!important}
+.stage.is-overview:not(.advanced-mode) #view-picker{max-width:230px}
+.stage.is-overview #location{background:#13191cdb}
+.stage.is-overview .zoom{display:none}.stage.is-overview.advanced-mode .zoom{display:grid}
+.stage.cinema .overview-hotspots{display:none!important}
+.advanced-content{padding:0 12px 10px;border-left:1px solid var(--line);margin-left:2px}
+.advanced-content>.panel-block{margin-top:2px}
+.advanced-content>.panel-block>summary{min-height:44px;font-size:13px}
+.advanced-content #settings-panel .options{margin-top:3px}
+@media(max-width:600px){.sector-hotspot{min-height:38px;padding:8px 10px;font-size:12px;gap:5px}.stage-toolbar #overview-return{min-width:43px}.stage-toolbar #overview-return span{font-size:11px}.stage.is-overview #location{font-size:11px}}
+@media(max-width:350px){.stage-toolbar #overview-return span{display:none}.sector-hotspot{min-height:36px;padding:7px 8px}}
+@media(prefers-reduced-motion:reduce){.sector-hotspot{transition:none}}
+@media(orientation:landscape) and (max-height:520px){.stage.is-overview #location{top:auto;bottom:12px;left:12px;max-width:195px}.sector-hotspot{min-height:35px;padding:6px 9px}}
+.sector-leader{position:absolute;height:1px;background:#fffbc9d9;transform-origin:0 50%;pointer-events:none;box-shadow:0 0 2px #111}.sector-leader[hidden]{display:none}

@@ -713,3 +713,22 @@ test('R80 grass GLSL does not use the reserved tessellation qualifier patch',()=
  assert.match(shader.fragmentShader,/\bzddPatch\b/);
  assert.equal(material.customProgramCacheKey(),'zdd-weather-r80-grass');
 });
+
+import {overviewPose,overviewSectors,pickOverviewSector} from '../src/overview-navigation.js';
+import {frameBounds} from "../src/view-framing.js";
+import {PerspectiveCamera,Raycaster,Vector2,Vector3} from 'three';
+test('R81 overview exposes only the seven main destinations and hits each real model sector',()=>{
+ assert.deepEqual(overviewSectors.map(s=>s.key).sort(),primaryViews.filter(k=>k!=='general').sort());
+ for(const [width,height] of [[320,480],[390,580],[700,255],[1280,600]]){
+  const aspect=width/height,v=overviewPose(aspect),camera=new PerspectiveCamera(frameBounds(v.p,v.t,v.bounds,aspect,v.margin,30),aspect,.12,1100);
+  camera.position.set(...v.p);camera.lookAt(...v.t);camera.updateMatrixWorld();
+  for(const sector of overviewSectors){
+   const projected=new Vector3(...sector.anchor).project(camera);
+   assert.ok(Math.abs(projected.x)<1&&Math.abs(projected.y)<1,sector.key+' outside frame');
+   const ray=new Raycaster();ray.setFromCamera(new Vector2(projected.x,projected.y),camera);
+   assert.equal(pickOverviewSector(ray.ray.origin.toArray(),ray.ray.direction.toArray()),sector.key);
+  }
+ }
+ assert.equal(pickOverviewSector([0,150,0],[0,1,0]),null);
+ assert.equal(pickOverviewSector([0,150,200],[0,-1,0]),null);
+});

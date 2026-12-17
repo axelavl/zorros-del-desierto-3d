@@ -6,7 +6,7 @@ export function parseSeatLink(params,plan){
  return {tab,sector,row,seat};
 }
 export function linkFields(target,settings={}){
- const fields=target?.tab?{tribuna:target.tab,sector:String(target.sector),fila:String(target.row),butaca:String(target.seat)}:{vista:target?.view||'andes'};
+ const fields=target?.tab?{tribuna:target.tab,sector:String(target.sector),fila:String(target.row),butaca:String(target.seat)}:{vista:target?.view||'general'};
  if(settings.hour==='night')fields.hora='noche';else if(settings.hour==='evening')fields.hora='tarde';
  if(['low','auto','high'].includes(settings.quality))fields.calidad=settings.quality;
  if(settings.match===false)fields.partido='0';
@@ -25,3 +25,4 @@ export function setupShare({button,field,feedback,getLink}){
  };
  return {reset(){field.hidden=true;field.value='';feedback.textContent='';}};
 }
+
