@@ -70,8 +70,8 @@ export function addMattaFrontage({S,put,beam,world,mat,concrete,rust,steel,corri
  const bu=(booth[0]+booth[1])/2,bw=booth[1]-booth[0];
  S(side,bu,1.22,85.75,bw,2.42,1.85,white);
  S(side,bu,2.46,85.75,bw+.12,.12,1.97,white);
- for(let i=0;i<8;i++){
-  const u=booth[0]+1+i*2;
+ for(let i=0;i<6;i++){
+  const u=booth[0]+(i+.5)*bw/6;
   S(side,u,1.25,86.695,1.72,2.12,.055,white,false);
   S(side,u,1.32,86.731,.32,.17,.016,dark,false);
  for(const x of [u-.86,u+.86])S(side,x,1.25,86.730,.026,2.12,.019,grey,false);
@@ -86,6 +86,7 @@ export function addMattaFrontage({S,put,beam,world,mat,concrete,rust,steel,corri
  }
  // Low lights on the exposed rear pillars.
  for(const u of supports.filter((_,i)=>i%2===0))S(side,u,2.75,73.91,.20,.24,.11,corridorLamp,false);
- return {supports:supports.length,serviceBays:spans.length,ticketWindows:8};
+ return {supports:supports.length,serviceBays:spans.length,ticketWindows:6};
 }
+
 

@@ -33,7 +33,7 @@ import {sectorLabels} from '../src/sector-signs.js';
 test('virtual sector signs follow numbered first rows',()=>{const labels=sectorLabels(plan);assert.equal(labels.length,14);for(const a of labels){assert.ok(Number.isFinite(a.u)&&Math.abs(a.u)<55);assert.ok(a.sector>=1&&a.sector<=7);}});
 
 import {portalCrown,addPortalCrowns} from '../src/access-rails.js';
-import {rearSupports} from '../src/matta-frontage.js';
+import {rearSupports,addMattaFrontage} from '../src/matta-frontage.js';
 test('every recessed exit has a crown guard on the upper deck edge',()=>{
  const a=Array.from({length:21},(_,r)=>andesRow(plan.andes,r)),p=pacificAccess(plan.pacifico),all=openPassages(a,p,G);
  const counts=addPortalCrowns(all,{S:()=>{},beam:()=>{},world:(side,u,y,v)=>[u,y,v],steel:{},fenceMesh:{}});
@@ -467,6 +467,7 @@ test('Exterior: service fronts leave existing passage mouths clear and boundary 
  const built=addExteriorDetails(null,null,passages,{S:(side,u,y,v,w,h,d)=>check(u,y,v,w,h,d),put:(m,x,y,z,w,h,d)=>check(x,y,z,w,h,d),beam:(a,b,w)=>assert.ok(w>0&&Math.hypot(...a.map((x,i)=>x-b[i]))>0),world,mat:()=>m,concrete:m,steel:m,corridorLamp:m});
  assert.ok(built.fencePanels>100&&built.restroomFronts>0&&built.commercialFronts>0);
  assert.equal(built.serviceBays,bays.length);
+ assert.equal(built.northTicketWindows,6);
  for(const k of Object.keys(exteriorDetailViews))assert.equal(cameraCategory(k),'exterior');
 });
 
@@ -813,4 +814,22 @@ test('R84: central hospitality is one joined continuous glazed strip, with side 
  const palcos=pacificoRooms().filter(r=>r.kind==='palco');
  for(let j=1;j<palcos.length;j++)assert.ok(Math.abs(palcos[j-1].b-palcos[j].a)<1e-8);
  assert.equal(palcos[0].a,h.a);assert.equal(palcos.at(-1).b,h.b);
+});
+
+
+import {M2010,publicSeatProfile} from '../src/seating-surfaces.js';
+import {foxMonumentSpec} from '../src/heritage.js';
+test('R85: documented M2010 seat sizes and label ranges preserve the numbered plan',()=>{
+ assert.deepEqual([M2010.width,M2010.depth,M2010.height,M2010.thickness,M2010.fixings,M2010.labelWidth,M2010.labelHeight],[.42,.40,.32,.004,4,.045,.018]);
+ for(const lod of [0,1,2]){
+  const a=publicSeatProfile(lod);assert.ok(a.every(([z,y,w])=>Math.abs(z)<=.2&&y>=M2010.base&&y<=M2010.base+M2010.height+.00001&&w<=1&&w>0));
+  assert.equal(a.at(-1)[1],.43);assert.ok(a.some(([z,y])=>z<0&&y>=.13&&y<.17));
+ }
+ for(const tab of ['andes','pacifico'])for(const sector of plan[tab])for(const n of sector.rows.flat())assert.ok(n>0&&n<256);
+});
+test('R85: memorial and the Sur ticket-office follow documented reference counts',()=>{
+ assert.equal(foxMonumentSpec.pose,'seated-raised-forepaw');assert.equal(foxMonumentSpec.base,'natural-trunk');assert.equal(foxMonumentSpec.length,4);assert.equal(foxMonumentSpec.height,2.5);
+ const rows=Array.from({length:21},(_,r)=>andesRow(plan.andes,r)),all=openPassages(rows,pacificAccess(plan.pacifico),G),m={};
+ const a=addMattaFrontage({S:()=>{},put:()=>{},beam:()=>{},world:(side,u,y,v)=>[u,y,v],mat:()=>m,concrete:m,rust:m,steel:m,corridorLamp:m,passages:all[-2]});
+ assert.equal(a.ticketWindows,6);
 });

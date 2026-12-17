@@ -28,7 +28,7 @@ export function pacificoInteriorViews(plan,layout){
  if(!regular||!vip)throw Error('Pacífico/VIP camera seat missing from plan');
  const aisleZ=-(layout.front+layout.back)/2,eye=layout.foyerY+1.62;
  return {
-  pacifico:{name:'Tribuna Pacífico · sector 3',p:regular.eye,t:[0,1.6,4],seatId:regular.id},
+  pacifico:{name:'Pacífico · Fernando Cornejo Jiménez',p:regular.eye,t:[0,1.6,4],seatId:regular.id},
   vip:{name:'VIP central · fila superior',p:vip.eye,t:[0,1.3,3],seatId:vip.id},
   palcos:{name:'Palcos · vista hacia la cancha',p:[0,eye,aisleZ],t:[0,2.5,4],fieldPan:true},
   pasarelaPalcos:{name:'Palcos · pasarela y ventanales',p:[5.4,eye,aisleZ],t:[-33,8.7,-51.7],fieldPan:true}

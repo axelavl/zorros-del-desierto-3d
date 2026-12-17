@@ -167,16 +167,16 @@ export function addExteriorDetails(T,scene,passages,{S,put,beam,world,mat,concre
    S(side,u,.059,end+.69,w+.12,.122,1.38,concrete,false);
   }
  }
- // Norte ticket-office module, inset roof and eight small outward-facing openings.
+ // Norte ticket-office module, inset roof and six outward-facing openings (municipal project).
  const white=mat(0xe6e5df,.95),roof=mat(0x777b79,.96),glass=mat(0x343c3d,.82);
- const ticket={u:18,v:92,width:16,depth:3.4,windows:8};
+ const ticket={u:18,v:92,width:16,depth:3.4,windows:6};
  const {u:tu,v:tv,width:tw,depth:td}=ticket;
  S(2,tu,1.25,tv,tw,2.50,td,white);
  S(2,tu,2.51,tv,tw-.22,.09,td-.22,roof,false);
  for(const v of [tv-td/2,tv+td/2])S(2,tu,2.62,v,tw,.27,.13,white);
  for(const u of [tu-tw/2,tu+tw/2])S(2,u,2.62,tv,.13,.27,td,white);
  for(let j=0;j<ticket.windows;j++){
-  const u=tu-tw/2+1+j*2;
+  const u=tu-tw/2+(j+.5)*tw/ticket.windows;
   S(2,u,1.49,tv+td/2+.015,.37,.19,.03,glass,false);
   S(2,u,1.33,tv+td/2+.07,.50,.05,.17,roof,false);
  }
