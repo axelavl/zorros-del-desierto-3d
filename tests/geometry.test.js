@@ -769,7 +769,7 @@ test('R82 motion is shared by coarse and detailed instanced crowd shaders',()=>{
  assert.match(shader.vertexShader,/zddStanding/);
 });
 
-import {PACIFICO_BOX_LAYOUT,pacificoRooms} from '../src/pacifico-boxes.js';
+import {PACIFICO_BOX_LAYOUT,pacificoRooms,pacificoHospitality} from '../src/pacifico-boxes.js';
 import {pacificoEntrance,pacificoEntranceViews,addPacificoEntrance} from '../src/pacifico-entrance.js';
 test('R83: press and hospitality modules are distinct and end before the lateral exits',()=>{
  const q=PACIFICO_BOX_LAYOUT,rooms=pacificoRooms();
@@ -781,7 +781,7 @@ test('R83: press and hospitality modules are distinct and end before the lateral
   assert.ok(r.a>=-q.half&&r.b<=q.half&&r.w>4);
   if(r.kind==='palco')assert.ok(Math.abs(r.u)+r.w/2<=q.centralHalf+1e-8);
   else assert.ok(Math.abs(r.u)-r.w/2>=q.centralHalf-1e-8);
-  assert.ok(r.b<=-q.gap||r.a>=q.gap);
+  assert.ok(r.b<=0||r.a>=0);
  }
  for(let i=1;i<rooms.length;i++)assert.ok(rooms[i-1].b<=rooms[i].a+1e-8);
  const rng=i=>.6,people=ambienceLayout(55.92,10.76,[],rng);
@@ -799,4 +799,18 @@ test('R83: Pacifico entrance replaces the diagonal fence without overlapping the
  for(const box of boxes)assert.ok([box.x,box.y,box.z,box.w,box.h,box.d].every(Number.isFinite)&&Math.min(box.w,box.h,box.d)>0);
  assert.equal(boxes.filter(b=>b.m===0x3c3d3b&&b.w===.40&&b.h===.22).length,6);
  for(const v of Object.values(pacificoEntranceViews))assert.ok(v.p.every(Number.isFinite)&&v.t.every(Number.isFinite));
+});
+
+test('R84: central hospitality is one joined continuous glazed strip, with side walls only',()=>{
+ const q=PACIFICO_BOX_LAYOUT,h=pacificoHospitality(q);
+ assert.equal(q.gap,0);
+ assert.deepEqual(h.sideWalls,[-q.centralHalf,q.centralHalf]);
+ assert.equal(h.panes.length,12);
+ assert.equal(h.panes[0].a,h.a);assert.equal(h.panes.at(-1).b,h.b);
+ assert.ok(h.a<0&&h.b>0&&h.w===q.centralHalf*2);
+ for(let j=1;j<h.panes.length;j++)assert.ok(Math.abs(h.panes[j-1].b-h.panes[j].a)<1e-8);
+ assert.ok(h.mullions.some(x=>Math.abs(x)<1e-8));
+ const palcos=pacificoRooms().filter(r=>r.kind==='palco');
+ for(let j=1;j<palcos.length;j++)assert.ok(Math.abs(palcos[j-1].b-palcos[j].a)<1e-8);
+ assert.equal(palcos[0].a,h.a);assert.equal(palcos.at(-1).b,h.b);
 });

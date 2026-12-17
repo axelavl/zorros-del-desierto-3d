@@ -1,0 +1,3 @@
+# R84 · Palcos unidos (4.0.67)
+
+Corrección solicitada por el usuario: el sector central de palcos se extiende de forma continua, sin vano intermedio ni división opaca. Se conserva la anchura aproximada de R83, pero se unifica la losa, el cielo, el fondo, el antepecho bajo y el ventanal. El ritmo de seis módulos se usa únicamente para mobiliario e iluminación, con doce paños de vidrio y perfiles delgados; no representa seis habitaciones separadas. Los únicos tabiques del palco delimitan sus flancos respecto de las casetas de transmisión. Se conservan las diez posiciones de radio/TV y el despeje de los accesos laterales.
