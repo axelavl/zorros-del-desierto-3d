@@ -33,6 +33,12 @@ export function weatherMaterial(material,kind,detail={value:1},roofBounce={value
  float broad=zddNoise(p*.24),zddPatch=zddNoise(p*.91);
  float fieldMottle=zddNoise(p*.48+vec2(27.1,8.4));
  diffuseColor.rgb*=mix(vec3(.87,.91,.81),vec3(1.08,1.08,1.04),broad*.63+zddPatch*.25+fieldMottle*.12);
+ // Curved passes around the centre spot, fading into the lengthwise cut.
+ float zddRad=length(p);
+ float zddArc=cos((zddRad-9.15)*.94);
+ float zddCurl=(1.-smoothstep(11.,19.,zddRad))*smoothstep(1.,4.,zddRad);
+ float zddAngle=dot(normalize(vec3(cameraPosition.x-p.x,1.,cameraPosition.z-p.y)),vec3(.65,0.,.55));
+ diffuseColor.rgb*=1.+zddCurl*zddArc*(.085+.032*zddAngle);
  // Soft uneven growth, veering from green to warm straw rather than sharp dirt marks.
  float sparse=smoothstep(.66,.88,fieldMottle*.73+zddPatch*.27);
  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,.97,.72),sparse*.17);
@@ -74,6 +80,12 @@ export function weatherMaterial(material,kind,detail={value:1},roofBounce={value
   float form=zddNoise(vec2(q.x*.6,q.y*.13));
   float pits=smoothstep(.72,.96,zddGrain(q,41.));
   diffuseColor.rgb*=(.93+.14*grain)*(1.-.13*streak*(1.-n.y))*(.95+.10*form)*(1.-.15*pits);
+  // Mineral speckles on horizontal slab tops, with warm dust gathered
+  // towards the foot of vertical concrete surfaces.
+  float zddMineral=zddGrain(q+vec2(8.,2.),81.);
+  float zddDust=smoothstep(.39,.80,form*.55+broad*.45);
+  diffuseColor.rgb*=mix(vec3(1.),vec3(1.038,.996,.92),zddDust*(.4+.6*n.y));
+  diffuseColor.rgb*=1.+(zddMineral-.5)*.18;
   // Retain real modeled joints, do not draw equally spaced fake seams on every face.
   float nearGrade=1.-smoothstep(.15,1.35,p.y);
   diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.91,.88,.83),nearGrade*(1.-n.y)*(.28+.52*form));

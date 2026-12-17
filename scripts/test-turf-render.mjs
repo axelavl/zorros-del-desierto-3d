@@ -9,6 +9,7 @@ try{
  const page=await browser.newPage({viewport:{width:340,height:220}}),errors=[];
  page.on('console',m=>{if(m.type()==='error'&&/shader|webgl|three\.js/i.test(m.text()))errors.push(m.text());});
  const bundle=await build({stdin:{contents:`import * as T from 'three';
+ import {closeTurf} from './src/close-turf.js';
  import {weatherMaterial} from './src/weathering.js';
  import {surfaceTexture,addLandscape} from './src/atmosphere.js';
  import {createPlayers} from './src/players.js';
@@ -91,6 +92,15 @@ try{
   for(const q of [0,1]){motion.value=q;time.value=1.2;renderer.render(crowdScene,cc);const gl=renderer.getContext();
    for(const x of [70,170]){gl.readPixels(x,45,1,1,gl.RGBA,gl.UNSIGNED_BYTE,rgba);crowdPixels.push({quality:q,x,r:rgba[0],g:rgba[1],b:rgba[2]});}
   }
+  const grassScene=new T.Scene(),blades=closeTurf(T,grassScene);
+  grassScene.add(new T.HemisphereLight(0xffffff,0x999999,2));
+  const bladeCam=new T.PerspectiveCamera(57,2.4,.05,15);bladeCam.position.set(2,.49,3);bladeCam.lookAt(2,.16,2);
+  blades.configure('high',true);blades.update(bladeCam.position);renderer.render(grassScene,bladeCam);
+  const bladePixels=new Uint8Array(240*100*4),bladeGL=renderer.getContext();
+  bladeGL.readPixels(0,0,240,100,bladeGL.RGBA,bladeGL.UNSIGNED_BYTE,bladePixels);
+  let visibleBlades=0;
+  for(let i=0;i<bladePixels.length;i+=4)if(bladePixels[i+1]>bladePixels[i]+5)visibleBlades++;
+  blades.configure('low',true);
   // Actual instanced alpha, gradient and direction in each light mode.
   const shadowScene=new T.Scene(),floor=new T.Mesh(new T.PlaneGeometry(12,12).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0x77974f,toneMapped:false}));
   floor.position.y=.16;shadowScene.add(floor);
@@ -188,12 +198,13 @@ try{
   const photoStats=photo.stats;let darker=0,bright=0,changed=0;
   for(let i=0;i<direct.length;i+=4){if(photoPixels[i]>55&&photoPixels[i+1]>55)bright++;if(direct[i]-photoPixels[i]>5&&direct[i+1]-photoPixels[i+1]>5)darker++;if(Math.abs(direct[i]-photoPixels[i])>6)changed++;}
   photo.configure('high',true,false);photo.render(photoScene,camPhoto);const ecoStats=photo.stats;
-  photo.dispose();renderer.dispose();return {photoReport:{photoStats,ecoStats,darker,bright,changed},boardReport,boardParts:adStats.boardParts,boardCount:adStats.boards,turf:pixels,ground:groundPixels,crowd:crowdPixels,shadows:shadowSamples,architecture:archPixels,street,foliage:{green,gaps},reflection,distantPlayers,closePlayers,desertPixels,netReport};
+  photo.dispose();renderer.dispose();return {visibleBlades,photoReport:{photoStats,ecoStats,darker,bright,changed},boardReport,boardParts:adStats.boardParts,boardCount:adStats.boards,turf:pixels,ground:groundPixels,crowd:crowdPixels,shadows:shadowSamples,architecture:archPixels,street,foliage:{green,gaps},reflection,distantPlayers,closePlayers,desertPixels,netReport};
  };`,resolveDir:process.cwd(),sourcefile:'turf-regression.js'},bundle:true,write:false,format:'iife'});
  await page.addScriptTag({content:bundle.outputFiles[0].text});
  const report=await page.evaluate(()=>globalThis.__turfTest());
  console.log(JSON.stringify({report,errors},null,2));
  assert.equal(errors.length,0,'no shader compilation errors');
+ assert.ok(report.visibleBlades>50,"missing blades");
  assert.equal(report.distantPlayers.far,25);assert.equal(report.distantPlayers.near,0);assert.ok(report.distantPlayers.drawn>0);
  assert.ok(report.closePlayers.near>0&&report.closePlayers.far>0&&report.closePlayers.drawn>0);
  assert.equal(report.photoReport.ecoStats.active,false);assert.equal(report.photoReport.ecoStats.width,0);

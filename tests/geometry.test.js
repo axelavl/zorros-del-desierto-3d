@@ -1252,3 +1252,21 @@ test('R97 nearby portraits fit the neck and stay within the previous face geomet
   assert.ok(g.index.array.every(i=>i<g.attributes.position.count));g.dispose();
  }
 });
+
+import {closeTurf,playableGrass} from '../src/close-turf.js';
+test('Close grass leaves the pitch paint, spots and curved lines clear',()=>{
+ for(const [x,z] of [[0,8],[9.15,0],[41.5,0],[32.35,0],[47,4],[36,12],[51.5,33.99],[42,20.16],[53,9],[23,34],[52.5-.707,34-.707]])
+  for(const side of [-1,1])assert.equal(playableGrass(side*x,-z),false);
+ assert.ok(playableGrass(4,2)&&playableGrass(45,12));
+});
+test('Field-level grass has fixed roots, a mobile cap and no idle batch',()=>{
+ const scene=new Three.Scene(),t=closeTurf(Three,scene),p={x:2.2,y:1.7,z:3};
+ t.configure('auto',false);t.update(p);assert.equal(scene.children.length,0);
+ t.configure('high',false);t.update(p);assert.ok(t.count>25000&&t.count<=48600);
+ const pos=scene.children[0].geometry.attributes.position,rev=pos.version;
+ t.update({...p,x:2.8});assert.equal(pos.version,rev);
+ for(let i=0;i<t.count*3;i+=3)assert.ok(playableGrass((pos.getX(i)+pos.getX(i+1))/2,(pos.getZ(i)+pos.getZ(i+1))/2));
+ t.configure('high',true);t.update(p);assert.ok(t.count>10000&&t.count<=15680);
+ t.update({...p,y:18});assert.equal(t.count,0);
+ t.configure('low',false);assert.equal(scene.children.length,0);
+});

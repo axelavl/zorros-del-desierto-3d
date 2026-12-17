@@ -29,7 +29,7 @@ export function seatingSurfaces(T,renderer){
  const drainCanvas=document.createElement('canvas');drainCanvas.width=drainCanvas.height=128;
  const dc=drainCanvas.getContext('2d');dc.fillStyle='#ffffff';dc.fillRect(0,0,128,128);const spot=dc.createRadialGradient(64,75,1,64,75,3.8);spot.addColorStop(0,'#666666');spot.addColorStop(.65,'#939393');spot.addColorStop(1,'#ffffff');dc.fillStyle=spot;dc.fillRect(58,69,12,12);
  const drainMap=new T.CanvasTexture(drainCanvas);drainMap.colorSpace=T.SRGBColorSpace;
- const plastic=new T.MeshPhysicalMaterial({color:0xffffff,roughness:.47,metalness:0,clearcoat:.18,clearcoatRoughness:.39,bumpMap:grain,bumpScale:.0011});
+ const plastic=new T.MeshPhysicalMaterial({color:0xffffff,vertexColors:true,roughness:.56,metalness:0,clearcoat:.11,clearcoatRoughness:.39,bumpMap:grain,bumpScale:.0011});
  const nearPlastic=plastic.clone();nearPlastic.map=drainMap;
  const textile=document.createElement('canvas');textile.width=textile.height=128;const tx=textile.getContext('2d'),weave=tx.createImageData(128,128);
  for(let y=0;y<128;y++)for(let x=0;x<128;x++){const i=(y*128+x)*4,thread=(x%4<2?13:-13)+(y%4<2?10:-10),tone=128+thread*((Math.floor(x/4)+Math.floor(y/4))%2?1:-1);weave.data[i]=weave.data[i+1]=weave.data[i+2]=tone;weave.data[i+3]=255;}
@@ -39,18 +39,22 @@ export function seatingSurfaces(T,renderer){
  // Local +Z points away from the pitch. The underside is closed with a thin wall.
  function bucket(near,ultra=false){
  const profile=publicSeatProfile(ultra?0:near?2:1);
- const nx=ultra?2:near?10:4,ny=profile.length-1,n=(nx+1)*(ny+1),pos=[],uv=[],idx=[];
+ const nx=ultra?2:near?10:4,ny=profile.length-1,n=(nx+1)*(ny+1),pos=[],uv=[],idx=[],shading=[];
  for(let layer=0;layer<2;layer++)for(let k=0;k<=ny;k++){
  const [z,y,w]=profile[k],prev=profile[Math.max(0,k-1)],next=profile[Math.min(ny,k+1)],dz=next[0]-prev[0],dy=next[1]-prev[1],length=Math.hypot(dz,dy)||1;
  for(let l=0;l<=nx;l++){const u=l/nx*2-1,edge=Math.pow(Math.abs(u),3),back=Math.max(0,Math.min(1,(y-.17)/.25));
  const xx=u*M2010.width/2*w,yy=y+.024*edge*(1-back)-.014*edge*back,zz=z-.035*edge*back;
+ // Local shade in the pan-to-back crease, lighter sun-exposed lip.
+ const crease=Math.exp(-((z-.104)**2)/.0048);
+ const shade=layer?.72:.99-.20*crease-.06*edge+.045*back;
+ shading.push(shade,shade,shade);
  // Slightly raised lateral pan lip and rounded backrest shoulders.
  const thick=M2010.thickness;pos.push(xx,yy-(layer?thick*dz/length:0),zz+(layer?thick*dy/length:0));uv.push(l/nx,k/ny)}
  }
  for(let k=0;k<ny;k++)for(let l=0;l<nx;l++){const a=k*(nx+1)+l,b=a+1,c=a+nx+1,e=c+1;idx.push(a,c,b,b,c,e,a+n,b+n,c+n,b+n,e+n,c+n);}
  const boundary=[];for(let l=0;l<=nx;l++)boundary.push(l);for(let k=1;k<=ny;k++)boundary.push(k*(nx+1)+nx);for(let l=nx-1;l>=0;l--)boundary.push(ny*(nx+1)+l);for(let k=ny-1;k>0;k--)boundary.push(k*(nx+1));
  for(let k=0;k<boundary.length;k++){const a=boundary[k],b=boundary[(k+1)%boundary.length];idx.push(a,b,a+n,b,b+n,a+n)}
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();g.computeBoundingSphere();return g;
+ const g=new T.BufferGeometry();g.setAttribute('color',new T.Float32BufferAttribute(shading,3));g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();g.computeBoundingSphere();return g;
  }
  const near=bucket(true),far=bucket(false),ultra=bucket(false,true);
  const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=64;const x=shadowCanvas.getContext('2d');
