@@ -6,14 +6,14 @@ import {directAccessFlight} from './open-passages.js';
 import {rearSupports} from './matta-frontage.js';
 import {pacificoTrees} from './pacifico-landscape.js';
 export const exteriorBoundary=[
- [[-85.8,-38.1],[-85.8,-56]], [[-85.8,-56],[-73.5,-68]],
- [[-73.5,-68],[-65,-68]], [[-59,-68],[62,-68]],
+ [[-85.8,-38.1],[-85.8,-49.5]],
+ [[-62,-68],[62,-68]],
  [[62,-68],[73,-60]], [[73,-60],[84,-44]], [[84,-44],[92,-30]], [[92,-30],[92,-5]], [[92,1],[92,10]], [[92,26],[92,43]], [[92,43],[84,66]],
  [[84,66],[67,70]], [[67,70],[45,70]], [[39,70],[-58,70]], [[-58,70],[-85.8,73]]
 ];
 // Open gate leaves are stylized at the broad exterior approaches; the exact
 // width and disposition of gates outside Matta are not visible in the sources.
-export const exteriorGateBreaks=[[[-65,-68],[-59,-68]],[[92,-5],[92,1]],[[45,70],[39,70]]];
+export const exteriorGateBreaks=[[[92,-5],[92,1]],[[45,70],[39,70]]];
 const serviceSpecs={
  '-2':{face:69.6,depth:3.0,limit:38.05},
  '2':{face:70.65,depth:3.0,limit:38.05},
@@ -51,7 +51,7 @@ export function addExteriorDetails(T,scene,passages,{S,put,beam,world,mat,concre
  for(const [A,B] of exteriorBoundary){
   const length=Math.hypot(B[0]-A[0],B[1]-A[1]),dx=(B[0]-A[0])/length,dz=(B[1]-A[1])/length,rot=-Math.atan2(dz,dx);
   const P=(t,y)=>[A[0]+dx*t,y,A[1]+dz*t];
-  const pacifico=A[1]===-68&&B[1]===-68&&A[0]>=-59;
+  const pacifico=A[1]===-68&&B[1]===-68&&A[0]>=-62;
   const n=Math.ceil(length/2.7),w=length/n;
   for(let i=0;i<n;i++){
    const a=i*w,b=(i+1)*w,c=(a+b)/2;

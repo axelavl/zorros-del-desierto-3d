@@ -461,7 +461,7 @@ test('Exterior: service fronts leave existing passage mouths clear and boundary 
   const x=a[0]+(b[0]-a[0])*j/20,z=a[1]+(b[1]-a[1])*j/20;
   assert.equal(overlapsRoad(x,z),false);
  }
- assert.equal(exteriorGateBreaks.length,3);
+ assert.equal(exteriorGateBreaks.length,2); // Pacífico now has its dedicated three-portal entry.
  const check=(x,y,z,w,h,d)=>assert.ok([x,y,z,w,h,d].every(Number.isFinite)&&Math.min(w,h,d)>0);
  const m={},world=(side,u,y,v)=>Math.abs(side)===2?[Math.sign(side)*v,y,u]:[u,y,Math.sign(side)*v];
  const built=addExteriorDetails(null,null,passages,{S:(side,u,y,v,w,h,d)=>check(u,y,v,w,h,d),put:(m,x,y,z,w,h,d)=>check(x,y,z,w,h,d),beam:(a,b,w)=>assert.ok(w>0&&Math.hypot(...a.map((x,i)=>x-b[i]))>0),world,mat:()=>m,concrete:m,steel:m,corridorLamp:m});
@@ -767,4 +767,36 @@ test('R82 motion is shared by coarse and detailed instanced crowd shaders',()=>{
  assert.equal(shader.uniforms.uCrowdTime,time);assert.equal(shader.uniforms.uCrowdMotion,motion);
  assert.match(shader.vertexShader,/zddCore/);assert.match(shader.vertexShader,/USE_INSTANCING/);
  assert.match(shader.vertexShader,/zddStanding/);
+});
+
+import {PACIFICO_BOX_LAYOUT,pacificoRooms} from '../src/pacifico-boxes.js';
+import {pacificoEntrance,pacificoEntranceViews,addPacificoEntrance} from '../src/pacifico-entrance.js';
+test('R83: press and hospitality modules are distinct and end before the lateral exits',()=>{
+ const q=PACIFICO_BOX_LAYOUT,rooms=pacificoRooms();
+ assert.ok(q.half<q.deckHalf&&q.deckHalf<51.45-10);
+ assert.equal(rooms.filter(r=>r.kind==='palco').length,6);
+ assert.equal(rooms.filter(r=>r.kind==='radio').length,8);
+ assert.equal(rooms.filter(r=>r.kind==='tv').length,2);
+ for(const r of rooms){
+  assert.ok(r.a>=-q.half&&r.b<=q.half&&r.w>4);
+  if(r.kind==='palco')assert.ok(Math.abs(r.u)+r.w/2<=q.centralHalf+1e-8);
+  else assert.ok(Math.abs(r.u)-r.w/2>=q.centralHalf-1e-8);
+  assert.ok(r.b<=-q.gap||r.a>=q.gap);
+ }
+ for(let i=1;i<rooms.length;i++)assert.ok(rooms[i-1].b<=rooms[i].a+1e-8);
+ const rng=i=>.6,people=ambienceLayout(55.92,10.76,[],rng);
+ assert.ok(people.filter(p=>p.role==='suite').every(p=>rooms.some(r=>r.kind==='palco'&&p.u>r.a&&p.u<r.b)));
+});
+test('R83: Pacifico entrance replaces the diagonal fence without overlapping the road',()=>{
+ const q=pacificoEntrance,{a,b}=q,boxes=[],beams=[];
+ assert.ok(exteriorBoundary.some(([A,B])=>A.every((v,i)=>v===a[i])||B.every((v,i)=>v===a[i])));
+ assert.ok(exteriorBoundary.some(([A,B])=>A.every((v,i)=>v===b[i])||B.every((v,i)=>v===b[i])));
+ for(let j=0;j<=20;j++)assert.equal(overlapsRoad(a[0]+(b[0]-a[0])*j/20,a[1]+(b[1]-a[1])*j/20),false);
+ assert.ok(!exteriorBoundary.some(([A,B])=>Math.hypot(A[0]-a[0],A[1]-a[1])+Math.hypot(B[0]-b[0],B[1]-b[1])<.01));
+ const stats=addPacificoEntrance({put:(m,x,y,z,w,h,d)=>boxes.push({m,x,y,z,w,h,d}),beam:(a,b,w)=>beams.push({a,b,w}),mat:c=>c,concrete:'concrete',steel:'steel',corridorLamp:'light'});
+ assert.equal(stats.windows,6);assert.equal(stats.publicGates,3);assert.equal(stats.pierCount,4);assert.equal(stats.serviceGate,1);
+ assert.ok(stats.length>29&&stats.length<34&&boxes.length>200&&beams.length>=8);
+ for(const box of boxes)assert.ok([box.x,box.y,box.z,box.w,box.h,box.d].every(Number.isFinite)&&Math.min(box.w,box.h,box.d)>0);
+ assert.equal(boxes.filter(b=>b.m===0x3c3d3b&&b.w===.40&&b.h===.22).length,6);
+ for(const v of Object.values(pacificoEntranceViews))assert.ok(v.p.every(Number.isFinite)&&v.t.every(Number.isFinite));
 });

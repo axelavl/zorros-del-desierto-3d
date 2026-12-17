@@ -10,7 +10,7 @@ import {roads,junctions,segments,nearJunction,overlapsRoad,streetRibbon,exterior
 export function addSurroundings(T,scene,rng){
  const dummy=new T.Object3D(),up=new T.Vector3(0,1,0),color=new T.Color();
  // Explicit trees from v2.11 (including planter, Matta/Bilbao, recreation area).
- const trees=[[-63,44,10.5],[-80,67,10.8],[-78,73,9.6],[-80,30,9.2],[-82,23,8],[-90.5,74,5.4],[-90.5,24,5],[-51,124,5.6],[-34,128,5.5],[-15,136,6],[3,136,4.8],[20,136,5.3],[50,126,6],[-58,95,7],[-74,92,6],[63,98,6],[140,57,5],[128,107,5]];
+ const trees=[[-63,44,10.5],[-80,67,10.8],[-78,73,9.6],[-80,30,9.2],[-82,23,8],[-86.3,-50.6,6.1],[-85.7,-47.8,5.5],[-63.8,-64.3,7.5],[-90.5,74,5.4],[-90.5,24,5],[-51,124,5.6],[-34,128,5.5],[-15,136,6],[3,136,4.8],[20,136,5.3],[50,126,6],[-58,95,7],[-74,92,6],[63,98,6],[140,57,5],[128,107,5]];
  // Replace the uniform procedural ring with clusters from the aerial material.
  for(const tree of neighborhoodTrees)if(!overlapsRoad(tree[0],tree[1],0,0,.08)&&trees.every(t=>Math.hypot(t[0]-tree[0],t[1]-tree[1])>3.5))trees.push(tree);
  const crowns=[],branches=[];

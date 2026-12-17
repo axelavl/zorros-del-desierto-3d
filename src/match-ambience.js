@@ -1,3 +1,4 @@
+import {pacificoRooms} from './pacifico-boxes.js';
 import {southOccupancy,southStanding} from './south-support.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 // Illustrative match-day distribution; no attendance or staffing estimate.
@@ -28,8 +29,8 @@ export function bannerSlot(side,u,w,accesses,minimum=3.0){
 export function ambienceLayout(cv,cy,accesses,rng){
  const people=[];
  // Stand on the existing suite slab, in front of worktops, clear of mullions.
- for(let i=0;i<20;i++){
-  const center=-49+i*5.15;
+ for(const [i,room] of pacificoRooms().filter(r=>r.kind==='palco').entries()){
+  const center=room.u;
   if(rng(i+2300)<.23)continue;
   const n=1+Math.floor(rng(i+2400)*3);
   for(let j=0;j<n;j++)people.push({role:'suite',side:-1,u:center+[-1.48,.12,1.48][j],y:cy-.88,v:cv-(j===1?.65:1.05),variant:Math.floor(rng(i*3+j+2500)*3)});
