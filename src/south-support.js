@@ -92,8 +92,10 @@ export function applyCrowdMovement(shader,time,motion){
   vec2 zddCell=floor(instanceMatrix[3].xz/3.4);
   float zddPhase=dot(zddCell,vec2(.69,1.13))+dot(instanceMatrix[3].xz,vec2(.07,.11));
   float zddWeight=smoothstep(.45,1.28,position.y);
-  transformed.x+=zddWeight*.024*sin(uCrowdTime*1.8+zddPhase);
-  transformed.z+=zddWeight*.018*sin(uCrowdTime*2.1+zddPhase*.8);
+  float zddPerson=fract(sin(dot(instanceMatrix[3].xyz,vec3(12.9898,7.153,78.233)))*43758.5453);
+  float zddIndividual=zddPerson*6.283185;
+  transformed.x+=zddWeight*(.017*sin(uCrowdTime*1.8+zddPhase)+.013*sin(uCrowdTime*(.73+zddPerson*.41)+zddIndividual));
+  transformed.z+=zddWeight*(.012*sin(uCrowdTime*2.1+zddPhase*.8)+.011*sin(uCrowdTime*1.2+zddIndividual));
   // South is negative X, lateral coordinate is Z. A rhythmic central block
   // fades into independent swaying toward both outer corners.
   float zddSouth=1.-step(-57.,instanceMatrix[3].x);

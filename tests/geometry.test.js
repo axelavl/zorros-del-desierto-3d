@@ -712,7 +712,7 @@ test('R80 grass GLSL does not use the reserved tessellation qualifier patch',()=
  material.onBeforeCompile(shader);
  assert.doesNotMatch(shader.fragmentShader,/\bpatch\b/);
  assert.match(shader.fragmentShader,/\bzddPatch\b/);
- assert.equal(material.customProgramCacheKey(),'zdd-weather-r80-grass');
+ assert.equal(material.customProgramCacheKey(),'zdd-weather-r88-grass');
 });
 
 import {overviewPose,overviewSectors,pickOverviewSector} from '../src/overview-navigation.js';
@@ -883,4 +883,40 @@ test('R87: broadcast detail stays inside 8 radio and 2 TV cabins, not the contin
  }
  assert.deepEqual(counts,{radio:8,tv:2});
  const v=broadcastView(cabins,11,51);assert.ok(cabins.some(r=>r.kind==='radio'&&v.p[0]>r.a&&v.p[0]<r.b));assert.ok(v.t[2]>v.p[2]);
+});
+
+import {passageLightPools,pacificoLightPools,concourseLightProfile} from '../src/concourse-lighting.js';
+import {pitchLightEstimate,haloFacing} from '../src/twilight.js';
+test('R88: corridor light pools stay on real landings and individual treads',()=>{
+ const rows=Array.from({length:21},(_,r)=>andesRow(plan.andes,r)),passages=openPassages(rows,pacificAccess(plan.pacifico),G);
+ const pools=[...passageLightPools(passages),...pacificoLightPools(passages[-1],4.15,54.1,55.25)];
+ assert.ok(pools.length>100&&pools.some(p=>p.kind==='passage')&&pools.some(p=>p.kind==='rear')&&pools.some(p=>p.kind==='vip'));
+ for(const p of pools){
+  assert.ok([p.u,p.y,p.v,p.w,p.d,p.gain].every(Number.isFinite)&&p.w>0&&p.d>0);
+  assert.ok(p.u-p.w/2>=p.l&&p.u+p.w/2<=p.h&&p.v-p.d/2>=p.from-1e-8&&p.v+p.d/2<=p.to+1e-8,JSON.stringify(p));
+  if(p.kind==='step')assert.ok(p.d<.28);
+ }
+ assert.ok(concourseLightProfile('night')>concourseLightProfile('evening')&&concourseLightProfile('day')===0);
+});
+test('R88: aimed paired masts more evenly illuminate pitch and fade exterior glare',()=>{
+ const banks=[-1,1].flatMap(side=>[-40.5,-13.5,13.5,40.5].map(u=>({side,u,y:side===-1?24.43:24.59,z:side*(side===-1?56.82:55.74)})));
+ const points=Array.from({length:21},(_,i)=>-50+i*5).flatMap(x=>Array.from({length:17},(_,j)=>[x,-32+j*4]));
+ const before=pitchLightEstimate(banks,points,{intensity:8700,angle:.64,penumbra:.62},(side,u)=>[u*.84,.12,-Math.sign(side)*4]);
+ const after=pitchLightEstimate(banks,points,floodlightProfile('night'));
+ assert.ok(after.uniformity>before.uniformity*1.30,JSON.stringify({before,after}));
+ assert.ok(after.min>before.min&&after.max<before.max*1.15);
+ for(const side of [-1,1]){
+  assert.equal(haloFacing(side,[0,22,side*55],[0,1,side*75]),0);
+  assert.ok(haloFacing(side,[0,22,side*55],[0,1,0])>.90);
+ }
+});
+
+import {fanClothingStyle,fanClothingTone} from '../src/fan-clothing.js';
+test('R88: supporter apparel has varied original fabric details without changing geometry',()=>{
+ assert.ok(new Set(Array.from({length:16},(_,i)=>fanClothingStyle(i))).size>=5);
+ for(let k=0;k<16;k++)for(let x=-1;x<=1;x+=.2)for(let y=-1;y<=1;y+=.2){
+  const f=fanClothingTone(k,x,y,.6);assert.ok(f>=.5&&f<=1&&Number.isFinite(f));
+ }
+ assert.ok(fanClothingTone(5,0,0,.8)<fanClothingTone(5,.55,0,.8));
+ assert.ok(fanClothingTone(7,.85,0,.4)<fanClothingTone(7,.35,0,.4));
 });

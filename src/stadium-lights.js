@@ -1,4 +1,4 @@
-import {floodlightProfile,floodlightTarget} from './twilight.js';
+import {floodlightProfile,floodlightTarget,haloFacing} from './twilight.js';
 // Lighting inspired by the supplied night photos: four pairs per long stand.
 // No third-party photographic assets; the glare is a generated optical approximation.
 export function createStadiumLights(T,scene){
@@ -15,10 +15,10 @@ export function createStadiumLights(T,scene){
   light.position.set(u,y-.45,sign*(v-.9));light.target.position.set(...floodlightTarget(side,u));
   light.castShadow=false;group.add(light,light.target);lights.push(light);
  }
- function glow(p){const sprite=new T.Sprite(glowMat);sprite.position.set(...p);sprite.scale.set(3.3,3.3,1);group.add(sprite);emitters.push(sprite)}
+ function glow(p){const sprite=new T.Sprite(glowMat.clone());sprite.position.set(...p);sprite.scale.set(3.3,3.3,1);group.add(sprite);emitters.push(sprite)}
  function refresh(){
   const night=mode==='night',p=floodlightProfile(mode);glowMat.opacity=p.haloOpacity;
- for(const sprite of emitters)sprite.scale.set(p.haloSize,p.haloSize,1);
+ for(const sprite of emitters){sprite.scale.set(p.haloSize*.84,p.haloSize*1.15,1);sprite.material.opacity=p.haloOpacity;}
  for(const light of lights){light.intensity=p.intensity;light.angle=p.angle;light.penumbra=p.penumbra;light.castShadow=false;}
   // Two representative banks supply cached architectural shadow maps at HD.
   // Avoid rendering eight independent shadow maps on a phone.
@@ -28,5 +28,11 @@ export function createStadiumLights(T,scene){
  }
  function setActive(active,m='night'){group.visible=active;mode=m;refresh();}
  function setQuality(q){quality=q;refresh();}
- return {pair,glow,setActive,setQuality,lights,emitters};
+ function updateView(camera){
+  if(!group.visible)return;
+  const eye=camera.position.toArray(),p=floodlightProfile(mode);
+  for(const sprite of emitters){const a=sprite.position.toArray();sprite.material.opacity=p.haloOpacity*haloFacing(Math.sign(a[2]),a,eye);}
+ }
+ return {pair,glow,setActive,setQuality,updateView,lights,emitters};
 }
+

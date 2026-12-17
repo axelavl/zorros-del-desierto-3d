@@ -29,12 +29,17 @@ export function weatherMaterial(material,kind,detail={value:1},roofBounce={value
  grass:`
  vec2 p=vZddWorld.xz;
  float broad=zddNoise(p*.24),zddPatch=zddNoise(p*.91);
- diffuseColor.rgb*=mix(vec3(.87,.91,.81),vec3(1.08,1.08,1.04),broad*.72+zddPatch*.28);
+ float fieldMottle=zddNoise(p*.48+vec2(27.1,8.4));
+ diffuseColor.rgb*=mix(vec3(.87,.91,.81),vec3(1.08,1.08,1.04),broad*.63+zddPatch*.25+fieldMottle*.12);
+ // Soft uneven growth, veering from green to warm straw rather than sharp dirt marks.
+ float sparse=smoothstep(.66,.88,fieldMottle*.73+zddPatch*.27);
+ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,.97,.72),sparse*.17);
  if(uZddDetail>.5){
   float fine=zddGrain(p,9.),micro=zddGrain(p,43.);
   // Stretched blade pattern in world metres, filtered at grazing angles.
   float blade=zddGrain(vec2(p.x*.28,p.y),56.);
-  diffuseColor.rgb*=(.89+.22*fine)*(.94+.12*micro)*(.94+.12*blade);
+  float thatch=zddGrain(vec2(p.x*.85,p.y*1.15),4.6);
+  diffuseColor.rgb*=(.89+.22*fine)*(.94+.12*micro)*(.94+.12*blade)*(.96+.08*thatch);
   float dry=smoothstep(.58,.91,broad*.65+zddNoise(p*1.23)*.35);
   diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.10,1.02,.83),dry*.21);
  }
@@ -42,7 +47,9 @@ export function weatherMaterial(material,kind,detail={value:1},roofBounce={value
  vec2 goalDistance=vec2((abs(p.x)-49.)/6.,p.y/8.);
  float goal=exp(-dot(goalDistance,goalDistance));
  float middle=exp(-dot(p,p)/66.);
- float wear=(goal*.60+middle*.25)*smoothstep(.30,.86,zddNoise(p*.48));
+ vec2 zddTouchline=vec2((abs(p.y)-33.2)/1.6,p.x/20.);
+ float sideline=exp(-dot(zddTouchline,zddTouchline));
+ float wear=(goal*.60+middle*.25+sideline*.22)*smoothstep(.30,.86,fieldMottle);
  float insidePitch=(1.-smoothstep(51.5,53.,abs(p.x)))*(1.-smoothstep(33.,34.5,abs(p.y)));
  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.08,.97,.79),wear*.30*insidePitch);
  `,
@@ -84,6 +91,11 @@ export function weatherMaterial(material,kind,detail={value:1},roofBounce={value
  `
  };
  shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+(effects[kind==='roof'?'rust':kind]||effects.concrete));
+ if(kind==='grass'){
+  shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+   // A slightly more satin-looking dense leaf surface; keep the field matte.
+   roughnessFactor=clamp(roughnessFactor*(.95+.09*fieldMottle),.64,1.);`);
+ }
  if(kind==='concrete'){
   // Macros are scoped to the Three shader chunks, so their varying declarations
   // remain unchanged. The tangent frame must use exactly the same metric UV.
@@ -109,7 +121,7 @@ export function weatherMaterial(material,kind,detail={value:1},roofBounce={value
  }`);
  }
  };
- material.customProgramCacheKey=()=> 'zdd-weather-r80-'+kind;
+ material.customProgramCacheKey=()=> 'zdd-weather-r88-'+kind;
  material.needsUpdate=true;
 }
 

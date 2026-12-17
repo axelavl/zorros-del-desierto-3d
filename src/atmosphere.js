@@ -1,3 +1,4 @@
+import {fanClothingTone} from './fan-clothing.js';
 import {loadCrest,drawCrest} from './club-branding.js';
 import { southFront, southBanners } from './south-front.js';
 import { addMatchDetails } from './match-details.js';
@@ -129,7 +130,7 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen,
  const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.88});
  const crowdTime={value:0},crowdMotion={value:1};
  material.onBeforeCompile=shader=>applyCrowdMovement(shader,crowdTime,crowdMotion);
- material.customProgramCacheKey=()=> 'zdd-crowd-motion-r82';
+ material.customProgramCacheKey=()=> 'zdd-crowd-motion-r88';
  const seatedVariants=10,variants=16,geoms=[],v3=(a)=>new T.Vector3(...a),up=new T.Vector3(0,1,0),color=new T.Color();
  function groundGeometry(g,standing,vip=false){
  if(!g)throw Error('Invalid spectator geometry');
@@ -141,13 +142,13 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen,
  function model(k,detail,vip=false){
  const near=detail===2,far=detail===0,standing=k>=seatedVariants;
  const parts=[],shirt=shirts[k%shirts.length],skin=skins[k%skins.length],pants=trousers[k%4],hair=k%5===0?0x5a4131:0x292423;
- function add(g,p,s,c,q){g.scale(...s);if(q)g.applyQuaternion(q);g.translate(...p);const attr=g.getAttribute('position'),colors=new Float32Array(attr.count*3);color.set(c);for(let i=0;i<attr.count;i++){let f=.94+.06*(attr.getY(i)>0?1:0);colors.set([color.r*f,color.g*f,color.b*f],i*3)}g.setAttribute('color',new T.BufferAttribute(colors,3));parts.push(g)}
- function ell(p,s,c){add(new T.SphereGeometry(1,near?14:far?5:8,near?10:far?3:5),p,s,c)}
+ function add(g,p,s,c,q,clothing=false){g.scale(...s);if(q)g.applyQuaternion(q);g.translate(...p);const attr=g.getAttribute('position'),colors=new Float32Array(attr.count*3);color.set(c);for(let i=0;i<attr.count;i++){let f=.94+.06*(attr.getY(i)>0?1:0);if(clothing)f*=fanClothingTone(k,(attr.getX(i)-p[0])/s[0],(attr.getY(i)-p[1])/s[1],(attr.getZ(i)-p[2])/s[2]);colors.set([color.r*f,color.g*f,color.b*f],i*3)}g.setAttribute('color',new T.BufferAttribute(colors,3));parts.push(g)}
+ function ell(p,s,c,clothing=false){add(new T.SphereGeometry(1,near?14:far?5:8,near?10:far?3:5),p,s,c,null,clothing)}
  function limb(a,b,r1,r2,c){const A=v3(a),B=v3(b),d=B.clone().sub(A);const g=new T.CylinderGeometry(r2,r1,d.length(),near?10:far?4:6,1);add(g,A.clone().add(B).multiplyScalar(.5).toArray(),[1,1,1],c,new T.Quaternion().setFromUnitVectors(up,d.normalize()))}
  const height=.86+.14*rng(k+5),shoulder=.145+.038*rng(k+60);
  if(standing){
  const h=height,cheer=k%3===0,oneArm=k%3===1;
- ell([0,1.29*h,0],[shoulder,.25*h,.105],shirt);
+ ell([0,1.29*h,0],[shoulder,.25*h,.105],shirt,!far);
  ell([0,1.68*h,.012],[.085,.115,.086],skin);
  ell([0,1.74*h,-.008],[.092,.068,.092],hair);
  if(near){ell([0,1.665*h,.094],[.023,.029,.022],skin);for(const sign of [-1,1]){ell([sign*.031,1.699*h,.09],[.011,.006,.004],0x49382d);ell([sign*.086,1.67*h,.01],[.014,.024,.018],skin);}ell([0,1.635*h,.091],[.022,.004,.005],0x82543f);}
@@ -167,7 +168,7 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen,
  const g=mergeGeometries(parts,false);parts.forEach(p=>p.dispose());return groundGeometry(g,true);
  }
  // +Z faces pitch. Legs extend forwards from hips, feet remain on tread.
- ell([0,.66*height,-.025],[shoulder,.235*height,.105],shirt);
+ ell([0,.66*height,-.025],[shoulder,.235*height,.105],shirt,!far);
  if(!far){ell([0,.83*height,.056],[.068,.030,.028],k%3===0?0x242629:shirt);if(k%3===1)ell([0,.69*height,.079],[.092,.024,.020],0xeee8df);}
  ell([0,.43,-.018],[.155,.11,.12],pants);
  if(!far)ell([0,.86*height,.005],[.056,.075,.055],skin);
@@ -196,7 +197,7 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen,
    vec3 skinTone=mix(color*vec3(.65,.62,.59),min(color*vec3(1.28,1.22,1.17),vec3(1.)),skinVariation);
    vColor=zddShirt<-.5?skinTone:mix(color,instanceColor,zddShirt);
    #endif`);
- };distantMaterial.customProgramCacheKey=()=> 'zdd-crowd-distant-r82';
+ };distantMaterial.customProgramCacheKey=()=> 'zdd-crowd-distant-r88';
  function silhouette(pose,vip=false){
   const parts=[],standing=pose!==0;
   function part(g,x,y,z,w,h,d,c,shirt=0){
@@ -212,7 +213,7 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen,
   part(new T.SphereGeometry(1,5,3),0,standing?1.68:.99,.015,.090,.116,.090,skin,-1);
   part(new T.SphereGeometry(1,5,3),0,standing?1.735:1.045,-.016,.093,.058,.092,0x302822);
   for(const sign of [-1,1]){
-   if(standing){box(sign*.083,.53,.015,.13,.96,.13,black);box(sign*.20,pose===2?1.66:1.19,.045,.10,pose===2?.51:.32,.12,0xffffff,1);if(pose===2)part(new T.SphereGeometry(1,5,3),sign*.20,1.94,.045,.047,.056,.048,skin,-1);}
+   if(standing){box(sign*.083,.53,.015,.13,.96,.13,black);box(sign*.20,pose===2?1.66:1.19,.045,.10,pose===2?.51:.32,.12,0xffffff,1);if(pose===1)part(new T.SphereGeometry(1,5,3),sign*.20,1.02,.096,.043,.064,.045,skin,-1);if(pose===2)part(new T.SphereGeometry(1,5,3),sign*.20,1.94,.045,.047,.056,.048,skin,-1);}
    else{box(sign*.095,.36,.13,.13,.16,.28,black);box(sign*.105,.185,.275,.09,.28,.09,black);box(sign*.105,.038,.32,.12,.076,.19,black);box(sign*.18,.57,.025,.10,.25,.12,0xffffff,1);}
   }
   if(!standing)box(0,.43,-.015,.29,.22,.21,black);

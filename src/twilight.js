@@ -35,6 +35,25 @@ export function paintTwilight(ctx,width,height,mode){
  ctx.putImageData(im,0,0);
 }
 export function floodlightProfile(mode){
- return mode==='night'?{intensity:8700,angle:.64,penumbra:.62,haloOpacity:.82,haloSize:5.4}:{intensity:4300,angle:.64,penumbra:.62,haloOpacity:.46,haloSize:3.1};
+ return mode==='night'?{intensity:9400,angle:.70,penumbra:.72,haloOpacity:.73,haloSize:4.8}:{intensity:4500,angle:.70,penumbra:.72,haloOpacity:.40,haloSize:3.0};
 }
-export function floodlightTarget(side,u){return [u*.84,.12,-Math.sign(side)*4];}
+export function floodlightTarget(side,u){return [u*1.08,.12,-Math.sign(side)*18];}
+
+
+// Relative irradiance estimator for regression of distribution, not measured lux.
+// Includes distance, cone falloff and ground incidence; ignores roof occlusion.
+export function pitchLightEstimate(banks,points,profile,target=floodlightTarget){
+ const values=points.map(([x,z])=>banks.reduce((sum,b)=>{
+  const [tx,ty,tz]=target(b.side,b.u),dx=x-b.u,dy=.16-b.y,dz=z-b.z,d=Math.hypot(dx,dy,dz);
+  const ax=tx-b.u,ay=ty-b.y,az=tz-b.z,len=Math.hypot(ax,ay,az);
+  const cos=(dx*ax+dy*ay+dz*az)/(d*len);
+  const t=clamp((cos-Math.cos(profile.angle))/(Math.cos(profile.angle*(1-profile.penumbra))-Math.cos(profile.angle)));
+  return sum+profile.intensity*t*t*(3-2*t)*(-dy/d)/(d*d);
+ },0));
+ return {min:Math.min(...values),max:Math.max(...values),mean:values.reduce((a,b)=>a+b,0)/values.length,uniformity:Math.min(...values)/Math.max(...values)};
+}
+export function haloFacing(side,position,eye){
+ const dx=eye[0]-position[0],dy=eye[1]-position[1],dz=eye[2]-position[2],d=Math.hypot(dx,dy,dz)||1;
+ const t=clamp((-Math.sign(side)*dz/d-.015)/.52);
+ return t*t*(3-2*t);
+}
