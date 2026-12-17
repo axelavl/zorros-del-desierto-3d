@@ -1,3 +1,4 @@
+import {serviceFixtureMaterials,furnishServiceRoom} from './pacifico-services.js';
 // Architectural reconstruction based on the public project animation at 22–28 s,
 // the supplied aerial footage and the built Sur frontage. The full boundary
 // and service assignments are illustrative where photographs do not show them.
@@ -38,7 +39,7 @@ const serviceSpecs={
  '-2':{face:69.6,depth:3.0,limit:38.05},
  '2':{face:70.65,depth:3.0,limit:38.05},
  '1':{face:53.16,depth:2.15,limit:54.40},
- '-1':{face:53.10,depth:1.7,limit:54.40}
+ '-1':{face:53.10,depth:2.35,limit:54.40}
 };
 export function exteriorServiceBays(passages){
  const result=[];
@@ -144,14 +145,14 @@ export function addExteriorDetails(T,scene,passages,{S,put,beam,world,mat,concre
    for(let j=.14;j<L/2;j+=.14)beam(P(j,.23),P(j,1.95),.025,pale);
   }
  }
- const bays=exteriorServiceBays(passages),signs=[];
+ const bays=exteriorServiceBays(passages),signs=[],furniture=serviceFixtureMaterials(mat,steel,corridorLamp);let pacificoServiceFurnishings=0;
  for(const {side,a,b,face,depth,kind} of bays){
-  const u=(a+b)/2,w=b-a,base=.19,h=side===-1?2.0:2.55;
+  const u=(a+b)/2,w=b-a,base=side===-1?.07:.19,h=side===-1?2.10:2.55;
   const C=(x,y,v,W,H,D,m=concrete,shadow=true)=>S(side,x,y,v,W,H,D,m,shadow);
   // Recessed rooms modeled as separated wall and canopy surfaces, not painted
   // over the passages. Public-facing entries are seen behind structural piers.
   C(u,base-.08,face-depth/2,w,.16,depth+.24,concrete);
-  C(u,base+h+.07,face-depth/2,w,.14,depth,plaster);
+  C(u,base+h+.07,face-depth/2,w,.14,side===-1?depth+.20:depth,plaster);
   C(u,base+h/2,face-depth,w,h,.14,plaster);
   for(const x of [a+.08,b-.08])C(x,base+h/2,face-depth/2,.16,h,depth,orange);
   if(kind==='wc'){
@@ -171,8 +172,13 @@ export function addExteriorDetails(T,scene,passages,{S,put,beam,world,mat,concre
    C(u,(base+h+top)/2,face,w,base+h-top,.15,orange);
    for(const x of [a+(w-opening)/4,b-(w-opening)/4])C(x,(top+sill)/2,face,(w-opening)/2,top-sill,.15,orange);
    // Dark recessed rolling shutter and a projecting continuous orange counter.
-   C(u,(top+sill)/2,face-.14,opening,top-sill,.06,dark);
-   if(!gallery)for(let y=sill+.055;y<top-.03;y+=.105)C(u,y,face-.103,opening-.04,.014,.018,counter,false);
+   if(side===-1){
+    C(u,top-.15,face-.14,opening,.30,.06,dark);
+    for(let y=top-.27;y<top-.03;y+=.09)C(u,y,face-.103,opening-.04,.014,.018,counter,false);
+   }else{
+    C(u,(top+sill)/2,face-.14,opening,top-sill,.06,dark);
+    if(!gallery)for(let y=sill+.055;y<top-.03;y+=.105)C(u,y,face-.103,opening-.04,.014,.018,counter,false);
+   }
    if(gallery){
     for(let j=1;j<3;j++)C(u-opening/2+j*opening/3,(top+sill)/2,face-.065,.045,top-sill,.065,orange,false);
     for(let x=a+.45;x<b-.25;x+=.8)beam(world(side,x,base+h+.13,face-.22),world(side,x,base+h+.91,face-.83),.035,fixture);
@@ -183,6 +189,7 @@ export function addExteriorDetails(T,scene,passages,{S,put,beam,world,mat,concre
    C(u,top+.025,face+.18,opening*.64,.035,.075,corridorLamp,false);
   }
   C(u,base+.065,face+.08,w-.04,.13,.03,dark,false);
+  if(side===-1)pacificoServiceFurnishings+=furnishServiceRoom(C,{a,b,front:face,back:face-depth,base,height:h,kind},furniture);
  }
  // Floor expansion joints and clear approaches to the direct flights.
  for(const side of [1,2,-2]){
@@ -248,7 +255,7 @@ export function addExteriorDetails(T,scene,passages,{S,put,beam,world,mat,concre
   for(const s of signs){const mesh=new T.Mesh(new T.PlaneGeometry(.42,.74),material);mesh.position.set(...world(s.side,s.u,s.y,s.v));mesh.rotation.y=s.side===-1?Math.PI:s.side===2?Math.PI/2:s.side===-2?-Math.PI/2:0;scene.add(mesh);}
  }
  const parking=addReferenceParking(T,scene,{put,mat});
- return {parking,fencePanels:panels,fencePosts:fence.posts.length,pacificoFencePanels,pacificoSpearTips:spearTips.length,pacificoPlanters:pacificoTrees.length,serviceBays:bays.length,restroomFronts:signs.length,commercialFronts:bays.length-signs.length,northTicketWindows:ticket.windows,stairGates};
+ return {pacificoServiceFurnishings,parking,fencePanels:panels,fencePosts:fence.posts.length,pacificoFencePanels,pacificoSpearTips:spearTips.length,pacificoPlanters:pacificoTrees.length,serviceBays:bays.length,restroomFronts:signs.length,commercialFronts:bays.length-signs.length,northTicketWindows:ticket.windows,stairGates};
 }
 export const exteriorDetailViews={
  escalerasAndes:{name:'Andes · escalera directa a tribuna',p:[-9.36,1.73,62.1],t:[-9.36,2.5,53.7]},

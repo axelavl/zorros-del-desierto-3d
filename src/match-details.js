@@ -1,33 +1,50 @@
-import {advertising,paintAdvertising,loadCrest,drawCrest} from './club-branding.js';
-import { andesFrontCenters } from './andes-layout.js';
+import {advertising,advertisingAtlas,advertisingTile,paintAdvertising,loadCrest,drawCrest} from './club-branding.js';
+import {advertisingLayout} from './advertising-layout.js';
 import {isStanding} from './match-ambience.js';
 import {selectGalleryFlags} from './south-support.js';
 // Sponsor names from the reference images, independently typeset; positions illustrative.
-export function addMatchDetails(T,scene,group,renderer,fans,world,rng){
- const boards=new T.Group();group.add(boards);
- const labels=advertising;
- const atlas=document.createElement('canvas');atlas.width=1024;atlas.height=2048;const ctx=atlas.getContext('2d');
+export function addMatchDetails(T,scene,group,renderer,fans,world,rng,fieldAccesses=[]){
+ const boards=new T.Group();scene.add(boards);
+ const labels=advertising,layout=advertisingLayout(fieldAccesses);
+ const atlas=document.createElement('canvas');atlas.width=advertisingAtlas.width;atlas.height=advertisingAtlas.height;const ctx=atlas.getContext('2d');
  paintAdvertising(ctx);
  const tex=new T.CanvasTexture(atlas);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
  loadCrest().then(crest=>{if(crest){paintAdvertising(ctx,crest);tex.needsUpdate=true;}});
- const positions=[],uv=[],indices=[];
- const dummy=new T.Object3D(),frame=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({color:0x777b75,roughness:.88}),100);
- let count=0;
- for(const side of [-1,1,-2,2]){
- const end=Math.abs(side)===2,len=end?77:112,v=end?55.8:36.25,aisles=end?[-.337,-.12,.12,.337].map(x=>x*len):side===1?[17.5,56.5,95.5,134.5,173.5,212.5].map(n=>(n-114.5)*.48):[16.5,56,95,134.5,173.5,212].map(n=>(n-114.5)*.48);
- for(let u=-len/2+2.8;u<len/2-2.5;u+=5.6){
- if((end?[-26,-9,9,26]:side===1?andesFrontCenters.map(a=>a-2.45):[-42,-24,24,42]).some(a=>Math.abs(u-(a+1.4))<4.5)||aisles.some(a=>Math.abs(u-a)<3.4)||side===-1&&Math.abs(u)<22)continue;
- const w=5.35,h=.72,angle=side===1?Math.PI:side===-1?0:side===2?-Math.PI/2:Math.PI/2;
- const [x,y,z]=world(side,u,.52,v),co=Math.cos(angle),si=Math.sin(angle),id=(count*3+Math.abs(Math.round(u)))%labels.length;
- dummy.position.set(x,y,z);dummy.rotation.set(0,angle,0);dummy.scale.set(w+.04,h+.04,.075);dummy.updateMatrix();frame.setMatrixAt(count,dummy.matrix);
- const base=positions.length/3;
- for(const [dx,dy] of [[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]])positions.push(x+dx*co+.041*si,y+dy,z-dx*si+.041*co);
- const bottom=1-(id*80+78)/atlas.height,top=1-(id*80+2)/atlas.height;uv.push(.003,bottom,.997,bottom,.997,top,.003,top);indices.push(base,base+1,base+2,base,base+2,base+3);count++;
+ const positions=[],uv=[],indices=[],parts=[],dummy=new T.Object3D(),up=new T.Vector3(0,1,0);
+ function part(p,scale,yaw,color,q){
+  parts.push({p,scale,yaw,color,q});
  }
+ function rod(A,B,w,color){
+  const a=new T.Vector3(...A),b=new T.Vector3(...B),d=b.clone().sub(a),q=new T.Quaternion().setFromUnitVectors(up,d.clone().normalize());
+  part(a.add(b).multiplyScalar(.5).toArray(),[w,d.length(),w],0,color,q);
  }
- frame.count=count;frame.computeBoundingSphere();frame.receiveShadow=true;boards.add(frame);
+ // Every panel is an individual thin cabinet, with rolled edges, steel
+ // rear uprights, diagonal ground braces and feet. Shared instanced batch.
+ for(const [count,{side,u,v,w,h,base}] of layout.entries()){
+  const angle=side===1?Math.PI:side===-1?0:side===2?-Math.PI/2:Math.PI/2;
+  const [x,y,z]=world(side,u,base+h/2,v),co=Math.cos(angle),si=Math.sin(angle);
+  const P=(dx,dy,dz)=>[x+dx*co+dz*si,y+dy,z-dx*si+dz*co];
+  const light=count%3===0?0x8f9693:0x747e7c;
+  part(P(0,0,0),[w,h,.078],angle,light);
+  for(const dy of [-h/2+.022,h/2-.022])part(P(0,dy,-.015),[w,.042,.115],angle,0x979e99);
+  for(const dx of [-w/2+.024,w/2-.024])part(P(dx,0,-.015),[.045,h-.055,.115],angle,0xa4aaa6);
+  for(const dx of [-w*.36,w*.36]){
+   part(P(dx,0,-.065),[.055,h-.08,.065],angle,0x888e89);
+   rod(P(dx,h*.32,-.055),P(dx,-h/2+.018,-.42),.037,0x878d87);
+   part(P(dx,-h/2-.015,-.25),[.13,.04,.45],angle,0x535b56);
+  }
+  const id=(count*5+Math.abs(Math.round(u))+Math.abs(side)*2)%labels.length,tile=advertisingTile(id),b=positions.length/3;
+  const fw=w-.056,fh=h-.046;
+  for(const [dx,dy] of [[-fw/2,-fh/2],[fw/2,-fh/2],[fw/2,fh/2],[-fw/2,fh/2]])positions.push(...P(dx,dy,.041));
+  const l=(tile.x+3)/atlas.width,r=(tile.x+tile.w-3)/atlas.width,t=1-(tile.y+3)/atlas.height,bot=1-(tile.y+tile.h-3)/atlas.height;
+  uv.push(l,bot,r,bot,r,t,l,t);indices.push(b,b+1,b+2,b,b+2,b+3);
+ }
+ const frame=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({color:0xffffff,roughness:.9,metalness:.12}),parts.length),color=new T.Color();
+ parts.forEach(({p,scale,yaw,color:c,q},i)=>{dummy.position.set(...p);q?dummy.quaternion.copy(q):dummy.rotation.set(0,yaw,0);dummy.scale.set(...scale);dummy.updateMatrix();frame.setMatrixAt(i,dummy.matrix);frame.setColorAt(i,color.set(c));});
+ frame.computeBoundingSphere();frame.receiveShadow=true;boards.add(frame);
  const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geometry.setIndex(indices);geometry.computeVertexNormals();
- const signs=new T.Mesh(geometry,new T.MeshStandardMaterial({map:tex,roughness:.85,metalness:0}));signs.receiveShadow=true;boards.add(signs);
+ const signs=new T.Mesh(geometry,new T.MeshStandardMaterial({map:tex,roughness:.89,metalness:0}));signs.receiveShadow=true;boards.add(signs);
+ const count=layout.length;
  // Large animated flags concentrate behind the South goal; smaller groups
  // on either side and throughout the height of the existing gallery.
  const flags=[],flagTextures=[];
@@ -60,7 +77,7 @@ export function addMatchDetails(T,scene,group,renderer,fans,world,rng){
  });
  poleMesh.computeBoundingSphere();
  let last=-Infinity,interval=45;
- return {boards:count,flags:flags.length,southFlags:flags.filter(f=>f.s.side===-2).length,setQuality(q,mobile=false){interval=q==='low'?180:mobile?95:45;},update(t){
+ return {boards:count,boardParts:parts.length,flags:flags.length,southFlags:flags.filter(f=>f.s.side===-2).length,setQuality(q,mobile=false){interval=q==='low'?180:mobile?95:45;},update(t){
  if(t-last<interval)return;last=t;
  for(const f of flags){
   const a=t*.001;f.pivot.rotation.y=f.angle+.40*Math.sin(a*2.1+f.phase)+.18*Math.sin(a*.78+f.phase*2.);

@@ -64,7 +64,7 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen,
  const group=new T.Group();scene.add(group);
  const fans=mapped.concat(gallery).filter((s,i)=>rng(i+414)<occupancy(s));
  const n=fans.length;
- const details=addMatchDetails(T,scene,group,renderer,fans,world,rng);
+ const details=addMatchDetails(T,scene,group,renderer,fans,world,rng,fieldAccesses);
  const ambience=addMatchAmbience(T,group,world,ambienceLayout(cv,cy,fieldAccesses,rng),rng);
  const crowd=buildCrowd(T,group,fans,world,rng);
  const southStats=southCrowdStats(gallery,fans,isStanding,rng),paperRibbons=addSouthRibbons(T,group,rng);

@@ -1,3 +1,4 @@
+import {pacificoServiceLayout,serviceFixtureMaterials,furnishServiceRoom} from './pacifico-services.js';
 // Rear of Pacífico: photograph 99869 and the original architectural views
 // 99871/99872/99873. Dimensions are interpreted within the existing model,
 // not surveyed. All four existing passage axes and numbered seats are retained.
@@ -67,32 +68,53 @@ export function addPacificoRear(T,scene,passages,{S,beam,world,mat,concrete,stee
  C(0,6.58,outer-.25,width,.35,.48);
  C(0,6.02,58.52,width,.095,.095,pipe,false);
  C(0,5.87,58.78,width,.068,.068,pipe,false);
- // The inner orange service enclosure is segmented at passage mouths.
- // The center shifts behind the existing lower VIP rooms.
- const panels=[],restroomMarks=[];
- for(const [l,h] of solid){
-  const cuts=[l,...[-11,11].filter(x=>x>l&&x<h),h];
-  for(let i=1;i<cuts.length;i++){
-   const a=cuts[i-1],b=cuts[i],v=Math.abs((a+b)/2)<11?55.63:54.07;
-   // Wall-mounted service conduit ends at each clear portal. Placement illustrative.
-   if(b-a>.16)C((a+b)/2,floor+2.50,v+.105,b-a-.12,.034,.044,pipe,false);
-   for(let x=a;x<b-.001;x+=2.1){
-    const r=Math.min(x+2.1,b),w=r-x,u=(x+r)/2;
-    C(u,floor+1.33,v,w-.022,2.66,.16,orangeWall);
-    if(w>1.30&&panels.length%3===1){
-     C(u,floor+1.08,v+.096,.92,2.12,.045,door);
-     for(const dx of [-.49,.49])C(u+dx,floor+1.10,v+.124,.036,2.2,.05,trim,false);
-     C(u,floor+2.19,v+.124,1.02,.045,.05,trim,false);
-     C(u-.31,floor+1.04,v+.16,.13,.037,.06,steel,false);
-     if(panels.length%9===1)restroomMarks.push({u,v:v+.127});
-
-    }
-    C(u,floor+.06,v+.09,w-.02,.12,.035,trim,false);
-    panels.push({u,v});
-   }
+ // Complete enclosed service volumes under the stand rather than painted
+ // single walls. The narrow central band remains a technical closure because
+ // the VIP slab/rooms occupy the space immediately behind it.
+ const panels=[],restroomMarks=[],shopMarks=[],serviceRooms=pacificoServiceLayout(q),fm=serviceFixtureMaterials(mat,steel,corridorLamp);
+ const plaster=mat(0xa8a89e,.96),shutter=mat(0x777e78,.82,.14),counter=mat(0xaaa89c,.76,.12);
+ let furnishings=0;
+ for(const r of serviceRooms){
+  const {a,b,front:v,back,base:level,height,kind}=r,w=b-a,u=(a+b)/2,depth=v-back,midV=(v+back)/2;
+  // Continuous floor, roof, full rear and lateral closures. Side joints
+  // end exactly at the room limits, outside every protected passage.
+  C(u,level-.085,midV,w,.17,depth+.14,concrete);
+  C(u,level+height+.065,midV,w,.13,depth+.14,plaster);
+  C(u,level+height/2,back,w,height,.16,plaster);
+  for(const x of [a+.08,b-.08])C(x,level+height/2,midV,.16,height,depth,plaster);
+  if(kind==='technical'){
+   C(u,level+height/2,v,w,height,.16,orangeWall);
+   for(let x=a+.025;x<b;x+=2.1){const e=Math.min(b,x+2.1);C((x+e)/2,level+height/2,v+.087,.012,height-.07,.017,trim,false);}
+   // Steel service hatches face the public corridor, not a fictitious WC.
+   for(let x=a+2.2;x<b-1;x+=4.2){C(x,level+1.08,v+.096,.94,2.12,.045,door);C(x+.30,level+1.04,v+.127,.13,.045,.06,steel,false);}
+  }else if(kind==='wc'){
+   const dw=Math.min(1.0,w*.30),du=u-.28,dh=2.14;
+   for(const [l,h] of [[a,du-dw/2],[du+dw/2,b]])if(h>l)C((l+h)/2,level+height/2,v,h-l,height,.16,orangeWall);
+   C(du,level+(height+dh)/2,v,dw,height-dh,.16,orangeWall);
+   C(du,level+dh/2,v-.015,dw,dh,.13,door);
+   for(const dx of [-dw/2,dw/2])C(du+dx,level+dh/2,v+.09,.054,dh,.06,trim,false);
+   C(du,level+dh,v+.09,dw+.06,.055,.06,trim,false);
+   C(du+.30,level+1.04,v+.09,.13,.037,.06,steel,false);
+   restroomMarks.push({u:du,v:v+.12});
+  }else{
+   const opening=Math.min(w-1.10,w*.75),sill=1.02,top=2.18;
+   C(u,level+sill/2,v,w,sill,.16,orangeWall);
+   C(u,level+(top+height)/2,v,w,height-top,.16,orangeWall);
+   for(const sign of [-1,1])C(u+sign*(w+opening)/4,level+(sill+top)/2,v,(w-opening)/2,top-sill,.16,orangeWall);
+   // Half-raised shutter reveals the recessed counter and shelves behind.
+   C(u,level+top-.18,v-.08,opening,.36,.07,shutter);
+   for(let y=top-.32;y<top-.01;y+=.09)C(u,level+y,v-.039,opening-.03,.013,.018,steel,false);
+   C(u,level+sill,v+.075,opening+.14,.075,.40,counter);
+   for(const sign of [-1,1])C(u+sign*opening/2,level+(sill+top)/2,v+.08,.065,top-sill,.07,trim,false);
+   C(u,level+top+.02,v+.09,opening+.15,.12,.14,trim,false);
+   shopMarks.push({u,v:v+.108,y:level+top+.25});
   }
+  C(u,level+.060,v+.09,w-.02,.12,.035,trim,false);
+  C(u,level+2.50,v+.105,w-.10,.034,.044,pipe,false);
+  furnishings+=furnishServiceRoom(C,r,fm);panels.push(r);
  }
- // Short returns follow the offset around the existing VIP rooms.
+ // Short returns follow the offset around the existing VIP rooms and close
+ // the gap between the two orange enclosure alignments.
  for(const x of [-11,11])C(x,floor+1.33,54.85,.15,2.66,1.56,orangeWall);
  // Concrete portal jambs frame the existing clear openings without narrowing them.
  for(const p of portals){
@@ -228,6 +250,11 @@ export function addPacificoRear(T,scene,passages,{S,beam,world,mat,concrete,stee
   const wt=new T.CanvasTexture(wc);wt.colorSpace=T.SRGBColorSpace;
   const wm=new T.MeshStandardMaterial({map:wt,transparent:true,depthWrite:false,roughness:.85,side:T.DoubleSide});
   for(const {u,v} of restroomMarks){const o=new T.Mesh(new T.PlaneGeometry(.44,.77),wm);o.position.set(u,floor+1.44,-v);o.rotation.y=Math.PI;scene.add(o);}
+  const shop=document.createElement('canvas');shop.width=384;shop.height=92;
+  const sh=shop.getContext('2d');sh.fillStyle='#9d5839';sh.fillRect(0,0,384,92);sh.fillStyle='#fff4ea';sh.font='bold 49px Arial';sh.textAlign='center';sh.textBaseline='middle';sh.fillText('LOCAL',192,46);
+  const smap=new T.CanvasTexture(shop);smap.colorSpace=T.SRGBColorSpace;
+  const shopmat=new T.MeshStandardMaterial({map:smap,roughness:.89,side:T.DoubleSide});
+  for(const p of shopMarks){const o=new T.Mesh(new T.PlaneGeometry(1.22,.29),shopmat);o.position.set(p.u,p.y,-p.v);o.rotation.y=Math.PI;scene.add(o);}
   const cv=document.createElement('canvas');cv.width=512;cv.height=256;
   const ctx=cv.getContext('2d');ctx.fillStyle='#e4e2db';ctx.fillRect(0,0,512,256);
   ctx.fillStyle='#353532';ctx.textAlign='center';ctx.font='bold 52px sans-serif';ctx.fillText('PACÍFICO',256,86);
@@ -237,7 +264,7 @@ export function addPacificoRear(T,scene,passages,{S,beam,world,mat,concrete,stee
   const sign=new T.Mesh(new T.PlaneGeometry(1.25,.625),new T.MeshStandardMaterial({map:tex,roughness:.87,side:T.DoubleSide}));
   sign.position.set(-11.9,floor+2.20,-54.17);sign.rotation.y=Math.PI;scene.add(sign);
  }
- return {piers:piers.length,meshPanels,servicePanels:panels.length,portalFlights:0,passageCount:portals.length,lifts:2,endFlights:2,steps:n,clearWidth:outer-55.85,headroom:3.42,floor,entrySteps:3,fascia:'vertical-ribbed',liftFacade:'exposed-concrete'};
+ return {piers:piers.length,meshPanels,servicePanels:panels.length,serviceRooms:serviceRooms.filter(r=>r.kind!=='technical').length,serviceWC:restroomMarks.length,serviceCounters:shopMarks.length,serviceFurnishings:furnishings,technicalClosures:serviceRooms.filter(r=>r.kind==='technical').length,portalFlights:0,passageCount:portals.length,lifts:2,endFlights:2,steps:n,clearWidth:outer-55.85,headroom:3.42,floor,entrySteps:3,fascia:'vertical-ribbed',liftFacade:'exposed-concrete'};
 }
 
 export const pacificoRearViews={

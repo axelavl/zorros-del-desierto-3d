@@ -5,13 +5,14 @@
 export const crestPath='/branding/cobreloa.svg';
 export const kitModes={home:{name:'Local 2026',shirt:0xf56b16,short:0xef6419,ink:'#fff7e9',base:'#f97816'},away:{name:'Visita 2026',shirt:0xf3f3ee,short:0xf0f1ec,ink:'#f36a16',base:'#ebeeec'}};
 export const advertising=[
- ['MINERA EL ABRA','#206699','#fff','heavy'],['GATORADE','#e96d25','#fff','italic'],
+ ['MINERA EL ABRA','#f5f1e4','#35352e','mine'],['GATORADE','#e96d25','#fff','gatorade'],
  ['SIKER','#faf9f5','#22252a','heavy'],['CHIER','#f3f3ef','#2b4c7a','wide'],
  ['TASSARA RENTAL','#f5f3ed','#30332e','heavy'],['JetSMART','#f7f6f4','#253345','jet'],
  ['NORTH CLOTHES','#f4f1e8','#513d35','serif'],['Pro-Runners','#f4f1e9','#b54545','italic'],
  ['NOBEL DENT','#f7f5ef','#303d52','wide'],['SUNWORK','#232523','#dcf074','italic'],
- ['SERVING','#f2f2ec','#227b96','wide'],['CODELCO','#e76a22','#fff','heavy'],
- ['TIENDACOBRELOA.CL','#b84d22','#fff','heavy'],['COBRELOA · CALAMA','#ef7626','#fff','crest']
+ ['SERVING','#f2f2ec','#227b96','wide'],['CODELCO','#e76a22','#fff','copper'],
+ ['TIENDACOBRELOA.CL','#b84d22','#fff','heavy'],['COBRELOA · CALAMA','#ef7626','#fff','crest'],
+ ['Finning','#e58c31','#232623','finning'],['CAT','#202221','#fff','cat']
 ];
 export const normalizeKit=mode=>mode==='away'?'away':'home';
 let crestPromise;
@@ -66,17 +67,28 @@ export function makeClubKitTexture(T,mode){
  loadCrest().then(crest=>{if(crest){paintKit(ctx,mode,crest);tex.needsUpdate=true;}});
  return tex;
 }
+// Compact mipmapped atlas: each design has its own padded rectangle.
+export const advertisingAtlas={width:1024,height:1024,tileWidth:512,tileHeight:80};
+export function advertisingTile(i){
+ const {tileWidth:w,tileHeight:h}=advertisingAtlas;return {x:(i%2)*w,y:Math.floor(i/2)*h,w,h};
+}
 export function paintAdvertising(ctx,crest=null){
- // Each row is one independent sign; no photograph is republished.
  advertising.forEach(([name,bg,fg,style],i)=>{
-  const y=i*80;ctx.fillStyle=bg;ctx.fillRect(0,y,1024,80);
-  ctx.fillStyle=fg;ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.font=(style==='italic'?'italic 900':style==='serif'?'bold':'900')+' 46px '+(style==='serif'?'Georgia':'Arial');
-  if(style==='crest'){drawCrest(ctx,crest,48,y+7,65,65);ctx.fillText(name,560,y+40,850);}
-  else if(style==='jet'){ctx.textAlign='right';ctx.fillStyle='#cf4b36';ctx.fillText('Jet',504,y+40);ctx.textAlign='left';ctx.fillStyle=fg;ctx.fillText('SMART',508,y+40);}
-  else if(name==='GATORADE'){ctx.fillStyle='#fff';ctx.fillText('G',120,y+40);ctx.fillText(name,570,y+40,780);}
-  else if(name==='MINERA EL ABRA'){ctx.strokeStyle=fg;ctx.lineWidth=5;ctx.beginPath();ctx.arc(130,y+40,26,.4,Math.PI*1.85);ctx.stroke();ctx.fillText(name,565,y+40,820);}
-  else ctx.fillText(name,512,y+40,940);
-  ctx.fillStyle='rgba(0,0,0,.075)';ctx.fillRect(0,y+76,1024,4);
+  const {x,y,w,h}=advertisingTile(i),cx=x+w/2,cy=y+h/2;
+  ctx.fillStyle=bg;ctx.fillRect(x,y,w,h);
+  const text=(t,X,Y,size=42,color=fg,max=w-30,font='900 Arial')=>{ctx.fillStyle=color;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=font.replace(' Arial',' '+size+'px Arial');ctx.fillText(t,X,Y,max);};
+  const poly=(points,color)=>{ctx.fillStyle=color;ctx.beginPath();points.forEach(([a,b],j)=>j?ctx.lineTo(x+a,y+b):ctx.moveTo(x+a,y+b));ctx.closePath();ctx.fill();};
+  if(style==='crest'){drawCrest(ctx,crest,x+22,y+8,64,64);text(name,x+290,cy,36,fg,390);}
+  else if(style==='jet'){text('Jet',x+185,cy,47,'#cc4534',140,'italic 900 Arial');text('SMART',x+343,cy,43,fg,200);}
+  else if(style==='gatorade'){text('G',x+75,cy,62,'#fff',65);poly([[74,11],[56,43],[71,43],[61,69],[97,33],[78,33]],'#dc9029');text(name,x+293,cy,46,fg,365,'italic 900 Arial');}
+  else if(style==='mine'){ctx.strokeStyle=fg;ctx.lineWidth=4;ctx.beginPath();ctx.arc(x+66,cy,26,.35,Math.PI*1.83);ctx.stroke();poly([[51,51],[65,17],[68,35],[81,40],[67,65]],fg);text(name,x+290,cy,38,fg,380);}
+  else if(style==='copper'){poly([[35,22],[67,12],[95,27],[63,35]],fg);poly([[35,37],[63,46],[95,35],[95,49],[63,62],[35,53]],fg);text(name,x+289,cy,48,fg,350);}
+  else if(style==='finning'){text(name,cx,cy,56,fg,w-28,'italic 900 Arial');}
+  else if(style==='cat'){text(name,cx,cy-3,63,fg,230);poly([[239,67],[256,45],[273,67]],'#f7c238');}
+  else text(name,cx,cy,44,fg,w-26,style==='italic'?'italic 900 Arial':style==='serif'?'bold Arial':'900 Arial');
+  // Thin edge shading and restrained fastening dots, without fake LED bloom.
+  ctx.fillStyle='rgba(0,0,0,.11)';ctx.fillRect(x,y+h-4,w,4);ctx.fillRect(x,y,2,h);ctx.fillRect(x+w-2,y,2,h);
+  ctx.fillStyle='rgba(255,255,255,.13)';ctx.fillRect(x+2,y+2,w-4,2);
+  for(const xx of [x+7,x+w-9])for(const yy of [y+7,y+h-9]){ctx.fillStyle='rgba(70,71,67,.35)';ctx.fillRect(xx,yy,2,2);}
  });
 }

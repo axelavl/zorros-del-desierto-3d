@@ -19,6 +19,8 @@ try{
  import {applyCrowdMovement} from './src/south-support.js';
  import {createAthleteShadows} from './src/athlete-shadows.js';
  import {createCanopyTexture} from './src/tree-canopy.js';
+ import {advertisingLayout} from './src/advertising-layout.js';
+ import {addMatchDetails} from './src/match-details.js';
  import {Reflector} from 'three/addons/objects/Reflector.js';
  globalThis.__turfTest=()=>{
   const renderer=new T.WebGLRenderer({preserveDrawingBuffer:true,antialias:false});
@@ -159,7 +161,22 @@ try{
    let change=0,green=0;for(let i=0;i<region.length;i+=4){change+=Math.abs(region[i]-clear[i]);if(region[i+1]>region[i]+8&&region[i+1]>region[i+2]+8)green++;}
    netReport.push({side,range,meanChange:change/(region.length/4),greenFraction:green/(region.length/4)});
   }
-  renderer.dispose();return {turf:pixels,ground:groundPixels,crowd:crowdPixels,shadows:shadowSamples,architecture:archPixels,street,foliage:{green,gaps},reflection,distantPlayers,closePlayers,desertPixels,netReport};
+  // Real advertising face and reverse: printed panel plus steel supports,
+  // not opaque untextured planes or invisible geometry.
+  const adScene=new T.Scene();adScene.background=new T.Color(0x111111);adScene.add(new T.HemisphereLight(0xffffff,0x888888,2));
+  const adGroup=new T.Group();adScene.add(adGroup);
+  const adWorld=(side,u,y,v)=>Math.abs(side)===2?[Math.sign(side)*v,y,u]:[u,y,Math.sign(side)*v];
+  const adStats=addMatchDetails(T,adScene,adGroup,renderer,[],adWorld,rng,[]);
+  const b=advertisingLayout([])[0],target=adWorld(b.side,b.u,b.base+b.h/2,b.v);
+  const adCam=new T.OrthographicCamera(-2.4,2.4,1,-1,.1,50),boardReport=[];
+  for(const dir of [1,-1]){
+   adCam.position.set(target[0],target[1],target[2]+dir*5);adCam.lookAt(...target);renderer.render(adScene,adCam);
+   gl.readPixels(0,0,240,100,gl.RGBA,gl.UNSIGNED_BYTE,drawn);
+   let bright=0,contrast=0;const values=new Set();
+   for(let y=39;y<61;y++)for(let x=20;x<220;x++){const i=(y*240+x)*4;if(drawn[i]>55||drawn[i+1]>55||drawn[i+2]>55)bright++;values.add(drawn[i]>>3);if(Math.max(drawn[i],drawn[i+1],drawn[i+2])-Math.min(drawn[i],drawn[i+1],drawn[i+2])>30)contrast++;}
+   boardReport.push({dir,bright,tones:values.size,contrast});
+  }
+  renderer.dispose();return {boardReport,boardParts:adStats.boardParts,boardCount:adStats.boards,turf:pixels,ground:groundPixels,crowd:crowdPixels,shadows:shadowSamples,architecture:archPixels,street,foliage:{green,gaps},reflection,distantPlayers,closePlayers,desertPixels,netReport};
  };`,resolveDir:process.cwd(),sourcefile:'turf-regression.js'},bundle:true,write:false,format:'iife'});
  await page.addScriptTag({content:bundle.outputFiles[0].text});
  const report=await page.evaluate(()=>globalThis.__turfTest());
@@ -167,6 +184,8 @@ try{
  assert.equal(errors.length,0,'no shader compilation errors');
  assert.equal(report.distantPlayers.far,25);assert.equal(report.distantPlayers.near,0);assert.ok(report.distantPlayers.drawn>0);
  assert.ok(report.closePlayers.near>0&&report.closePlayers.far>0&&report.closePlayers.drawn>0);
+ assert.ok(report.boardCount>35&&report.boardParts>report.boardCount*8);
+ assert.ok(report.boardReport.every(p=>p.bright>1500&&p.tones>=3),'ad front/back missing '+JSON.stringify(report.boardReport));
  assert.ok(report.desertPixels>100,'desert silhouette missing');
  for(const n of report.netReport){assert.ok(n.meanChange>.2&&n.meanChange<25,'net invisible or over-opaque '+JSON.stringify(n));assert.ok(n.greenFraction>.78,'net obscures background '+JSON.stringify(n));}
  for(const {r,g,b,quality,stripe} of report.turf)assert.ok(g>r+5&&g>b+15,'turf not green in mode '+quality+', stripe '+stripe+' ('+[r,g,b]+')');

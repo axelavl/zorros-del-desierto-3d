@@ -60,6 +60,7 @@ try{
    assert.ok(page.url().includes('/3d.html?calidad=low&partido=0'));
    const initial=await page.evaluate(()=>({version:window.__zdd.version,seatTotal:window.__zdd.seatTotal,geometry:window.__zdd.geometryAudit,performance:window.__zdd.performance,firstFrameMs:window.__zdd.firstFrameMs}));
    assert.equal(initial.seatTotal,6685);
+   const services=await page.evaluate(()=>({rear:window.__zdd.pacificoRear,lower:window.__zdd.exteriorDetails.pacificoServiceFurnishings,ads:window.__zdd.advertisingBoards,parts:window.__zdd.advertisingBoardParts}));assert.ok(services.rear.serviceRooms>=10&&services.rear.serviceFurnishings>100&&services.lower>0&&services.ads>35&&services.parts>services.ads*8);
    const exterior=await page.evaluate(()=>({trees:window.__zdd.surroundings.treeDetails,street:window.__zdd.surroundings.streetSurfaces}));assert.equal(exterior.trees.historical.batches,2);assert.ok(exterior.trees.backgroundCards>500);assert.equal(exterior.street.raisedJunctions,0);assert.equal(initial.geometry.invalid,0,'invalid architecture primitives');
    const keys=await page.locator('[data-view]').evaluateAll(es=>es.map(e=>e.dataset.view));assert.equal(keys.length,71);
    const click=selector=>page.locator(selector).evaluate(el=>el.click());

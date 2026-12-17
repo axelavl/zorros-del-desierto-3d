@@ -1097,3 +1097,51 @@ test('R93 both end galleries keep personnel outside goal envelopes and field acc
   assert.ok(staff.every(p=>!gates.some(q=>q.side===side&&p.u>q.center-4&&p.u<q.center+1.6)));
  }
 });
+
+import {advertisingLayout} from '../src/advertising-layout.js';
+import {advertisingAtlas,advertisingTile} from '../src/club-branding.js';
+import {pacificoServiceLayout,furnishServiceRoom} from '../src/pacifico-services.js';
+test('R94 advertising modules leave gate approaches, bench pits and every corner clear',()=>{
+ const accesses=[-1,1,-2,2].flatMap(side=>[-29,29].map(center=>({side,center})));
+ const boards=advertisingLayout(accesses);
+ assert.ok(boards.length>35);
+ for(const b of boards){
+  const lo=b.u-b.w/2,hi=b.u+b.w/2;
+  assert.ok(b.w>1.5&&b.w<=5.4&&b.h===.72);
+  assert.ok(Math.abs(b.u)+b.w/2<=(Math.abs(b.side)===2?34.95:54.50));
+  assert.ok(accesses.every(a=>a.side!==b.side||hi<a.center-3.75||lo>a.center+1.35));
+  if(b.side===-1)assert.ok(hi<-22.6||lo>22.6);
+ }
+ for(const side of [-1,1,-2,2]){
+  const run=boards.filter(b=>b.side===side);
+  for(let i=1;i<run.length;i++)assert.ok(run[i].u-run[i].w/2>run[i-1].u+run[i-1].w/2);
+ }
+ for(let i=0;i<advertising.length;i++){
+  const t=advertisingTile(i);assert.ok(t.x>=0&&t.y>=0&&t.x+t.w<=advertisingAtlas.width&&t.y+t.h<=advertisingAtlas.height);
+ }
+});
+test('R94 complete Pacifico service bays preserve passages, with fixtures inside the room envelope',()=>{
+ const rows=Array.from({length:21},(_,r)=>andesRow(plan.andes,r)),passages=openPassages(rows,pacificAccess(plan.pacifico),G)[-1],q=pacificoRearLayout(passages);
+ const rooms=pacificoServiceLayout(q),boxes=[],m={};
+ assert.ok(rooms.filter(r=>r.kind==='wc').length>7&&rooms.filter(r=>r.kind==='counter').length>=4);
+ for(const r of rooms){
+  assert.ok(passages.every(p=>r.b<=p.l-.12||r.a>=p.h+.12));
+  const fixtures=[];
+  const n=furnishServiceRoom((u,y,v,w,h,d)=>fixtures.push({u,y,v,w,h,d}),r,{});
+  assert.equal(n,fixtures.length);
+  if(r.kind==='technical'){assert.equal(n,0);continue;}
+  assert.ok(r.front-r.back>3&&r.b-r.a<=5.25&&n>=9);
+  for(const f of fixtures)assert.ok(f.u-f.w/2>=r.a-.001&&f.u+f.w/2<=r.b+.001&&f.v-f.d/2>=r.back-.001&&f.v+f.d/2<=r.front+.001&&f.y-f.h/2>=r.base-.001&&f.y+f.h/2<=r.base+r.height+.001,JSON.stringify({r,f}));
+ }
+ const result=addPacificoRear(null,null,passages,{S:(side,u,y,v,w,h,d)=>boxes.push({u,y,v,w,h,d}),beam:()=>{},world:(side,u,y,v)=>[u,y,-v],mat:()=>m,concrete:m,steel:m,rust:m,windscreen:m,fenceMesh:m,corridorLamp:m});
+ assert.ok(result.serviceRooms>=10&&result.serviceFurnishings>100&&result.serviceCounters>=4);
+ for(const r of rooms){
+  const u=(r.a+r.b)/2,y=r.base+r.height/2,v=(r.front+r.back)/2;
+  const has=(fn)=>assert.ok(boxes.some(fn),JSON.stringify(r));
+  const near=(a,b)=>Math.abs(a-b)<.001;
+  has(b=>near(b.u,u)&&near(b.y,y)&&near(b.v,r.back)&&near(b.w,r.b-r.a)&&near(b.h,r.height));
+  for(const x of [r.a+.08,r.b-.08])has(b=>near(b.u,x)&&near(b.y,y)&&near(b.v,v)&&near(b.d,r.front-r.back));
+  has(b=>near(b.u,u)&&near(b.y,r.base-.085)&&near(b.v,v));
+  has(b=>near(b.u,u)&&near(b.y,r.base+r.height+.065)&&near(b.v,v));
+ }
+});
