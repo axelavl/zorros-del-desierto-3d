@@ -1240,3 +1240,15 @@ test('R96 clear desert sky is seam-free, brighter at the horizon and not uniform
  assert.notDeepEqual(daylightRGB(.15,.29),daylightRGB(.89,.29));
  for(let u=0;u<1;u+=.05)for(let v=0;v<1;v+=.05)assert.ok(daylightRGB(u,v).every(x=>Number.isInteger(x)&&x>=0&&x<=255));
 });
+
+import {portrait} from '../src/portrait.js';
+test('R97 nearby portraits fit the neck and stay within the previous face geometry budget',()=>{
+ for(let k=0;k<16;k++){
+  const g=portrait(Three,k,0xba835b);g.computeBoundingBox();
+  const size=g.boundingBox.getSize(new Three.Vector3());
+  assert.ok(size.x<.2&&size.y>.22&&size.y<.26&&size.z<.24);
+  assert.ok(g.index.count/3<1500);
+  for(const attr of Object.values(g.attributes))assert.ok(attr.array.every(Number.isFinite));
+  assert.ok(g.index.array.every(i=>i<g.attributes.position.count));g.dispose();
+ }
+});

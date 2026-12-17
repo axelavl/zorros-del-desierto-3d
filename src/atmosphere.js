@@ -1,3 +1,4 @@
+import {portrait} from './portrait.js';
 import {paintDaylight} from './photo-sky.js';
 import {desertMeshData} from './desert-relief.js';
 import {fanClothingTone} from './fan-clothing.js';
@@ -132,15 +133,25 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen,
  const near=detail===2,far=detail===0,standing=k>=seatedVariants;
  const parts=[],shirt=shirts[k%shirts.length],skin=skins[k%skins.length],pants=trousers[k%4],hair=k%5===0?0x5a4131:0x292423;
  function add(g,p,s,c,q,clothing=false){g.scale(...s);if(q)g.applyQuaternion(q);g.translate(...p);const attr=g.getAttribute('position'),colors=new Float32Array(attr.count*3);color.set(c);for(let i=0;i<attr.count;i++){let f=.94+.06*(attr.getY(i)>0?1:0);if(clothing)f*=fanClothingTone(k,(attr.getX(i)-p[0])/s[0],(attr.getY(i)-p[1])/s[1],(attr.getZ(i)-p[2])/s[2]);colors.set([color.r*f,color.g*f,color.b*f],i*3)}g.setAttribute('color',new T.BufferAttribute(colors,3));parts.push(g)}
- function ell(p,s,c,clothing=false){add(new T.SphereGeometry(1,near?14:far?5:8,near?10:far?3:5),p,s,c,null,clothing)}
+ function ell(p,s,c,clothing=false){add(new T.SphereGeometry(1,near?10:far?5:8,near?7:far?3:5),p,s,c,null,clothing)}
  function limb(a,b,r1,r2,c){const A=v3(a),B=v3(b),d=B.clone().sub(A);const g=new T.CylinderGeometry(r2,r1,d.length(),near?10:far?4:6,1);add(g,A.clone().add(B).multiplyScalar(.5).toArray(),[1,1,1],c,new T.Quaternion().setFromUnitVectors(up,d.normalize()))}
  const height=.86+.14*rng(k+5),shoulder=.145+.038*rng(k+60);
+ function head(y,z){
+  const face=portrait(T,k,skin,hair);
+  face.scale(1,height,1);face.rotateY(.23*Math.sin(k*4.1));face.rotateX(.07+.055*Math.cos(k));face.translate(0,y,z);parts.push(face);
+ }
+ function jersey(y,z,h){
+  const profile=[[0,-1],[.89,-1],[.95,-.80],[.89,-.68],[.93,-.58],[.88,-.31],[.96,.16],[1,.57],[.91,.73],[.40,.94],[0,.95]];
+  const cloth=new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),near?14:8);
+  add(cloth,[0,y,z],[shoulder,h,.113],shirt,null,true);
+ }
  if(standing){
  const h=height,cheer=k%3===0,oneArm=k%3===1;
- ell([0,1.29*h,0],[shoulder,.25*h,.105],shirt,!far);
+ jersey(1.29*h,0,.26*h);
+ if(near)head(1.68*h,.009);else{
  ell([0,1.68*h,.012],[.085,.115,.086],skin);
  ell([0,1.74*h,-.008],[.092,.068,.092],hair);
- if(near){ell([0,1.665*h,.094],[.023,.029,.022],skin);for(const sign of [-1,1]){ell([sign*.031,1.699*h,.09],[.011,.006,.004],0x49382d);ell([sign*.086,1.67*h,.01],[.014,.024,.018],skin);}ell([0,1.635*h,.091],[.022,.004,.005],0x82543f);}
+ }
  if(!far){
  ell([0,1.53*h,0],[.051,.067,.050],skin);
  ell([0,1.04*h,0],[.146,.11,.102],pants);
@@ -157,13 +168,15 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen,
  const g=mergeGeometries(parts,false);parts.forEach(p=>p.dispose());return groundGeometry(g,true);
  }
  // +Z faces pitch. Legs extend forwards from hips, feet remain on tread.
- ell([0,.66*height,-.025],[shoulder,.235*height,.105],shirt,!far);
+ jersey(.66*height,-.025,.235*height);
  if(!far){ell([0,.83*height,.056],[.068,.030,.028],k%3===0?0x242629:shirt);if(k%3===1)ell([0,.69*height,.079],[.092,.024,.020],0xeee8df);}
  ell([0,.43,-.018],[.155,.11,.12],pants);
  if(!far)ell([0,.86*height,.005],[.056,.075,.055],skin);
+ if(near)head(.99*height,.017);else{
  ell([0,.99*height,.015],[.085,.116,.087],skin);
  ell([0,1.035*height,-.005],[.089,.078,.091],hair);
- if(near){ell([0,.982*height,.095],[.024,.034,.022],skin);for(const s of [-1,1]){ell([s*.030,.998*height,.092],[.011,.006,.004],0x4e3830);ell([s*.030,1.014*height,.086],[.014,.003,.005],hair)}ell([0,.945*height,.095],[.024,.004,.005],0x8b5844);for(const s of [-1,1])ell([s*.084,.977*height,.01],[.015,.027,.02],skin);
+ }
+ if(near){
  if(k%4===0){ell([0,1.07*height,.005],[.096,.048,.095],shirt);ell([0,1.045*height,.085],[.091,.012,.065],shirt)}
  if(k%3===0){ell([0,.80*height,.09],[.09,.055,.023],0x282829)}}
  for(const s of [-1,1]){
@@ -268,7 +281,7 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen,
  contactPeople.forEach((person,i)=>register(person,contact,i,'shadow'));
  function meshFor(people,geometry,mat,coarse){
   const mesh=new T.InstancedMesh(geometry,mat,people.length);mesh.receiveShadow=true;mesh.castShadow=false;
-  people.forEach(({s,i,k},j)=>{const standing=k>=seatedVariants,anchor=fanPlacement(s,standing,(rng(i+900)-.5)*.035);const p=world(s.side,anchor.u,anchor.y,anchor.v);dummy.position.set(...p);const angle=s.side===1?Math.PI:s.side===-1?0:s.side===2?-Math.PI/2:Math.PI/2;dummy.rotation.set(0,angle+(rng(i+800)-.5)*.18,0);const sz=.85+.21*rng(i+77),build=.85+.27*rng(i+176);dummy.scale.set(sz*build,standing?sz:1,standing?sz*(.94+.12*rng(i+296)):.96);dummy.updateMatrix();mesh.setMatrixAt(j,dummy.matrix);const tint=.84+.22*rng(i+715);mesh.setColorAt(j,coarse?color.set(shirts[k]).multiplyScalar(tint):color.setRGB(tint,tint,tint));});
+  people.forEach(({s,i,k},j)=>{const standing=k>=seatedVariants,anchor=fanPlacement(s,standing,(rng(i+900)-.5)*.035);const p=world(s.side,anchor.u,anchor.y,anchor.v);dummy.position.set(...p);const angle=s.side===1?Math.PI:s.side===-1?0:s.side===2?-Math.PI/2:Math.PI/2;dummy.rotation.set(0,angle+(rng(i+800)-.5)*(standing?.43:.30),0);const sz=.89+.17*rng(i+77),build=.85+.27*rng(i+176);dummy.scale.set(sz*build,standing?sz:1,standing?sz*(.94+.12*rng(i+296)):.96);dummy.updateMatrix();mesh.setMatrixAt(j,dummy.matrix);const tint=.76+.31*rng(i+715);mesh.setColorAt(j,coarse?color.set(shirts[k]).multiplyScalar(tint):color.setRGB(tint,tint*(.92+.16*rng(i+710)),tint*(.88+.24*rng(i+711))));});
   mesh.computeBoundingSphere();group.add(mesh);people.forEach((person,i)=>register(person,mesh,i,coarse?'far':'detail'));return mesh;
  }
  let farBatches=0,originalBatches=0;
