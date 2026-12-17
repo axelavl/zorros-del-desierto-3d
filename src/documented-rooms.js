@@ -85,18 +85,22 @@ export function roomGeometry(id){
   box('orangeTile',0,1.39,-z+.036,w,.22,.014);
   for(let u=-x+.36;u<x;u+=.36)box('wallJoint',u,.94,-z+.041,.009,1.88,.004);
   const edges=[-3.46,-2.06,-.66,.74,3.46],front=-z+2.0;
+  // One partition per divider: no coplanar overlapping panels.
+  for(const edge of edges)box('partition',edge,1.14,-z+1,.044,2.04,1.96);
   for(let i=0;i<edges.length-1;i++){
    const a=edges[i],b=edges[i+1],u=(a+b)/2,large=i===3;
    // Ordinary privacy partitions with a shallow bottom gap; the sample
    // includes a wider illustrative compartment, not an accessibility survey.
-   box('partition',a+.02,1.14,-z+1,.044,2.04,1.96);
-   box('partition',b-.02,1.14,-z+1,.044,2.04,1.96);
    const dw=large?1.10:.79,hinge=u-dw/2;
    for(const [l,rr] of [[a,hinge],[u+dw/2,b]])if(rr-l>.04)box('partition',(l+rr)/2,1.14,front,rr-l,2.04,.050);
    // One leaf is ajar so the visitor can see the schematic fixture.
    const angle=i===1?1.15:0,dc=dw/2;
    box('stallDoor',hinge+dc*Math.cos(angle),1.14,front-dc*Math.sin(angle),dw-.024,2.0,.045,angle);
-   box('steel',hinge+.11,1.03,front+.036,.065,.040,.06);
+   // Handle and lock follow the actual door leaf (including the ajar one).
+   const lock=dw-.13,lockX=hinge+lock*Math.cos(angle)+.036*Math.sin(angle),lockZ=front-lock*Math.sin(angle)+.036*Math.cos(angle);
+   box('steel',lockX,1.03,lockZ,.085,.04,.040,angle,true);
+   for(const yy of [.52,1.75])box('metal',hinge+.025*Math.cos(angle),yy,front-.025*Math.sin(angle),.045,.10,.055,angle);
+   box('black',lockX,1.12,lockZ,.026,.035,.018,angle);
    for(const xx of [a+.04,b-.04])box('metal',xx,.09,front,.055,.18,.055);
    const uz=-z+.65,ux=large?u-.55:u;
    box('ceramic',ux,.34,uz-.28,.36,.66,.19,0,true); // cistern/tank
@@ -118,10 +122,16 @@ export function roomGeometry(id){
    rod('steel',[x-.15,1.13,v],[x-.31,1.13,v],.021);
    rod('steel',[sinkX,.81,v],[sinkX,.48,v],.025);
    box('mirror',x-.052,1.62,v,.026,.76,.68);
-   for(const yy of [1.23,2.01])box('metal',x-.069,yy,v,.024,.029,.71);
+   for(const yy of [1.23,2.01])box('metal',x-.082,yy,v,.026,.029,.71);
+   for(const zz of [v-.35,v+.35])box('metal',x-.082,1.62,zz,.026,.76,.029);
    shadow(sinkX,v,.75,.80);
   }
+  for(const zz of [.42,1.30])box('wall',x-.065,1.62,zz,.038,.78,.18);
   box('fixture',x-.10,1.24,2.64,.20,.31,.32,0,true);
+  box('fixture',x-.14,1.15,-.66,.26,.29,.19,0,true);
+  box('black',x-.285,1.04,-.66,.025,.025,.105);
+  box('metal',x-.40,.31,2.66,.48,.57,.43,0,true);
+  box('black',x-.40,.601,2.66,.32,.015,.30,0,true);
   box('skirt',-x+.016,.06,0,.032,.12,d);
   box('metal',-.10,.012,.45,.19,.012,.19);
   for(let k=0;k<7;k++)box('black',-.175+k*.025,.019,.45,.009,.005,.16);
@@ -151,6 +161,9 @@ export function roomGeometry(id){
    for(const q of [-.46,.46])box('metal',-x+.065,1.08,v+q,.06,2.15,.052);
    box('metal',-x+.065,2.17,v,.06,.055,.96);
    box('steel',-x+.08,1.05,v+.33,.067,.04,.15);
+   box('metal',-x+.086,2.015,v,.075,.055,.28,0,true);
+   rod('metal',[-x+.13,2.015,v+.10],[-x+.20,2.09,v+.27],.012);
+   box('metal',-x+.071,.018,v,.14,.026,.87);
   }
   for(const z0 of [-2.65,0,2.65])fluorescent(0,z0);
   shadow(face-.15,extZ,.35,.40);

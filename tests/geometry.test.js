@@ -712,7 +712,7 @@ test('R80 grass GLSL does not use the reserved tessellation qualifier patch',()=
  material.onBeforeCompile(shader);
  assert.doesNotMatch(shader.fragmentShader,/\bpatch\b/);
  assert.match(shader.fragmentShader,/\bzddPatch\b/);
- assert.equal(material.customProgramCacheKey(),'zdd-weather-r90-grass');
+ assert.equal(material.customProgramCacheKey(),'zdd-weather-r91-grass');
 });
 
 import {overviewPose,overviewSectors,pickOverviewSector} from '../src/overview-navigation.js';
@@ -993,4 +993,39 @@ test('R90: roof metric color and relief preserve the original perforation alpha 
    assert.doesNotMatch(s.fragmentShader,/#define vAlphaMapUv/);assert.match(s.fragmentShader,/#include <alphamap_fragment>/);
   }else assert.match(s.fragmentShader,/roughnessFactor=clamp\([^;]+,\.70,1\.\)/);
  }
+});
+
+
+import {shadeTree,canopyFaces} from '../src/tree-canopy.js';
+import {roadPolygons,sidewalkPolygons,subtractConvex,polygonArea as streetPolygonArea,surfacePolygonGeometry} from '../src/street-layout.js';
+test('R91: varied shade crowns preserve the existing trunk location with fewer foliage triangles',()=>{
+ const rng=i=>{const n=Math.sin(i*29.13)*43758.5453;return n-Math.floor(n);};
+ for(let i=0;i<32;i++){
+  const h=5+i%8,xyz=[-50+i*7,80,h],q=shadeTree(xyz,i,rng),faces=canopyFaces(q.cards);
+  assert.deepEqual(q.branches[0].a,[xyz[0],-.12,xyz[1]]);
+  assert.ok(q.branches.length>=21&&q.branches.length<=29);
+  assert.ok(faces.length*2<63*80,'fewer foliage triangles than old icosahedron crowns');
+  for(const c of faces)assert.ok([c.x,c.y,c.z,c.w,c.h,c.yaw,c.pitch,c.roll].every(Number.isFinite)&&c.w>0&&c.h>0&&c.y>h*.3&&c.y+c.h*.5<h*1.14);
+  assert.ok(faces.some(c=>c.pitch>1),'horizontal view from above remains populated');
+ }
+});
+test('R91: sidewalk polygon difference removes crossings without raised carriageway slabs',()=>{
+ const rd=roadPolygons(),sw=sidewalkPolygons(),area=p=>Math.abs(streetPolygonArea(p));
+ const total=p=>p.reduce((a,x)=>a+area(x),0);
+ assert.ok(rd.length>20&&sw.length>40);
+ for(const s of sw)for(const r of rd){
+  const remaining=total(subtractConvex(s.poly,r.poly));
+  assert.ok(Math.abs(remaining-area(s.poly))<1e-5,'sidewalk intersects carriageway '+JSON.stringify({s,r}));
+ }
+ for(let i=0;i<sw.length;i++)for(let j=0;j<i;j++)assert.ok(Math.abs(total(subtractConvex(sw[i].poly,sw[j].poly))-area(sw[i].poly))<1e-5,'walkway overlaps adjacent walkway');
+ const g=surfacePolygonGeometry(sw);
+ assert.ok(g.vertices.every(Number.isFinite)&&g.indices.every(i=>i>=0&&i<g.vertices.length/2));
+});
+test('R91: shared washroom dividers are unique, mirror fields stay aligned and doors are detailed',()=>{
+ const data=roomGeometry('banos'),partitions=data.boxes.filter(b=>b.m==='partition'&&b.d===1.96);
+ assert.equal(partitions.length,5);assert.equal(new Set(partitions.map(b=>b.x)).size,5);
+ const mirrors=data.boxes.filter(b=>b.m==='mirror');assert.equal(mirrors.length,3);
+ assert.ok(mirrors.every(b=>b.x===mirrors[0].x&&b.y===mirrors[0].y&&b.h===mirrors[0].h));
+ assert.ok(data.boxes.filter(b=>b.m==='stallDoor').some(b=>b.rotation>0));
+ assert.ok(data.boxes.some(b=>b.m==='metal'&&b.h===.57));
 });

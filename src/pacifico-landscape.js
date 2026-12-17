@@ -35,7 +35,7 @@ export function addPacificoTrees(T,scene,rng){
   }
  }
  const leafMap=new T.CanvasTexture(c);leafMap.colorSpace=T.SRGBColorSpace;
- const foliage=new T.MeshStandardMaterial({map:leafMap,alphaTest:.42,side:T.DoubleSide,roughness:1});
+ const foliage=new T.MeshStandardMaterial({map:leafMap,alphaTest:.35,alphaToCoverage:true,side:T.DoubleSide,roughness:1});
  const branches=[],paint=[],patina=[],cards=[];
  const add=(list,a,b,r)=>list.push({a,b,r});
  pacificoTrees.forEach(([x,z,h],i)=>{
@@ -68,7 +68,7 @@ export function addPacificoTrees(T,scene,rng){
  }
  drawBranches(branches,bark);drawBranches(paint,painted);drawBranches(patina,oldPaint);
  const leaf=new T.InstancedMesh(new T.PlaneGeometry(1,1),foliage,cards.length*2);
- cards.forEach((a,i)=>{for(let j=0;j<2;j++){dummy.position.set(a.x,a.y,a.z);dummy.rotation.set(.10*Math.sin(i),a.angle+j*Math.PI/2,.12*Math.cos(i));dummy.scale.set(a.w,a.h,1);dummy.updateMatrix();leaf.setMatrixAt(i*2+j,dummy.matrix);}});
+ cards.forEach((a,i)=>{for(let j=0;j<2;j++){dummy.position.set(a.x,a.y,a.z);dummy.rotation.set(j===1?.64+.16*Math.sin(i):.10*Math.sin(i),a.angle+j*Math.PI/2,.12*Math.cos(i));dummy.scale.set(a.w,a.h,1);dummy.updateMatrix();leaf.setMatrixAt(i*2+j,dummy.matrix);}});
  leaf.computeBoundingSphere();leaf.castShadow=true;leaf.receiveShadow=true;group.add(leaf);
  return {trees:pacificoTrees.length,branches:branches.length,foliageCards:leaf.count,batches:4};
 }

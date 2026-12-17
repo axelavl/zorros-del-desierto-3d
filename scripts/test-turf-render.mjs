@@ -16,6 +16,8 @@ try{
  import {visualLight} from './src/visual-finish.js';
  import {applyCrowdMovement} from './src/south-support.js';
  import {createAthleteShadows} from './src/athlete-shadows.js';
+ import {createCanopyTexture} from './src/tree-canopy.js';
+ import {Reflector} from 'three/addons/objects/Reflector.js';
  globalThis.__turfTest=()=>{
   const renderer=new T.WebGLRenderer({preserveDrawingBuffer:true,antialias:false});
   renderer.setSize(240,100);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;
@@ -105,7 +107,29 @@ try{
   const archCam=new T.OrthographicCamera(-3,3,1.25,-1.25,.1,50);archCam.position.set(0,2,7);archCam.lookAt(0,0,0);
   const archPixels=[];
   for(const q of [0,1]){detail.value=q;renderer.render(arch,archCam);const gl=renderer.getContext();for(const x of [64,176]){gl.readPixels(x,50,1,1,gl.RGBA,gl.UNSIGNED_BYTE,rgba);archPixels.push({q,x,r:rgba[0],g:rgba[1],b:rgba[2]});}}
-  renderer.dispose();return {turf:pixels,ground:groundPixels,crowd:crowdPixels,shadows:shadowSamples,architecture:archPixels};
+  const roadScene=new T.Scene();roadScene.background=new T.Color(0x111111);roadScene.add(new T.HemisphereLight(0xffffff,0x808080,2));
+  const asphalt=new T.MeshStandardMaterial({color:0x656662,roughness:.96}),walk=new T.MeshStandardMaterial({color:0xb4b0a5,roughness:.96});
+  weatherMaterial(asphalt,'asphalt',detail);weatherMaterial(walk,'concrete',detail);
+  for(const [m,x] of [[asphalt,-1.4],[walk,1.4]]){const panel=new T.Mesh(new T.BoxGeometry(2.3,2,1),m);panel.position.x=x;roadScene.add(panel);}
+  const street=[];
+  for(const q of [0,1]){detail.value=q;renderer.render(roadScene,archCam);const gl=renderer.getContext();for(const x of [64,176]){gl.readPixels(x,50,1,1,gl.RGBA,gl.UNSIGNED_BYTE,rgba);street.push({q,x,r:rgba[0],g:rgba[1],b:rgba[2]});}}
+  // Foliage must contain both green leaves and transparent gaps in a real render.
+  const treeScene=new T.Scene();treeScene.background=new T.Color(0x111111);
+  const rng=i=>{const n=Math.sin(i*29.13)*43758.5453;return n-Math.floor(n);};
+  const foliage=new T.MeshBasicMaterial({map:createCanopyTexture(T,rng),alphaTest:.32,side:T.DoubleSide,toneMapped:false});
+  treeScene.add(new T.Mesh(new T.PlaneGeometry(2,2),foliage));
+  const treeCam=new T.OrthographicCamera(-2.4,2.4,1,-1,.1,20);treeCam.position.z=4;treeCam.lookAt(0,0,0);
+  renderer.render(treeScene,treeCam);const gl=renderer.getContext(),drawn=new Uint8Array(240*100*4);gl.readPixels(0,0,240,100,gl.RGBA,gl.UNSIGNED_BYTE,drawn);
+  let green=0,gaps=0;
+  for(let y=8;y<92;y++)for(let x=78;x<162;x++){const i=(y*240+x)*4;if(drawn[i+1]>drawn[i]+4&&drawn[i+1]>drawn[i+2]+8)green++;if(drawn[i]<25&&drawn[i+1]<25)gaps++;}
+  // Static planar mirror should actually reflect a colored object off camera's
+  // direct line of sight, not merely render a grey rectangle.
+  const mirrorScene=new T.Scene();mirrorScene.background=new T.Color(0x111111);
+  const mirror=new Reflector(new T.PlaneGeometry(4,3),{color:0xcacaca,textureWidth:256,textureHeight:128,clipBias:.003,multisample:0});mirrorScene.add(mirror);
+  const object=new T.Mesh(new T.BoxGeometry(.85,.85,.85),new T.MeshBasicMaterial({color:0xf03b1d}));object.position.set(-1.2,0,2);mirrorScene.add(object);
+  const mirrorCam=new T.PerspectiveCamera(45,2.4,.1,30);mirrorCam.position.set(3,0,5);mirrorCam.lookAt(0,0,0);
+  renderer.render(mirrorScene,mirrorCam);gl.readPixels(120,50,1,1,gl.RGBA,gl.UNSIGNED_BYTE,rgba);const reflection=[rgba[0],rgba[1],rgba[2]];
+  renderer.dispose();return {turf:pixels,ground:groundPixels,crowd:crowdPixels,shadows:shadowSamples,architecture:archPixels,street,foliage:{green,gaps},reflection};
  };`,resolveDir:process.cwd(),sourcefile:'turf-regression.js'},bundle:true,write:false,format:'iife'});
  await page.addScriptTag({content:bundle.outputFiles[0].text});
  const report=await page.evaluate(()=>globalThis.__turfTest());
@@ -119,5 +143,8 @@ try{
  }
  for(const {mode,count,contact,bare} of report.shadows){assert.equal(count,mode==='day'?2:mode==='evening'?4:3);assert.ok(contact<bare-8,'missing contact shadow '+mode);}
  for(const {q,x,r,g,b} of report.architecture)assert.ok(Math.max(r,g,b)>45,'architecture material invisible '+q+' '+x);
+ for(const q of [0,1]){const [road,walk]=report.street.filter(p=>p.q===q);assert.ok(road.g>30&&walk.g>road.g,'road or sidewalk surface did not render');}
+ assert.ok(report.foliage.green>500&&report.foliage.gaps>150,'foliage lost its alpha gaps or green color');
+ assert.ok(report.reflection[0]>report.reflection[1]+20&&report.reflection[0]>report.reflection[2]+20,'mirror does not reflect off-axis red geometry '+report.reflection);
  for(const {r,g,b,quality,x} of report.crowd)assert.ok(r>g+12&&g>b+10,'orange instanced supporter not visible in mode '+quality+' at '+x);
 }finally{await browser?.close();}

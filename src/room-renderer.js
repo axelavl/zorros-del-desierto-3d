@@ -1,6 +1,8 @@
 import * as T from 'three';
+import {Reflector} from 'three/addons/objects/Reflector.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {roomGeometry,roomReferences} from './documented-rooms.js';
+import {weatherMaterial} from './weathering.js';
 const $=id=>document.getElementById(id);
 const color={wall:0xe2e0d9,ceiling:0xe4e3dd,tiles:0xd4d2cb,orangeTile:0xc4723c,grout:0xaaa69e,orange:0xc86531,orangeDark:0xa94c24,gray:0x818783,steel:0xa4a9aa,metal:0x676c6d,recess:0x666862,conduit:0xb1b4ac,wood:0xc6a276,fixture:0xaaa9a0,luminous:0xf5f5ed,carpet:0xc45b2d,skirt:0x78716b,backdrop:0xe5dfd3,black:0x26272a,chair:0xe7e6e0,ceramic:0xeae8df,water:0x899b9e,wallJoint:0xbdb9b0,partition:0xb7b7b3,stallDoor:0x969b97,counter:0xaaa6a0,mirror:0xbac9d0,extinguisher:0xb72d26};
 function noiseTexture(kind){
@@ -33,15 +35,26 @@ function sceneFor(id){
   if(['wall','wood','carpet','tiles','orangeTile'].includes(key)){const texture=maps[key]=noiseTexture(key);m.map=texture;m.bumpMap=texture;m.bumpScale=key==='carpet'?.013:key==='wood'?.009:.005;}
   if(key==='mirror'){m.roughness=.18;m.metalness=.35;}if(key==='ceramic'){m.roughness=.35;}
   if(key==='luminous'){m.emissive.set(0xfff1df);m.emissiveIntensity=1.8;}
+  if(key==='wall'||key==='tiles'||key==='orangeTile')weatherMaterial(m,'concrete',{value:1});
   materials[key]=m;
  }
- const batch=new Map();for(const item of data.boxes){const k=item.m+'|'+(item.shape||(item.round?'r':'b'));if(!batch.has(k))batch.set(k,[]);batch.get(k).push(item);}
+ const reflectionAvailable=renderer?.extensions.has('EXT_color_buffer_float')===true;
+ const batch=new Map();for(const item of data.boxes){if(item.m==='mirror'&&reflectionAvailable)continue;const k=item.m+'|'+(item.shape||(item.round?'r':'b'));if(!batch.has(k))batch.set(k,[]);batch.get(k).push(item);}
  const dummy=new T.Object3D(),basicBox=new T.BoxGeometry(1,1,1),rounded=new RoundedBoxGeometry(1,1,1,2,.085),cylinder=new T.CylinderGeometry(1,1,1,10),up=new T.Vector3(0,1,0);
  const oval=new T.SphereGeometry(.5,18,12),ring=new T.TorusGeometry(.37,.12,12,24);ring.rotateX(-Math.PI/2);ring.scale(1,1/.24,1);
  for(const [key,items] of batch){
   const [m,type]=key.split('|'),mesh=new T.InstancedMesh(type==='oval'?oval:type==='ring'?ring:type==='r'?rounded:basicBox,materials[m],items.length);
   items.forEach((a,i)=>{dummy.position.set(a.x,a.y,a.z);dummy.scale.set(a.w,a.h,a.d);dummy.rotation.set(0,a.rotation,0);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});
   mesh.computeBoundingSphere();mesh.receiveShadow=true;mesh.castShadow=true;scene.add(mesh);
+ }
+ // One on-demand reflection for the three existing mirror fields, with
+ // opaque wall strips and individual metal frames masking their gaps.
+ // The independent room viewer only draws when requested, not at 60 fps.
+ const mirrors=data.boxes.filter(a=>a.m==='mirror');
+ if(mirrors.length&&reflectionAvailable){
+  const min=Math.min(...mirrors.map(a=>a.z-a.d/2)),max=Math.max(...mirrors.map(a=>a.z+a.d/2)),a=mirrors[0];
+  const mirror=new Reflector(new T.PlaneGeometry(max-min,a.h),{color:0xcacaca,textureWidth:512,textureHeight:256,clipBias:.003,multisample:0});
+  mirror.position.set(a.x-.015,a.y,(min+max)/2);mirror.rotation.y=-Math.PI/2;scene.add(mirror);
  }
  const rods=new Map();for(const a of data.rods){if(!rods.has(a.m))rods.set(a.m,[]);rods.get(a.m).push(a);}
  for(const [m,list] of rods){const mesh=new T.InstancedMesh(cylinder,materials[m],list.length);
@@ -56,7 +69,7 @@ function sceneFor(id){
  data.shadows.forEach((a,i)=>{dummy.position.set(a.x,.014,a.z);dummy.rotation.set(-Math.PI/2,0,0);dummy.scale.set(a.w,a.d,1);dummy.updateMatrix();shadow.setMatrixAt(i,dummy.matrix);});shadow.computeBoundingSphere();scene.add(shadow);
  scene.add(new T.HemisphereLight(0xffffff,0xa98e75,1.15));scene.add(new T.AmbientLight(0xffffff,.22));
  for(const lamp of data.boxes.filter(b=>b.m==='luminous')){const light=new T.PointLight(0xfff2e3,19,6,2);light.position.set(lamp.x,lamp.y-.13,lamp.z);scene.add(light);}
- return {scene,data};
+ return {scene,data,mirrorCount:mirrors.length&&reflectionAvailable?1:0,mirrorMode:mirrors.length?(reflectionAvailable?'reflection':'matte'):'none'};
 }
 const canvas=$('room-view'),status=$('room-status'),title=$('room-name'),description=$('room-description'),source=$('room-reference');
 let renderer;
@@ -88,4 +101,4 @@ $('room-select').onchange=e=>{select(e.target.value);history.replaceState(null,'
 $('room-reset').onclick=()=>select(current);$('room-plus').onclick=()=>changeZoom(.86);$('room-minus').onclick=()=>changeZoom(1.16);
 let observer=new ResizeObserver(resize);observer.observe(canvas);
 select(new URLSearchParams(location.search).get('sala')||'local');
-window.__zddRooms={get current(){return current},get frame(){return frame},get counts(){return cache.get(current)?.data?.boxes.length||0},get camera(){return {yaw,pitch,fov:camera.fov}},get ready(){return frame>0}};
+window.__zddRooms={get current(){return current},get frame(){return frame},get counts(){return cache.get(current)?.data?.boxes.length||0},get mirrorCount(){return cache.get(current)?.mirrorCount||0},get mirrorMode(){return cache.get(current)?.mirrorMode||'none'},get camera(){return {yaw,pitch,fov:camera.fov}},get ready(){return frame>0}};

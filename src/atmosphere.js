@@ -130,7 +130,7 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen,
  const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.88});
  const crowdTime={value:0},crowdMotion={value:1};
  material.onBeforeCompile=shader=>applyCrowdMovement(shader,crowdTime,crowdMotion);
- material.customProgramCacheKey=()=> 'zdd-crowd-motion-r88';
+ material.customProgramCacheKey=()=> 'zdd-crowd-motion-r91';
  const seatedVariants=10,variants=16,geoms=[],v3=(a)=>new T.Vector3(...a),up=new T.Vector3(0,1,0),color=new T.Color();
  function groundGeometry(g,standing,vip=false){
  if(!g)throw Error('Invalid spectator geometry');
@@ -197,7 +197,7 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen,
    vec3 skinTone=mix(color*vec3(.65,.62,.59),min(color*vec3(1.28,1.22,1.17),vec3(1.)),skinVariation);
    vColor=zddShirt<-.5?skinTone:mix(color,color*instanceColor,zddShirt);
    #endif`);
- };distantMaterial.customProgramCacheKey=()=> 'zdd-crowd-distant-r90';
+ };distantMaterial.customProgramCacheKey=()=> 'zdd-crowd-distant-r91';
  function silhouette(pose,vip=false){
   const parts=[],standing=pose!==0;
   function part(g,x,y,z,w,h,d,c,shirt=0){

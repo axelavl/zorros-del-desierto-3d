@@ -94,6 +94,18 @@ export function weatherMaterial(material,kind,detail={value:1},roofBounce={value
  if(uZddDetail>.5){float fleck=zddGrain(vec2(p.x+p.z*.67,p.y+p.z*.33),17.);diffuseColor.rgb*=.95+.10*fleck;}
  `
  };
+ effects.asphalt=`
+ vec2 q=vZddWorld.xz;
+ float wear=zddNoise(q*.21), aggregate=zddNoise(q*1.7);
+ diffuseColor.rgb*=(.86+.23*wear)*(.94+.12*aggregate);
+ if(uZddDetail>.5){
+  float grain=zddGrain(q,37.);
+  // Very subtle paved patches and weathered aggregate, not an invented
+  // map of potholes or cracks on the actual street.
+  float streetPatch=smoothstep(.62,.88,zddNoise(q*.31+vec2(13.,8.)));
+  diffuseColor.rgb*=(.91+.17*grain)*(1.-.13*streetPatch);
+ }
+ `;
  effects.roof=`
  vec2 q=vZddWorld.xz;
  float patina=zddNoise(q*.43),dust=zddNoise(q*1.6);
@@ -159,7 +171,7 @@ export function weatherMaterial(material,kind,detail={value:1},roofBounce={value
  }`);
  }
  };
- material.customProgramCacheKey=()=> 'zdd-weather-r90-'+kind;
+ material.customProgramCacheKey=()=> 'zdd-weather-r91-'+kind;
  material.needsUpdate=true;
 }
 

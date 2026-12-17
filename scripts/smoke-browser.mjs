@@ -48,13 +48,16 @@ try{
     await page.locator('#room-select').selectOption(room);
     await page.waitForFunction(([id,n])=>window.__zddRooms.current===id&&window.__zddRooms.frame>n,[room,previous],{timeout:120000});
     assert.ok(await page.evaluate(()=>window.__zddRooms.counts>50));
+    const mirror=await page.evaluate(()=>({mode:window.__zddRooms.mirrorMode,count:window.__zddRooms.mirrorCount}));
+    if(room==='banos'){assert.ok(['reflection','matte'].includes(mirror.mode));assert.equal(mirror.count,mirror.mode==='reflection'?1:0);}else assert.equal(mirror.mode,'none');
     await page.screenshot({path:'test-results/'+browserName+'-'+name+'-interior-'+room+'.png'});
    }
    await page.goto(base+'/?calidad=low&partido=0');
    await page.waitForFunction(()=>window.__zdd?.performance?.calls>0,{},{timeout:120000});
    assert.ok(page.url().includes('/3d.html?calidad=low&partido=0'));
    const initial=await page.evaluate(()=>({version:window.__zdd.version,seatTotal:window.__zdd.seatTotal,geometry:window.__zdd.geometryAudit,performance:window.__zdd.performance,firstFrameMs:window.__zdd.firstFrameMs}));
-   assert.equal(initial.seatTotal,6685);assert.equal(initial.geometry.invalid,0,'invalid architecture primitives');
+   assert.equal(initial.seatTotal,6685);
+   const exterior=await page.evaluate(()=>({trees:window.__zdd.surroundings.treeDetails,street:window.__zdd.surroundings.streetSurfaces}));assert.equal(exterior.trees.historical.batches,2);assert.ok(exterior.trees.backgroundCards>500);assert.equal(exterior.street.raisedJunctions,0);assert.equal(initial.geometry.invalid,0,'invalid architecture primitives');
    const keys=await page.locator('[data-view]').evaluateAll(es=>es.map(e=>e.dataset.view));assert.equal(keys.length,71);
    const click=selector=>page.locator(selector).evaluate(el=>el.click());
    const change=(selector,value)=>page.locator(selector).evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}));},value);

@@ -101,10 +101,17 @@ export function applyCrowdMovement(shader,time,motion){
   float zddSouth=1.-step(-57.,instanceMatrix[3].x);
   float zddCore=(1.-smoothstep(10.,38.,abs(instanceMatrix[3].z)))*zddSouth;
   float zddStanding=smoothstep(.94,1.46,position.y);
-  float zddBeat=sin(uCrowdTime*5.7+instanceMatrix[3].z*.052+zddPhase*.33);
-  transformed.y+=zddStanding*(.024*sin(uCrowdTime*3.2+zddPhase)+zddCore*.068*zddBeat);
-  transformed.x+=zddCore*zddStanding*.035*sin(uCrowdTime*5.7+zddPhase);
-  transformed.z+=zddCore*zddStanding*.028*sin(uCrowdTime*4.4+zddPhase);
+  // Intermittent chanting waves move from the center toward the wings,
+  // with a small independent phase per person rather than uniform bouncing.
+  float zddDistance=abs(instanceMatrix[3].z);
+  float zddWave=.40+.60*smoothstep(-.2,.85,sin(uCrowdTime*.47-zddDistance*.075));
+  float zddBeat=max(0.,sin(uCrowdTime*5.7-zddDistance*.072+zddPhase*.29+zddPerson*.62));
+  float zddHands=smoothstep(1.42,1.91,position.y);
+  transformed.y+=zddStanding*(.019*sin(uCrowdTime*3.2+zddPhase)+zddCore*.069*zddWave*zddBeat);
+  transformed.x+=zddCore*zddStanding*.034*zddWave*sin(uCrowdTime*5.7+zddPhase);
+  transformed.z+=zddCore*zddStanding*.026*zddWave*sin(uCrowdTime*4.4+zddPhase);
+  transformed.x+=zddCore*zddHands*.035*sin(uCrowdTime*4.8+zddIndividual);
+  transformed.z+=zddCore*zddHands*.023*cos(uCrowdTime*4.2+zddIndividual);
  }
  #endif`);
 }

@@ -160,6 +160,9 @@ export function addExteriorDetails(T,scene,passages,{S,put,beam,world,mat,concre
    C(x,base+h/2,face-.10,dw,h,.11,door);
    for(const d of [-dw/2,dw/2])C(x+d,base+h/2,face+.02,.06,h,.09,fixture);
    C(x,base+1.02,face+.01,.16,.045,.09,steel,false);
+   for(const yy of [base+.36,base+h-.34])C(x-dw/2+.07,yy,face-.018,.05,.10,.052,fixture,false);
+   C(x+dw*.32,base+1.13,face-.027,.037,.078,.026,fixture,false);
+   C(x,base+.045,face+.035,dw+.045,.045,.17,foot,false);
    signs.push({side,u:x,v:face+.095,y:base+1.48});
   }else{
    const gallery=Math.abs(side)===2;
@@ -205,6 +208,13 @@ export function addExteriorDetails(T,scene,passages,{S,put,beam,world,mat,concre
   const u=tu-tw/2+(j+.5)*tw/ticket.windows;
   S(2,u,1.49,tv+td/2+.015,.37,.19,.03,glass,false);
   S(2,u,1.33,tv+td/2+.07,.50,.05,.17,roof,false);
+  // Recessed six-window motif with pale frame and protective bars, no
+  // invented lettering or change to the ticket building footprint.
+  for(const s of [-1,1]){
+   S(2,u+s*.195,1.49,tv+td/2+.040,.025,.23,.046,fixture,false);
+   S(2,u,1.49+s*.105,tv+td/2+.040,.415,.024,.046,fixture,false);
+  }
+  for(const du of [-.105,0,.105])S(2,u+du,1.49,tv+td/2+.042,.016,.18,.023,fixture,false);
  }
  // The pale short gates have diagonal braces. Leaves are folded beside the
  // stair walls in the walkable model to preserve the straight route.
