@@ -1,6 +1,7 @@
 import {advertising,paintAdvertising,loadCrest,drawCrest} from './club-branding.js';
 import { andesFrontCenters } from './andes-layout.js';
 import {isStanding} from './match-ambience.js';
+import {selectGalleryFlags} from './south-support.js';
 // Sponsor names from the reference images, independently typeset; positions illustrative.
 export function addMatchDetails(T,scene,group,renderer,fans,world,rng){
  const boards=new T.Group();group.add(boards);
@@ -27,29 +28,43 @@ export function addMatchDetails(T,scene,group,renderer,fans,world,rng){
  frame.count=count;frame.computeBoundingSphere();frame.receiveShadow=true;boards.add(frame);
  const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geometry.setIndex(indices);geometry.computeVertexNormals();
  const signs=new T.Mesh(geometry,new T.MeshStandardMaterial({map:tex,roughness:.85,metalness:0}));signs.receiveShadow=true;boards.add(signs);
- // Small fabric flags mounted among the standing supporters, not in access aisles.
+ // Large animated flags concentrate behind the South goal; smaller groups
+ // on either side and throughout the height of the existing gallery.
  const flags=[],flagTextures=[];
- for(let j=0;j<3;j++){const c=document.createElement('canvas');c.width=256;c.height=160;const x=c.getContext('2d');x.fillStyle=j===1?'#202020':'#e86d23';x.fillRect(0,0,256,160);x.fillStyle=j===1?'#ed7824':'#222222';if(j===2){for(let i=0;i<4;i++)x.fillRect(0,i*44,256,20)}else{x.fillRect(0,0,256,22);x.fillRect(0,138,256,22);x.font='bold 42px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(j===0?'ZORROS':'LOÍNOS',128,80,236)}const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;flagTextures.push(t);if(j===0)loadCrest().then(crest=>{if(crest){x.fillStyle='#e86d23';x.fillRect(0,22,256,116);drawCrest(x,crest,76,27,104,104);t.needsUpdate=true;}})}
- const poleMaterial=new T.MeshStandardMaterial({color:0x85847b,roughness:.75});
+ for(let j=0;j<5;j++){
+  const c=document.createElement('canvas');c.width=384;c.height=240;const x=c.getContext('2d');
+  x.fillStyle=j===1?'#252021':'#e96820';x.fillRect(0,0,384,240);
+  if(j===1){x.fillStyle='#ed7527';x.fillRect(0,74,384,88);}
+  if(j===2){x.fillStyle='#211e1d';for(let i=0;i<4;i++)x.fillRect(0,i*65,384,30);}
+  if(j===3){x.fillStyle='#201d1c';x.beginPath();x.moveTo(0,0);x.lineTo(110,0);x.lineTo(384,180);x.lineTo(384,240);x.closePath();x.fill();}
+  if(j!==4){x.fillStyle=j===1?'#eae2d1':'#272222';x.fillRect(0,0,384,12);x.fillRect(0,228,384,12);}
+  if(j===1){x.font='900 52px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('LOÍNOS',192,120,360);}
+  x.strokeStyle='#ffffff38';x.strokeRect(5,5,374,230);
+  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;flagTextures.push(t);
+  if(j===0)loadCrest().then(crest=>{if(crest){drawCrest(x,crest,112,40,160,160);t.needsUpdate=true;}});
+ }
+ const poleMaterial=new T.MeshStandardMaterial({color:0x77786f,roughness:.76});
  const flagMaterials=flagTextures.map(map=>new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:1}));
- const selected=[];
- // Allocate independently by gallery so one end cannot consume every flag.
- for(const side of [-2,2]){
-  const candidates=fans.map((s,i)=>({s,i})).filter(({s,i})=>s.side===side&&isStanding(s,i,rng));
-  const limit=side===-2?9:4;let accepted=0;
-  for(const {s,i} of candidates){if(accepted>=limit)break;if(rng(i+672)<.032&&!selected.some(q=>q.side===s.side&&Math.hypot(q.u-s.u,q.v-s.v)<4.5)){selected.push(s);accepted++;}}
- }
- for(let i=0;i<selected.length;i++){const s=selected[i],w=.86+rng(i+820)*.42,h=w*.62;
- const pivot=new T.Group();pivot.position.set(...world(s.side,s.u+.16,s.y+.1,s.v-.27));pivot.rotation.y=s.side===-2?Math.PI/2:-Math.PI/2;group.add(pivot);
- const pole=new T.Mesh(new T.CylinderGeometry(.014,.014,2.1,6),poleMaterial);pole.position.y=1.05;pivot.add(pole);
- const geom=new T.PlaneGeometry(w,h,12,7);geom.translate(w/2,h/2,0);
- const mesh=new T.Mesh(geom,flagMaterials[i%3]);mesh.position.y=1.4;pivot.add(mesh);
- flags.push({mesh,w,h,phase:i*1.77});
- }
+ const selected=selectGalleryFlags(fans,isStanding,rng);
+ const poleMesh=new T.InstancedMesh(new T.CylinderGeometry(1,1,1,6),poleMaterial,selected.length);
+ group.add(poleMesh);
+ selected.forEach(({s,i},j)=>{
+  const large=s.side===-2,w=large?1.28+rng(i+820)*1.17:.85+rng(i+820)*.50,h=w*(.60+.10*rng(i+825)),pole=large?2.30+rng(i+840)*.7:2.1;
+  const pivot=new T.Group();pivot.position.set(...world(s.side,s.u+.13,s.y+.08,s.v-.27));
+  const angle=s.side===-2?Math.PI/2:-Math.PI/2;
+  pivot.rotation.y=angle+(rng(i+830)-.5)*.8;group.add(pivot);
+  dummy.position.copy(pivot.position);dummy.position.y+=pole/2;dummy.rotation.set(0,0,0);dummy.scale.set(.014,pole,.014);dummy.updateMatrix();poleMesh.setMatrixAt(j,dummy.matrix);
+  const geom=new T.PlaneGeometry(w,h,12,7);geom.translate(w/2,h/2,0);
+  const mesh=new T.Mesh(geom,flagMaterials[j%5]);mesh.position.y=pole-h+.045;pivot.add(mesh);
+  flags.push({s,mesh,pivot,angle,w,h,phase:i*.37,large});
+ });
+ poleMesh.computeBoundingSphere();
  let last=-Infinity,interval=45;
- return {boards:count,flags:flags.length,setQuality(q,mobile=false){interval=q==='low'?180:mobile?95:45;},update(t){
+ return {boards:count,flags:flags.length,southFlags:flags.filter(f=>f.s.side===-2).length,setQuality(q,mobile=false){interval=q==='low'?180:mobile?95:45;},update(t){
  if(t-last<interval)return;last=t;
- for(const f of flags){const p=f.mesh.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),a=x/f.w;p.setZ(i,a*(.12*Math.sin(x*7-t*.005+f.phase)+.045*Math.sin(y*9+x*13-t*.007)));}p.needsUpdate=true;f.mesh.geometry.computeVertexNormals();}
+ for(const f of flags){
+  const a=t*.001;f.pivot.rotation.y=f.angle+.40*Math.sin(a*2.1+f.phase)+.18*Math.sin(a*.78+f.phase*2.);
+  const p=f.mesh.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),r=x/f.w;p.setZ(i,r*((f.large?.28:.13)*Math.sin(x*5.6-a*6+f.phase)+.065*Math.sin(y*9+x*11-a*8)));}p.needsUpdate=true;f.mesh.geometry.computeVertexNormals();
+ }
  }};
 }
-

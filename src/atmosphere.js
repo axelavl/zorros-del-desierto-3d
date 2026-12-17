@@ -10,6 +10,9 @@ import {fanFootprint} from './pitch-finish.js';
 import {suppressInstance} from './seat-view.js';
 import {occupancy,isStanding,bannerSlot,ambienceLayout,addMatchAmbience} from './match-ambience.js';
 import {paintTwilight} from './twilight.js';
+import {galleryLayout as G} from './gallery-layout.js';
+import {galleryScreenLayout} from './gallery-panels.js';
+import {southFanVariant,southCrowdStats,southRearBanners,addSouthRibbons,applyCrowdMovement} from './south-support.js';
 
 export function surfaceTexture(T,renderer,type){
  const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d'),im=x.createImageData(512,512);
@@ -69,19 +72,39 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen,
  const details=addMatchDetails(T,scene,group,renderer,fans,world,rng);
  const ambience=addMatchAmbience(T,group,world,ambienceLayout(cv,cy,fieldAccesses,rng),rng);
  const crowd=buildCrowd(T,group,fans,world,rng);
+ const southStats=southCrowdStats(gallery,fans,isStanding,rng),paperRibbons=addSouthRibbons(T,group,rng);
  const up=new T.Vector3(0,1,0);
  const banners=[];let lastCloth=-Infinity,clothInterval=80;
- function banner(side,u,w,words,colors){
- const slot=bannerSlot(side,u,w,fieldAccesses);if(!slot)return;u=slot.u;w=slot.w;
- const low=side===-2;
- const c=document.createElement('canvas');c.width=1536;c.height=256;const x=c.getContext('2d');x.fillStyle=colors[0];x.fillRect(0,0,c.width,c.height);x.fillStyle=colors[1];x.fillRect(0,0,c.width,22);x.fillRect(0,234,c.width,22);x.fillStyle=colors[2];x.textAlign='center';x.textBaseline='middle';if(low){x.fillStyle='#e9e5dc';x.fillRect(0,100,1536,54);x.fillStyle=colors[2];x.font='italic 900 138px Georgia';x.strokeStyle='#eee7dd';x.lineWidth=9;x.strokeText(words,768,128,1435);x.fillText(words,768,128,1435);}else{x.font='900 124px Arial';x.fillText(words,768,128,1435);}
- for(let j=0;j<48;j++){let a=j*32,g=x.createLinearGradient(a,0,a+32,0);g.addColorStop(0,'rgba(0,0,0,.15)');g.addColorStop(.42,'rgba(255,255,255,.09)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(a,0,32,256)}
- x.strokeStyle='rgba(255,255,255,.40)';x.setLineDash([8,6]);x.strokeRect(13,12,1510,232);x.setLineDash([]);
- const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=Math.min(16,renderer.capabilities.getMaxAnisotropy());
- const g=new T.PlaneGeometry(w,low?.99:1.02,Math.ceil(w*2),5),p=g.attributes.position;for(let i=0;i<p.count;i++){let a=p.getX(i),b=p.getY(i);p.setZ(i,.045*Math.sin(a*4.3)+.02*Math.sin(a*9.1+b*6));p.setY(i,b+.025*Math.cos(a*2.4))}g.computeVertexNormals();
- const mesh=new T.Mesh(g,new T.MeshStandardMaterial({map:tex,roughness:1,side:T.DoubleSide}));const v=low?southFront.barrierV-.09:Math.abs(side)===2?56.57:37.57;mesh.position.set(...world(side,u,low?.80:1.65,v));mesh.rotation.y=side===1?Math.PI:side===-1?0:side===2?-Math.PI/2:Math.PI/2;group.add(mesh);banners.push({mesh,phase:banners.length*1.3})
+ function banner(side,u,w,words,colors,options={}){
+ const upper=options.upper===true;
+ if(!upper){const slot=bannerSlot(side,u,w,fieldAccesses);if(!slot)return;u=slot.u;w=slot.w;}
+ const low=side===-2&&!upper;
+ const c=document.createElement('canvas');c.width=upper?1024:1536;c.height=upper?160:256;const x=c.getContext('2d'),W=c.width,H=c.height;
+ x.fillStyle=colors[0];x.fillRect(0,0,W,H);
+ x.fillStyle=colors[1];x.fillRect(0,0,W,H*.075);x.fillRect(0,H*.925,W,H*.075);
+ if(low&&options.cream){x.fillStyle='#e2d7bf';x.fillRect(0,H*.09,W,H*.82);}
+ x.textAlign='center';x.textBaseline='middle';
+ const inset=options.crest?W*.16:W*.038,available=W-2*inset;
+ x.font=(upper?'italic 900 ':'900 ')+Math.round(H*(upper?.69:.64))+'px '+(upper?'Impact, Arial Narrow, sans-serif':'Georgia, serif');
+ x.strokeStyle=options.cream?'#3c3028':'#241c18';x.lineWidth=H*.035;x.strokeText(words,W/2,H*.51,available);
+ x.fillStyle=colors[2];x.fillText(words,W/2,H*.51,available);
+ // Sewn edge, irregular color and shallow folds, rather than rigid flat signs.
+ for(let j=0;j<36;j++){let a=j*W/36,g=x.createLinearGradient(a,0,a+W/36,0);g.addColorStop(0,'rgba(0,0,0,.15)');g.addColorStop(.42,'rgba(255,255,255,.07)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(a,0,W/36,H);}
+ x.strokeStyle='rgba(225,214,192,.35)';x.setLineDash([7,5]);x.strokeRect(8,7,W-16,H-14);x.setLineDash([]);
+ const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+ if(options.crest)loadCrest().then(crest=>{if(crest){drawCrest(x,crest,W*.032,H*.15,H*.70,H*.70);drawCrest(x,crest,W-H*.70-W*.032,H*.15,H*.70,H*.70);tex.needsUpdate=true;}});
+ const height=options.h|| (low?.99:1.02),g=new T.PlaneGeometry(w,height,Math.ceil(w*2),5),p=g.attributes.position;
+ for(let i=0;i<p.count;i++){let a=p.getX(i),b=p.getY(i);p.setZ(i,.045*Math.sin(a*4.3)+.02*Math.sin(a*9.1+b*6));p.setY(i,b+.025*Math.cos(a*2.4));}g.computeVertexNormals();
+ const mesh=new T.Mesh(g,new T.MeshStandardMaterial({map:tex,roughness:1,side:T.DoubleSide}));
+ const v=options.v??(low?southFront.barrierV-.09:Math.abs(side)===2?56.57:37.57);
+ mesh.position.set(...world(side,u,options.y??(low?.80:1.65),v));mesh.rotation.y=side===1?Math.PI:side===-1?0:side===2?-Math.PI/2:Math.PI/2;group.add(mesh);banners.push({mesh,phase:banners.length*1.3,upper,side});
  }
- for(const b of southBanners)banner(-2,b.u,b.w,b.words,['#e76528','#b74b1c','#171e24']);banner(2,0,15,'ARRIBA COBRELOA',['#171717','#f2a723','#f8b32a']);banner(1,-28,13,'CALAMA ES NARANJA',['#e96c20','#181818','#181818']);banner(1,28,13,'ORGULLO DEL DESIERTO',['#151515','#e87822','#f5e8d1']);banner(-1,28,13,'VAMOS LOÍNOS',['#e7771d','#161616','#161616']);banner(-1,-28,11,'CALAMA ES NARANJA',['#dd6528','#1d2021','#f1e7d4']);
+ // Front banners on the actual sections of railing (central gap behind goal
+ // and flanking cloths). Upper lienzos occupy the lower rear screen band.
+ for(const b of southBanners)banner(-2,b.u,b.w,Math.abs(b.u)<3?'HINCHADA NARANJA':b.words,Math.abs(b.u)<3?['#d9c7a5','#8b4f29','#2a2624']:['#d96b2b','#2f2420','#e5d7bb'],{cream:Math.abs(b.u)<3,crest:Math.abs(b.u)<3});
+ const rear=southRearBanners(G,galleryScreenLayout(G)),rearPalettes=[['#312725','#c46734','#ddd0b9'],['#b4572e','#241e1a','#e4d5bd'],['#392b29','#b3542e','#eee0c3'],['#a75a34','#211b19','#201d1c']];
+ for(const b of rear)banner(-2,b.u,b.w,b.words,rearPalettes[b.style],{...b,upper:true});
+ banner(2,0,15,'ARRIBA COBRELOA',['#171717','#f2a723','#f8b32a']);banner(1,-28,13,'CALAMA ES NARANJA',['#e96c20','#181818','#181818']);banner(1,28,13,'ORGULLO DEL DESIERTO',['#151515','#e87822','#f5e8d1']);banner(-1,28,13,'VAMOS LOÍNOS',['#e7771d','#161616','#161616']);banner(-1,-28,11,'CALAMA ES NARANJA',['#dd6528','#1d2021','#f1e7d4']);
  // GPU-instanced procedural footballers with alternating articulated gait.
  const athletes=createPlayers(T,group,rng);
  const ball=new T.Mesh(new T.SphereGeometry(.11,20,12),new T.MeshStandardMaterial({color:0xf1eee2,roughness:.57}));
@@ -94,7 +117,7 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen,
  q.fillStyle='rgba(0,0,0,.13)';for(let y=0;y<656;y+=4)q.fillRect(0,y,1024,1);led.needsUpdate=true;}
  paintScore();loadCrest().then(crest=>{if(crest)paintScore(crest);});
  let animationStep=1000/45,lastAthlete=-Infinity;
- const match={active:true,count:n,players:athletes.count,get kit(){return athletes.kit},setKit(mode){athletes.setKit(mode);lastAthlete=-Infinity;},crowd,details,ambience,banners:banners.length,setQuality(q,mobile=false){crowd.setQuality(q,mobile);ambience.setQuality(q,mobile);details.setQuality(q,mobile);clothInterval=q==='low'?220:mobile?140:80;animationStep=1000/(q==='low'?20:q==='high'?60:30);lastAthlete=-Infinity;},setActive(v){this.active=v;group.visible=v;if(!v)crowd.release();screen.material.map=v?led:empty;screen.material.needsUpdate=true},update(t,camera){if(!this.active)return;crowd.update(camera,t);if(t-lastAthlete>=animationStep-1){lastAthlete=t;athletes.update(t);details.update(t);}if(t-lastCloth>clothInterval){lastCloth=t;for(const b of banners){const p=b.mesh.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),loose=Math.max(0,Math.min(1,.5-y));p.setZ(i,.045*Math.sin(x*4.3)+.02*Math.sin(x*9.1+y*6)+loose*.032*Math.sin(x*3.1-t*.004+b.phase));}p.needsUpdate=true;b.mesh.geometry.computeVertexNormals();}}const b=athletes.ballAt(t);ball.position.set(b.x,b.y,b.z);ball.rotation.z=-t*.004;ball.rotation.x=t*.002}};match.setActive(true);return match;
+ const match={active:true,count:n,players:athletes.count,get kit(){return athletes.kit},setKit(mode){athletes.setKit(mode);lastAthlete=-Infinity;},crowd,details,ambience,banners:banners.length,southStats,southBanners:banners.filter(b=>b.side===-2).length,paperRibbons,setQuality(q,mobile=false){crowd.setQuality(q,mobile);ambience.setQuality(q,mobile);details.setQuality(q,mobile);clothInterval=q==='low'?220:mobile?140:80;animationStep=1000/(q==='low'?20:q==='high'?60:30);lastAthlete=-Infinity;},setActive(v){this.active=v;group.visible=v;if(!v)crowd.release();screen.material.map=v?led:empty;screen.material.needsUpdate=true},update(t,camera){if(!this.active)return;crowd.update(camera,t);if(t-lastAthlete>=animationStep-1){lastAthlete=t;athletes.update(t);details.update(t);}if(t-lastCloth>clothInterval){lastCloth=t;for(const b of banners){const p=b.mesh.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),loose=Math.max(0,Math.min(1,.5-y));p.setZ(i,.045*Math.sin(x*4.3)+.02*Math.sin(x*9.1+y*6)+loose*.032*Math.sin(x*3.1-t*.004+b.phase));}p.needsUpdate=true;b.mesh.geometry.computeVertexNormals();}}const b=athletes.ballAt(t);ball.position.set(b.x,b.y,b.z);ball.rotation.z=-t*.004;ball.rotation.x=t*.002}};match.setActive(true);return match;
 }
 
  // Seated synthetic supporters: colored, merged meshes with two geometric LODs.
@@ -105,17 +128,8 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen,
  const trousers=[0x30363c,0x49535b,0x24282b,0x62605b];
  const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.88});
  const crowdTime={value:0},crowdMotion={value:1};
- material.onBeforeCompile=shader=>{shader.uniforms.uCrowdTime=crowdTime;shader.uniforms.uCrowdMotion=crowdMotion;shader.vertexShader='uniform float uCrowdTime;\nuniform float uCrowdMotion;\n'+shader.vertexShader;shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
- #ifdef USE_INSTANCING
- if(uCrowdMotion>.5){
-  vec2 crowdCell=floor(instanceMatrix[3].xz/3.4);
-  float phase=dot(crowdCell,vec2(.69,1.13))+dot(instanceMatrix[3].xz,vec2(.07,.11));
-  float weight=smoothstep(.45,1.25,position.y);
-  transformed.x+=weight*.024*sin(uCrowdTime*1.8+phase);
-  transformed.z+=weight*.018*sin(uCrowdTime*2.1+phase*.8);
-  transformed.y+=smoothstep(1.1,1.9,position.y)*.025*sin(uCrowdTime*3.2+phase);
- }
- #endif`);};material.customProgramCacheKey=()=> 'zdd-crowd-motion-r66';
+ material.onBeforeCompile=shader=>applyCrowdMovement(shader,crowdTime,crowdMotion);
+ material.customProgramCacheKey=()=> 'zdd-crowd-motion-r82';
  const seatedVariants=10,variants=16,geoms=[],v3=(a)=>new T.Vector3(...a),up=new T.Vector3(0,1,0),color=new T.Color();
  function groundGeometry(g,standing,vip=false){
  if(!g)throw Error('Invalid spectator geometry');
@@ -174,6 +188,7 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen,
  // The nearby models retain all 16 original variants and facial details.
  const distantMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.91});
  distantMaterial.onBeforeCompile=shader=>{
+  applyCrowdMovement(shader,crowdTime,crowdMotion);
   shader.vertexShader='attribute float zddShirt;\n'+shader.vertexShader;
   shader.vertexShader=shader.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
    #if defined(USE_COLOR) && defined(USE_INSTANCING_COLOR) && !defined(USE_COLOR_ALPHA)
@@ -181,7 +196,7 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen,
    vec3 skinTone=mix(color*vec3(.65,.62,.59),min(color*vec3(1.28,1.22,1.17),vec3(1.)),skinVariation);
    vColor=zddShirt<-.5?skinTone:mix(color,instanceColor,zddShirt);
    #endif`);
- };distantMaterial.customProgramCacheKey=()=> 'zdd-crowd-distant-r58';
+ };distantMaterial.customProgramCacheKey=()=> 'zdd-crowd-distant-r82';
  function silhouette(pose,vip=false){
   const parts=[],standing=pose!==0;
   function part(g,x,y,z,w,h,d,c,shirt=0){
@@ -197,7 +212,7 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen,
   part(new T.SphereGeometry(1,5,3),0,standing?1.68:.99,.015,.090,.116,.090,skin,-1);
   part(new T.SphereGeometry(1,5,3),0,standing?1.735:1.045,-.016,.093,.058,.092,0x302822);
   for(const sign of [-1,1]){
-   if(standing){box(sign*.083,.53,.015,.13,.96,.13,black);box(sign*.20,pose===2?1.52:1.19,.045,.10,pose===2?.42:.32,.12,0xffffff,1);}
+   if(standing){box(sign*.083,.53,.015,.13,.96,.13,black);box(sign*.20,pose===2?1.66:1.19,.045,.10,pose===2?.51:.32,.12,0xffffff,1);if(pose===2)part(new T.SphereGeometry(1,5,3),sign*.20,1.94,.045,.047,.056,.048,skin,-1);}
    else{box(sign*.095,.36,.13,.13,.16,.28,black);box(sign*.105,.185,.275,.09,.28,.09,black);box(sign*.105,.038,.32,.12,.076,.19,black);box(sign*.18,.57,.025,.10,.25,.12,0xffffff,1);}
   }
   if(!standing)box(0,.43,-.015,.29,.22,.21,black);
@@ -208,7 +223,7 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen,
  const blocks=new Map(),personBySeat=new Map();let selectedId=null;
  const sampleSeats={};
  for(let i=0;i<fans.length;i++){
-  const s=fans[i],standing=isStanding(s,i,rng),k=standing?seatedVariants+Math.floor(rng(i+500)*(variants-seatedVariants)):Math.floor(rng(i+500)*seatedVariants),key=s.side+':'+Math.floor(s.u/20)+':'+Math.floor(s.v/7)+':'+!!s.vip;
+  const s=fans[i],standing=isStanding(s,i,rng),k=s.side===-2?southFanVariant(standing,i,rng):standing?seatedVariants+Math.floor(rng(i+500)*(variants-seatedVariants)):Math.floor(rng(i+500)*seatedVariants),key=s.side+':'+Math.floor(s.u/20)+':'+Math.floor(s.v/7)+':'+!!s.vip;
   if(!blocks.has(key))blocks.set(key,{p:new T.Vector3(),count:0,people:Array.from({length:variants},()=>[]),poses:Array.from({length:3},()=>[]),lod:0,meshes:[],far:[],lastDetail:0,vip:!!s.vip});
   const b=blocks.get(key),person={s,i,k,refs:[]};
   if(s.seatId){personBySeat.set(s.seatId,person);const tab=s.seatId.split(':')[0];sampleSeats[tab]??=s.seatId;}

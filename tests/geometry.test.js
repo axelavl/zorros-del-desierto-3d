@@ -344,7 +344,7 @@ test('match ambience stays in supported spaces and banners clear gates',()=>{
   else{assert.ok(p.v>(Math.abs(p.side)===2?52.5:34));assert.ok(p.v<(Math.abs(p.side)===2?55.8:36));assert.ok(!gates.some(a=>a.side===p.side&&p.u>a.center-4&&p.u<a.center+1.6));}
  }
  for(const side of [-2,-1,1,2])for(let u=-30;u<=30;u+=3){
-  const s={side,u,v:45};assert.ok(occupancy(s)>=.18&&occupancy(s)<=.97);assert.ok(standingChance(s)>=0&&standingChance(s)<=.84);
+  const s={side,u,v:45};assert.ok(occupancy(s)>=.18&&occupancy(s)<=(side===-2?1:.97));assert.ok(standingChance(s)>=0&&standingChance(s)<=(side===-2?.995:.84));
   const b=bannerSlot(side,u,13,gates);if(b){for(const a of gates.filter(a=>a.side===side)){const l=a.center-(side===-2?4:.85),r=a.center+(side===-2?1.55:.85);assert.ok(b.u+b.w/2<=l+1e-8||b.u-b.w/2>=r-1e-8);}}
  }
  assert.equal(isStanding({side:-1,vip:true,u:0,v:50},1,()=>0),false);
@@ -731,4 +731,40 @@ test('R81 overview exposes only the seven main destinations and hits each real m
  }
  assert.equal(pickOverviewSector([0,150,0],[0,1,0]),null);
  assert.equal(pickOverviewSector([0,150,200],[0,-1,0]),null);
+});
+
+import {southCrowdStats,southFanVariant,selectGalleryFlags,southRearBanners,southRibbonPaths,applyCrowdMovement} from '../src/south-support.js';
+test('R82 South match occupancy and standing decrease outward, with flags spread across rows',()=>{
+ const rng=i=>{const f=Math.sin(i*127.1+17.13)*43758.5453;return f-Math.floor(f)};
+ const gallery=[];for(const side of [-2,2])for(let r=0;r<G.rows;r++)for(let u=-G.length/2+.48;u<G.length/2-.3;u+=.58)if(!galleryClear(u,r))gallery.push({side,u,y:1+r*G.rise,v:G.front+r*G.depth});
+ const fans=gallery.filter((s,i)=>rng(i+414)<occupancy(s));
+ const [center,middle,edges]=southCrowdStats(gallery,fans,isStanding,rng);
+ const rate=b=>b.occupied/b.places,stand=b=>b.standing/b.occupied;
+ assert.ok(rate(center)>.95&&rate(center)>rate(middle)&&rate(middle)>rate(edges)&&rate(edges)>.50);
+ assert.ok(stand(center)>.9&&stand(center)>stand(middle)&&stand(middle)>stand(edges));
+ const flags=selectGalleryFlags(fans,isStanding,rng),south=flags.filter(q=>q.s.side===-2);
+ assert.ok(south.length>=15&&south.length<=19&&flags.length<=23);
+ for(const f of flags){assert.ok(isStanding(f.s,f.i,rng));assert.ok([-26,-9,9,26].every(a=>Math.abs(f.s.u-a)>2.1));assert.ok(f.s.v>=59.7&&f.s.v<=73.6);}
+ for(const [i,a] of south.entries())for(const b of south.slice(i+1))assert.ok(Math.hypot(a.s.u-b.s.u,a.s.v-b.s.v)>=4);
+ for(const [lo,hi] of [[59.7,64.4],[64.4,69.1],[69.1,73.6]])assert.ok(south.some(q=>q.s.v>=lo&&q.s.v<hi));
+ for(let i=0;i<100;i++){assert.ok(southFanVariant(true,i,rng)>=10&&southFanVariant(true,i,rng)<16);assert.ok(southFanVariant(false,i,rng)>=0&&southFanVariant(false,i,rng)<10);}
+});
+test('R82 upper South banners leave scoreboard uncovered, paper ribbons remain near South goal',()=>{
+ const screen=galleryScreenLayout(G),bs=southRearBanners(G,screen),left=G.score.u-G.score.w/2,right=G.score.u+G.score.w/2;
+ assert.ok(bs.length>=7);
+ for(const b of bs){
+  assert.ok(b.u-b.w/2>=-G.length/2&&b.u+b.w/2<=G.length/2);
+  assert.ok(b.u+b.w/2<left||b.u-b.w/2>right);
+  assert.ok(b.y-b.h/2>=screen.base&&b.y+b.h/2<=screen.top);
+ }
+ const rng=i=>{const f=Math.sin(i*127.1+17.13)*43758.5453;return f-Math.floor(f)};
+ const ribbons=southRibbonPaths(rng);assert.equal(ribbons.length,38);
+ for(const r of ribbons)for(const [x,y,z] of r.points){assert.ok(x>=-56&&x<=-41&&Math.abs(z)<=15&&y>=.15&&y<=.18);}
+});
+test('R82 motion is shared by coarse and detailed instanced crowd shaders',()=>{
+ const shader={uniforms:{},vertexShader:ShaderLib.standard.vertexShader};
+ const time={value:1},motion={value:1};applyCrowdMovement(shader,time,motion);
+ assert.equal(shader.uniforms.uCrowdTime,time);assert.equal(shader.uniforms.uCrowdMotion,motion);
+ assert.match(shader.vertexShader,/zddCore/);assert.match(shader.vertexShader,/USE_INSTANCING/);
+ assert.match(shader.vertexShader,/zddStanding/);
 });

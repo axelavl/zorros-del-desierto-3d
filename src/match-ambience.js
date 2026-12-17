@@ -1,7 +1,9 @@
+import {southOccupancy,southStanding} from './south-support.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 // Illustrative match-day distribution; no attendance or staffing estimate.
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export function occupancy(s){
+ if(s.side===-2)return southOccupancy(s);
  const end=Math.abs(s.side)===2,base=s.side===-2?.88:s.side===2?.50:s.vip?.61:.69;
  const group=.10*Math.sin(s.u*.22+s.v*.19)+.065*Math.cos(s.u*.43-s.v*.34);
  const center=end?0:.075*(1-Math.min(1,Math.abs(s.u)/55));
@@ -9,6 +11,7 @@ export function occupancy(s){
 }
 export function standingChance(s){
  if(s.vip)return 0;
+ if(s.side===-2)return southStanding(s);
  const base=s.side===-2?.60:s.side===2?.24:.16;
  return clamp(base+.13*Math.sin(s.u*.25+s.v*.21)+.05*Math.cos(s.u*.12-s.v*.52),.025,.84);
 }
@@ -94,3 +97,4 @@ export function addMatchAmbience(T,group,world,people,rng){
  }
  return {setQuality(q,mobile=false){const coarse=q==='low'||(q==='auto'&&mobile);for(const l of lods){if(!coarse&&!l.high)l.high=model(l.k,false);const g=coarse?l.low:l.high;if(l.mesh.geometry!==g){l.mesh.geometry=g;l.mesh.computeBoundingSphere();}}},get stats(){return {suite:people.filter(p=>p.role==='suite').length,security:people.filter(p=>p.role==='security').length,staff:people.filter(p=>p.role==='staff').length,batches,triangles:lods.reduce((n,l)=>n+l.mesh.count*l.mesh.geometry.index.count/3,0)};}};
 }
+

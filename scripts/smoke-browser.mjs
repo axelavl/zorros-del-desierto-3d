@@ -84,7 +84,8 @@ try{
    const empty=await sampleState(false);assert.equal(empty.cache.cached,0,'hidden match must release detailed instances');
    assert.equal(await page.evaluate(()=>window.__zdd.matchAmbience.active),false);
    const full=await sampleState(true);
-   const ambience=await page.evaluate(()=>window.__zdd.matchAmbience);assert.equal(ambience.active,true);assert.ok(ambience.suite>0&&ambience.security>0&&ambience.batches<=5&&ambience.flags<=13);
+   const ambience=await page.evaluate(()=>window.__zdd.matchAmbience);assert.equal(ambience.active,true);assert.ok(ambience.suite>0&&ambience.security>0&&ambience.batches<=5&&ambience.flags<=23&&ambience.southFlags>=12&&ambience.southBanners>=9&&ambience.paperRibbons===38);
+   const south=ambience.southCrowd;assert.equal(south.length,3);assert.ok(south[0].occupied/south[0].places>south[1].occupied/south[1].places&&south[1].occupied/south[1].places>south[2].occupied/south[2].places);
    assert.equal(full.pixels,empty.pixels);assert.ok(full.triangles>=empty.triangles);
    await writeFile('test-results/'+browserName+'-'+name+'-controlled.json',JSON.stringify({empty,full},null,2));
    // Fixed low-quality comparison set; no adaptive pixel changes or cinema transitions.
