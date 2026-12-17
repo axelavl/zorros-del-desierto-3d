@@ -22,6 +22,8 @@ try{
  import {advertisingLayout} from './src/advertising-layout.js';
  import {addMatchDetails} from './src/match-details.js';
  import {Reflector} from 'three/addons/objects/Reflector.js';
+ import {createPhotoPipeline} from './src/photo-pipeline.js';
+ import {buildRelief,applyRelief} from './src/surface-relief.js';
  globalThis.__turfTest=()=>{
   const renderer=new T.WebGLRenderer({preserveDrawingBuffer:true,antialias:false});
   renderer.setSize(240,100);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;
@@ -105,7 +107,7 @@ try{
   // no shader errors and valid non-background pixels from both materials.
   const arch=new T.Scene();arch.background=new T.Color(0x111111);arch.add(new T.HemisphereLight(0xffffff,0x808080,2));
   const roofTex=surfaceTexture(T,renderer,'roof'),roofMat=new T.MeshStandardMaterial({color:0xb27b59,roughness:.88,map:roofTex,bumpMap:roofTex,bumpScale:.018,alphaMap:new T.DataTexture(new Uint8Array([255,255,255,255]),1,1),alphaTest:.45,side:T.DoubleSide});
-  roofMat.alphaMap.needsUpdate=true;weatherMaterial(roofMat,'roof',detail);
+  roofMat.alphaMap.needsUpdate=true;applyRelief(roofMat,buildRelief(T,roofTex,'roof'));weatherMaterial(roofMat,'roof',detail);
   const steelMat=new T.MeshStandardMaterial({color:0xc1c9cd,roughness:.76,metalness:.23});weatherMaterial(steelMat,'steel',detail);
   for(const [m,x] of [[roofMat,-1.4],[steelMat,1.4]]){const panel=new T.Mesh(new T.BoxGeometry(2.3,2,1),m);panel.position.x=x;arch.add(panel);}
   const archCam=new T.OrthographicCamera(-3,3,1.25,-1.25,.1,50);archCam.position.set(0,2,7);archCam.lookAt(0,0,0);
@@ -113,7 +115,7 @@ try{
   for(const q of [0,1]){detail.value=q;renderer.render(arch,archCam);const gl=renderer.getContext();for(const x of [64,176]){gl.readPixels(x,50,1,1,gl.RGBA,gl.UNSIGNED_BYTE,rgba);archPixels.push({q,x,r:rgba[0],g:rgba[1],b:rgba[2]});}}
   const roadScene=new T.Scene();roadScene.background=new T.Color(0x111111);roadScene.add(new T.HemisphereLight(0xffffff,0x808080,2));
   const asphalt=new T.MeshStandardMaterial({color:0x656662,roughness:.96}),walk=new T.MeshStandardMaterial({color:0xb4b0a5,roughness:.96});
-  weatherMaterial(asphalt,'asphalt',detail);weatherMaterial(walk,'concrete',detail);
+  applyRelief(walk,buildRelief(T,surfaceTexture(T,renderer,'concrete'),'concrete'));weatherMaterial(asphalt,'asphalt',detail);weatherMaterial(walk,'concrete',detail);
   for(const [m,x] of [[asphalt,-1.4],[walk,1.4]]){const panel=new T.Mesh(new T.BoxGeometry(2.3,2,1),m);panel.position.x=x;roadScene.add(panel);}
   const street=[];
   for(const q of [0,1]){detail.value=q;renderer.render(roadScene,archCam);const gl=renderer.getContext();for(const x of [64,176]){gl.readPixels(x,50,1,1,gl.RGBA,gl.UNSIGNED_BYTE,rgba);street.push({q,x,r:rgba[0],g:rgba[1],b:rgba[2]});}}
@@ -176,7 +178,17 @@ try{
    for(let y=39;y<61;y++)for(let x=20;x<220;x++){const i=(y*240+x)*4;if(drawn[i]>55||drawn[i+1]>55||drawn[i+2]>55)bright++;values.add(drawn[i]>>3);if(Math.max(drawn[i],drawn[i+1],drawn[i+2])-Math.min(drawn[i],drawn[i+1],drawn[i+2])>30)contrast++;}
    boardReport.push({dir,bright,tones:values.size,contrast});
   }
-  renderer.dispose();return {boardReport,boardParts:adStats.boardParts,boardCount:adStats.boards,turf:pixels,ground:groundPixels,crowd:crowdPixels,shadows:shadowSamples,architecture:archPixels,street,foliage:{green,gaps},reflection,distantPlayers,closePlayers,desertPixels,netReport};
+  const photoScene=new T.Scene();photoScene.background=new T.Color(0x608ab0);
+  const basic=new T.MeshBasicMaterial({color:0xb7b6b1}),groundPhoto=new T.Mesh(new T.PlaneGeometry(12,12).rotateX(-Math.PI/2),basic);
+  const block=new T.Mesh(new T.BoxGeometry(2,1.5,2),basic);block.position.set(0,.75,0);photoScene.add(groundPhoto,block);
+  const camPhoto=new T.PerspectiveCamera(47,2.4,.1,50);camPhoto.position.set(2.6,2.4,5.8);camPhoto.lookAt(0,.55,0);camPhoto.updateMatrixWorld();
+  const photo=createPhotoPipeline(T,renderer),direct=new Uint8Array(drawn.length),photoPixels=new Uint8Array(drawn.length);
+  photo.configure('low',false,false);photo.render(photoScene,camPhoto);gl.readPixels(0,0,240,100,gl.RGBA,gl.UNSIGNED_BYTE,direct);
+  photo.configure('high',false,false);photo.render(photoScene,camPhoto);gl.readPixels(0,0,240,100,gl.RGBA,gl.UNSIGNED_BYTE,photoPixels);
+  const photoStats=photo.stats;let darker=0,bright=0,changed=0;
+  for(let i=0;i<direct.length;i+=4){if(photoPixels[i]>55&&photoPixels[i+1]>55)bright++;if(direct[i]-photoPixels[i]>5&&direct[i+1]-photoPixels[i+1]>5)darker++;if(Math.abs(direct[i]-photoPixels[i])>6)changed++;}
+  photo.configure('high',true,false);photo.render(photoScene,camPhoto);const ecoStats=photo.stats;
+  photo.dispose();renderer.dispose();return {photoReport:{photoStats,ecoStats,darker,bright,changed},boardReport,boardParts:adStats.boardParts,boardCount:adStats.boards,turf:pixels,ground:groundPixels,crowd:crowdPixels,shadows:shadowSamples,architecture:archPixels,street,foliage:{green,gaps},reflection,distantPlayers,closePlayers,desertPixels,netReport};
  };`,resolveDir:process.cwd(),sourcefile:'turf-regression.js'},bundle:true,write:false,format:'iife'});
  await page.addScriptTag({content:bundle.outputFiles[0].text});
  const report=await page.evaluate(()=>globalThis.__turfTest());
@@ -184,6 +196,9 @@ try{
  assert.equal(errors.length,0,'no shader compilation errors');
  assert.equal(report.distantPlayers.far,25);assert.equal(report.distantPlayers.near,0);assert.ok(report.distantPlayers.drawn>0);
  assert.ok(report.closePlayers.near>0&&report.closePlayers.far>0&&report.closePlayers.drawn>0);
+ assert.equal(report.photoReport.ecoStats.active,false);assert.equal(report.photoReport.ecoStats.width,0);
+ assert.ok(report.photoReport.bright>8000,'photographic frame blank '+JSON.stringify(report.photoReport));
+ if(report.photoReport.photoStats.supported){assert.ok(report.photoReport.photoStats.active&&report.photoReport.photoStats.passes===2);assert.ok(report.photoReport.darker>12,'no depth contact effect '+JSON.stringify(report.photoReport));}
  assert.ok(report.boardCount>35&&report.boardParts>report.boardCount*8);
  assert.ok(report.boardReport.every(p=>p.bright>1500&&p.tones>=3),'ad front/back missing '+JSON.stringify(report.boardReport));
  assert.ok(report.desertPixels>100,'desert silhouette missing');

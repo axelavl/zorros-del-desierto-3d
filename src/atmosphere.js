@@ -1,3 +1,4 @@
+import {paintDaylight} from './photo-sky.js';
 import {desertMeshData} from './desert-relief.js';
 import {fanClothingTone} from './fan-clothing.js';
 import {loadCrest,drawCrest} from './club-branding.js';
@@ -39,13 +40,7 @@ export function createSky(T){
  const key=dusk==='night'?'night':dusk?'evening':'day';if(cache.has(key))return cache.get(key);
  const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d');
  if(key!=='day')paintTwilight(x,1024,512,key);
- else{
- const g=x.createLinearGradient(0,0,0,512);
- const stops=[[0,'#185492'],[.22,'#3785c9'],[.40,'#8bbce2'],[.49,'#d6e6ed'],[.53,'#d4c9b8'],[.76,'#b8a58a'],[1,'#a18d73']];
- stops.forEach(([p,v])=>g.addColorStop(p,v));x.fillStyle=g;x.fillRect(0,0,1024,512);
- for(let i=0;i<8;i++){const cx=80+(i*137.5)%860,cy=60+(i*17)%150,rx=20+(i*31)%105,ry=3+(i*3)%8;
-  x.save();x.translate(cx,cy);x.scale(rx,ry);const cloud=x.createRadialGradient(0,0,0,0,0,1);cloud.addColorStop(0,'rgba(244,249,252,.07)');cloud.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=cloud;x.fillRect(-1,-1,2,2);x.restore();}
- }
+ else paintDaylight(x,1024,512);
  const tex=new T.CanvasTexture(c);tex.mapping=T.EquirectangularReflectionMapping;tex.colorSpace=T.SRGBColorSpace;cache.set(key,tex);return tex;
  }
 }

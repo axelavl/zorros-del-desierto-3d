@@ -1,8 +1,8 @@
 // Presentation settings, not surveyed lighting measurements.
 export function visualLight(mode){
  if(mode==='night')return {hemi:.28,sun:0,exposure:1.02,env:.075,contact:.75};
- if(mode==='evening')return {hemi:.61,sun:1.55,exposure:1.07,env:.22,contact:.92};
- return {hemi:.72,sun:3.55,exposure:1.00,env:.39,contact:1};
+ if(mode==='evening')return {hemi:.64,sun:1.45,exposure:1.05,env:.27,contact:.92};
+ return {hemi:.74,sun:3.15,exposure:1.02,env:.46,contact:1};
 }
 // A shallow gradient on the upper part of an existing concrete riser.
 // The strip never spans a cut opening: its width comes from splitDeck.

@@ -7,7 +7,7 @@ export function materialProfile(quality,eco=false,mode='day'){
  return {detail:reduced?0:1,glassOpacity:night?.13:evening?.17:.19,
  glassReflection:night?.68:evening?1.03:1.16,
  glassClearcoat:reduced?0:.55,glassRoughness:reduced?.24:.115,
- name:reduced?'Ligero':'Detallado'};
+ name:reduced?'Ligero':quality==='high'?'Fotorrealista':'Realista'};
 }
 export function glassFresnel(material){
  material.onBeforeCompile=shader=>{

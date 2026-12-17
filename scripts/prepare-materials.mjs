@@ -2,9 +2,9 @@
 import { mkdir, writeFile, readFile, rename } from 'node:fs/promises';
 import { inflateRawSync } from 'node:zlib';
 const dir=new URL('../public/materials/',import.meta.url);
-const sources={grass:'Grass001',concrete:'Concrete034'};
+const sources={grass:'Grass001',concrete:'Concrete048',asphalt:'Asphalt023L'};
 await mkdir(dir,{recursive:true});
-if(process.env.ZDD_SKIP_PBR==='1'){await writeFile(new URL('manifest.json',dir),JSON.stringify({grass:false,concrete:false}));console.log('[PBR] skipped for deterministic smoke build');process.exit(0);}
+if(process.env.ZDD_SKIP_PBR==='1'){await writeFile(new URL('manifest.json',dir),JSON.stringify(Object.fromEntries(Object.keys(sources).map(k=>[k,false]))));console.log('[PBR] skipped for deterministic smoke build');process.exit(0);}
 function unzipMaps(zip,id){
  let end=-1;for(let i=zip.length-22;i>=Math.max(0,zip.length-65557);i--)if(zip.readUInt32LE(i)===0x06054b50){end=i;break}
  if(end<0)throw Error('ZIP directory not found');
@@ -25,13 +25,14 @@ const ready={};
 await Promise.all(Object.entries(sources).map(async ([key,id])=>{
  try{
  const maps=['color','normalgl','roughness'];
- let cached=false;try{const x=await Promise.all(maps.map(m=>readFile(new URL(key+'-'+m+'.jpg',dir))));cached=x.every(b=>b[0]===255&&b[1]===216)}catch{}
+ let cached=false;try{const x=await Promise.all(maps.map(m=>readFile(new URL(key+'-'+m+'.jpg',dir))));cached=x.every(b=>b[0]===255&&b[1]===216)&&(await readFile(new URL(key+'-source.txt',dir),'utf8')).trim()===id}catch{}
  if(!cached){const url='https://ambientcg.com/get?file='+id+'_1K-JPG.zip';const response=await fetch(url,{signal:AbortSignal.timeout(25000)});if(!response.ok)throw Error('HTTP '+response.status);
  const data=Buffer.from(await response.arrayBuffer());if(data.length>30*1024*1024)throw Error('Archive too large');
  const extracted=unzipMaps(data,id);
- for(const m of maps){const temp=new URL(key+'-'+m+'.tmp',dir);await writeFile(temp,extracted[m]);await rename(temp,new URL(key+'-'+m+'.jpg',dir))}
+ for(const m of maps){const temp=new URL(key+'-'+m+'.tmp',dir);await writeFile(temp,extracted[m]);await rename(temp,new URL(key+'-'+m+'.jpg',dir))}await writeFile(new URL(key+'-source.txt',dir),id)
  }
  ready[key]=true;console.log('[PBR] '+id+' ready');
  }catch(e){ready[key]=false;console.warn('[PBR] '+id+' optional download unavailable: '+e.message)}
 }));
 await writeFile(new URL('manifest.json',dir),JSON.stringify(ready));
+

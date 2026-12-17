@@ -156,7 +156,7 @@ export function weatherMaterial(material,kind,detail={value:1},roofBounce={value
  if(kind==='roof'){
  // Preserve perforation alpha UVs exactly. Color and fine bump use the
  // same metric surface coordinates so large sheets don't stretch grain.
- for(const [chunk,uv] of [['map_fragment','vMapUv'],['bumpmap_pars_fragment','vBumpMapUv']]){
+ for(const [chunk,uv] of [['map_fragment','vMapUv'],['bumpmap_pars_fragment','vBumpMapUv'],['roughnessmap_fragment','vRoughnessMapUv'],['normal_fragment_begin','vNormalMapUv'],['normal_fragment_maps','vNormalMapUv']]){
   const tag='#include <'+chunk+'>';
   shader.fragmentShader=shader.fragmentShader.replace(tag,'#define '+uv+' zddRoofUV()\n'+tag+'\n#undef '+uv);
  }

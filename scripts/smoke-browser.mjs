@@ -112,6 +112,15 @@ try{
    await page.waitForFunction(()=>window.__zdd.performance?.eco===true&&window.__zdd.performance?.match===true,{}, {timeout:120000});
    const final=await page.evaluate(()=>({...window.__zdd.performance,farBatches:window.__zdd.crowdFarBatches,originalBatches:window.__zdd.crowdOriginalBatches}));
    assert.ok(final.farBatches<final.originalBatches);
+   // Opt-in photographic path must render with a valid depth target, or
+   // explicitly fall back on hardware lacking the required HDR buffers.
+   if(await page.locator('#eco').isChecked())await click('#eco');
+   await change('#quality','high');await click('[data-view="frenteAndes"]');await after(await frame());await after(await frame());
+   const photo=await page.evaluate(()=>window.__zdd.photoFinish);
+   assert.equal(photo.enabled,true);assert.ok(photo.active||!photo.supported);
+   if(photo.active)assert.ok(photo.passes===2&&photo.width*photo.height<=(name==='mobile'?1800000:3000000)+5000);
+   await page.screenshot({path:'test-results/'+browserName+'-'+name+'-photographic.png'});
+
    // Controlled comparison: same camera, same low quality, same hour, no adaptive resolution.
    await change('#quality','low');await change('#hour','day');await click('[data-view="andes"]');
    if(await page.locator('#eco').isChecked())await click('#eco');

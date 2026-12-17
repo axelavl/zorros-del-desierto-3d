@@ -1203,3 +1203,40 @@ test('R95 end letters preserve pitch-facing orientation and their measured colou
  assert.equal(del.first,10);assert.equal(del.last,17);
  assert.ok(del.indices.every(n=>!south.pixels.has('8:'+n)&&galleryColor(south,n,8,0)===mosaicPalette.white));
 });
+
+import {photoPolicy,photoFrameBudget} from '../src/photo-pipeline.js';
+import {reliefPixels,reliefSpecs} from '../src/surface-relief.js';
+import {daylightRGB} from '../src/photo-sky.js';
+test('R96 photographic depth pass is opt-in, mobile-bounded, and released by eco mode',()=>{
+ assert.equal(photoPolicy('high').enabled,true);
+ assert.equal(photoPolicy('high',true).enabled,false);
+ assert.equal(photoPolicy('low').enabled,false);assert.equal(photoPolicy('auto').enabled,false);
+ assert.ok(photoPolicy('high',false,true).samples<=photoPolicy('high').samples);
+ assert.ok(photoFrameBudget(true)<photoFrameBudget(false));
+ assert.ok(qualityProfile('high',true).pixels<=1800000&&qualityProfile('high',true).shadow<=2048);
+ assert.ok(renderRatio('high',390,740,3,4096,Infinity,true)<=2);
+ assert.equal(materialProfile('high').name,'Fotorrealista');assert.equal(materialProfile('auto').name,'Realista');
+});
+test('R96 local normal maps remain normalized and roughness is matte for grass',()=>{
+ const n=32,data=new Uint8Array(n*n*4);
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){let i=(y*n+x)*4,v=128+Math.round(51*Math.sin(x/n*Math.PI*2)*Math.cos(y/n*Math.PI*2));data[i]=data[i+1]=data[i+2]=v;data[i+3]=255;}
+ for(const kind of Object.keys(reliefSpecs)){
+  const {normal,rough}=reliefPixels(data,n,n,kind);assert.equal(normal.length,data.length);assert.equal(rough.length,data.length);
+  let tilt=0;
+  for(let i=0;i<normal.length;i+=4){
+   const vector=[normal[i],normal[i+1],normal[i+2]].map(v=>v/127.5-1);
+   assert.ok(Math.abs(Math.hypot(...vector)-1)<.015);assert.equal(normal[i+3],255);
+   assert.ok(rough[i]>=Math.floor(reliefSpecs[kind].min*255)&&rough[i]<=Math.ceil(reliefSpecs[kind].max*255));
+   assert.equal(rough[i],rough[i+1]);if(normal[i]!==128||normal[i+1]!==128)tilt++;
+  }
+  assert.ok(tilt>200);
+ }
+ const grass=reliefPixels(data,n,n,'grass').rough;assert.ok(grass.every((v,i)=>i%4===3||v>=243));
+});
+test('R96 clear desert sky is seam-free, brighter at the horizon and not uniformly tinted',()=>{
+ for(const v of [0,.1,.2,.35,.49,.55,.75,1])assert.deepEqual(daylightRGB(0,v),daylightRGB(1,v));
+ const zenith=daylightRGB(.3,.02),horizon=daylightRGB(.3,.49);
+ assert.ok(zenith[2]>zenith[0]+35&&horizon[0]>zenith[0]+90);
+ assert.notDeepEqual(daylightRGB(.15,.29),daylightRGB(.89,.29));
+ for(let u=0;u<1;u+=.05)for(let v=0;v<1;v+=.05)assert.ok(daylightRGB(u,v).every(x=>Number.isInteger(x)&&x>=0&&x<=255));
+});

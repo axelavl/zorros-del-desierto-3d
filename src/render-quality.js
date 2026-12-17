@@ -1,7 +1,9 @@
+import {photoFrameBudget} from './photo-pipeline.js';
 // Physical-pixel budgets for high-DPR displays; no device-specific FPS claims.
-export const profiles={low:{ratio:1,pixels:900000,shadow:0},auto:{ratio:2,pixels:2400000,shadow:2048},high:{ratio:3,pixels:5000000,shadow:4096}};
+export const profiles={low:{ratio:1,pixels:900000,shadow:0},auto:{ratio:2,pixels:2400000,shadow:2048},high:{ratio:2.5,pixels:photoFrameBudget(false),shadow:4096}};
 export function qualityProfile(mode,mobile=false,eco=false){
  if(eco)return profiles.low;
+ if(mode==='high'&&mobile)return {ratio:2,pixels:photoFrameBudget(true),shadow:2048};
  if(mode==='auto'&&mobile)return {ratio:1.5,pixels:1350000,shadow:1024};
  return profiles[mode]||profiles.auto;
 }
@@ -19,3 +21,4 @@ export function frameDeadline(t,next,interval){
  if(t+1<next)return {draw:false,next};
  return {draw:true,next:next+interval};
 }
+

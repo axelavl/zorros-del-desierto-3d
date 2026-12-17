@@ -1,3 +1,4 @@
+import {buildRelief,applyRelief} from './surface-relief.js';
 // Context inspired by Calama: approximate vegetation and urban volumes,
 // not a geographically surveyed reconstruction.
 import {neighborhoodTrees,neighborhoodGeometry,precinctReserved} from './neighborhood.js';
@@ -52,7 +53,8 @@ export function addSurroundings(T,scene,rng){
  const grain=document.createElement('canvas');grain.width=grain.height=128;
  const gc=grain.getContext('2d');gc.fillStyle='#a9a8a3';gc.fillRect(0,0,128,128);
  for(let i=0;i<4600;i++){const gray=130+Math.floor(rng(i+10030)*80);gc.fillStyle='rgb('+gray+','+gray+','+(gray-3)+')';gc.fillRect(rng(i+20400)*128,rng(i+30800)*128,1+rng(i+40900)*2,1+rng(i+50900));}
- const asphaltGrain=new T.CanvasTexture(grain);asphaltGrain.colorSpace=T.SRGBColorSpace;asphaltGrain.wrapS=asphaltGrain.wrapT=T.RepeatWrapping;asphalt.map=asphaltGrain;asphalt.color.set(0x93928e);
+ const asphaltGrain=new T.CanvasTexture(grain);asphaltGrain.colorSpace=T.SRGBColorSpace;asphaltGrain.wrapS=asphaltGrain.wrapT=T.RepeatWrapping;asphaltGrain.repeat.set(3,3);asphalt.map=asphaltGrain;asphalt.color.set(0x93928e);
+ applyRelief(asphalt,buildRelief(T,asphaltGrain,'asphalt'));
  const sidewalkJoints=[],roadDetail={value:1},pavements=roadPolygons(),walks=sidewalkPolygons();
  weatherMaterial(asphalt,'asphalt',roadDetail);weatherMaterial(sidewalk,'concrete',roadDetail);
  function ribbon(polys,y,material){
@@ -110,7 +112,7 @@ export function addSurroundings(T,scene,rng){
  urbanStats.buildings=buildingMeshes.meshes.length;urbanStats.roofs=roofMeshes.meshes.length;urbanStats.windows=win.meshes.length;
  boxes(local.surfaces,.99,true);boxes(local.yards,.97,true);boxes(local.walls,.91,true);boxes(roadMarks,.96);boxes(curbs,.95);boxes(sidewalkJoints,.97);boxes(poles,.85);const streetHeads=boxes(heads,.65);
  function setNight(night,dusk){streetHeads.material.emissive.set(0xffdfaa);streetHeads.material.emissiveIntensity=night?2.3:dusk?.65:0;win.material.emissive.set(night?0x33291c:dusk?0x1c1914:0x000000);win.material.emissiveIntensity=night?.35:dusk?.15:0;}
- return {urbanStats,localLots:local.lots.length,openGround:local.surfaces.length,trees:trees.length+pacificoVegetation.trees,treeDetails:{historical:historicTree,backgroundCards:crowns.length,backgroundBranches:branches.length,backgroundTriangles:crowns.length*2},pacificoVegetation,aquaticPark,streetLights:lights.length,sidewalkJoints:sidewalkJoints.length,skylineTowers:skylineLots.length,buildings:buildings.length,roadMarkings:roadMarks.length,curbs:curbs.length,streetSurfaces:{roadPolygons:pavements.length,sidewalkPolygons:walks.length,raisedJunctions:0},setQuality(q){roadDetail.value=q==='low'?0:1;},setNight};
+ return {surfaceTargets:()=>({asphalt,sidewalk}),urbanStats,localLots:local.lots.length,openGround:local.surfaces.length,trees:trees.length+pacificoVegetation.trees,treeDetails:{historical:historicTree,backgroundCards:crowns.length,backgroundBranches:branches.length,backgroundTriangles:crowns.length*2},pacificoVegetation,aquaticPark,streetLights:lights.length,sidewalkJoints:sidewalkJoints.length,skylineTowers:skylineLots.length,buildings:buildings.length,roadMarkings:roadMarks.length,curbs:curbs.length,streetSurfaces:{roadPolygons:pavements.length,sidewalkPolygons:walks.length,raisedJunctions:0},setQuality(q){roadDetail.value=q==='low'?0:1;},setNight};
 }
 
 

@@ -2,7 +2,7 @@
 export function loadPBR(T,renderer,targets,onResult){
  const loader=new T.TextureLoader();
  function load(url,srgb,repeat){return loader.loadAsync(url).then(t=>{t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(...repeat);t.anisotropy=Math.min(16,renderer.capabilities.getMaxAnisotropy());return t})}
- const result={grass:false,concrete:false};
+ const result=Object.fromEntries(Object.keys(targets).map(k=>[k,false]));
  fetch('/materials/manifest.json').then(r=>r.ok?r.json():{}).then(async manifest=>{
  await Promise.all(Object.entries(targets).map(async ([key,config])=>{
  if(!manifest[key])return;
