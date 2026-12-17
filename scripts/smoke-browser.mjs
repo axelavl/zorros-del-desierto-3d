@@ -148,6 +148,16 @@ try{
    }
    await writeFile('test-results/'+browserName+'-'+name+'-references.json',JSON.stringify(captures,null,2));
 
+   // The three photographic mosaics need dedicated unoccupied front views.
+   // Switch the crowd off only for these captures, then restore match mode.
+   await click('#match');await page.waitForFunction(()=>!window.__zdd.matchAmbience.active);
+   await change('#hour','day');
+   for(const key of ['frenteAndes','frontalNorte','frontalSur']){
+    const before=await frame();await click('[data-view="'+key+'"]');await after(before);await after(await frame());
+    const state=await saveCapture(browserName+'-'+name+'-mosaic-'+key+'.png');
+    assert.equal(state.match,false);assert.equal(state.hour,'day');
+   }
+   await click('#match');await page.waitForFunction(()=>window.__zdd.matchAmbience.active);
    await writeFile('test-results/'+browserName+'-'+name+'-views.json',JSON.stringify(samples,null,2));
    await saveCapture(browserName+'-'+name+'.png');
    // Select actual occupied seats through the same form as a visitor.

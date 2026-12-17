@@ -1,30 +1,33 @@
-// Visual reconstruction, not a seat-by-seat survey. Glyphs use only columns
-// that exist through the whole letter height, so no stair slices a character.
-const glyphs={I:['11111','00100','00100','00100','00100','00100','11111'],M:['10001','11011','10101','10101','10001','10001','10001'],C:['01111','10000','10000','10000','10000','10000','01111'],Z:['11111','00001','00010','00100','01000','10000','11111'],D:['11110','10001','10001','10001','10001','10001','11110'],E:['11111','10000','10000','11110','10000','10000','11111'],L:['10000','10000','10000','10000','10000','10000','11111']};
+import {northStencils,southStencils,stencilSeats,inverseBand,edgeBand,mosaicPalette} from './seat-mosaic.js';
 export function galleryColumns(g){const out=[];for(let u=-g.length/2+.48;u<g.length/2-.3;u+=.58)out.push(u);return out}
 export function buildGalleryMosaic(g,clear,side){
- const columns=galleryColumns(g),first=5,last=18,words=side===2?['I','M','C']:['Z','DEL','D'],pixels=new Set(),background=new Set(),panels=[];
- // Each of the three inner blocks lies between adjacent access shafts.
+ const columns=galleryColumns(g),words=side===2?['I','M','C']:['Z','DEL','D'],stencils=side===2?northStencils:southStencils;
+ const pixels=new Set(),background=new Set(),panelByColumn=new Map(),panels=[];
+ // On the South stand the physical u axis runs counter to the pitch-facing
+ // viewer. Use the visual order explicitly and do not mirror a glyph.
  for(let i=0;i<3;i++){
-  const lo=g.aisles[i],hi=g.aisles[i+1],word=words[i];
+  const bay=side===2?i:2-i,lo=g.aisles[bay],hi=g.aisles[bay+1],word=words[i],stencil=stencils[word];
+  const first=stencil.top-stencil.rows.length+1,last=stencil.top;
   const common=columns.map((u,j)=>({u,j})).filter(({u})=>u>lo&&u<hi&&Array.from({length:last-first+1},(_,r)=>!clear(u,first+r)).every(Boolean)).sort((a,b)=>side===2?a.u-b.u:b.u-a.u);
-  const visualWord=side===2?word:words[2-i];
-  const span=visualWord.length===1?Math.min(15,common.length):Math.min(17,common.length);
-  const chosen=common.slice(Math.floor((common.length-span)/2),Math.floor((common.length-span)/2)+span);
-  const width=6*visualWord.length-1;
-  for(let r=first;r<=last;r++)for(let c=0;c<chosen.length;c++){
-   const key=r+':'+chosen[c].j,px=Math.min(width-1,Math.floor(c*width/chosen.length)),ch=Math.floor(px/6),x=px%6,y=Math.floor((last-r)/2);
-   if(x<5&&glyphs[visualWord[ch]][y][x]==='1')pixels.add(key);
+  const result=stencilSeats(stencil,common,(r,c)=>r+':'+c.j);
+  result.pixels.forEach(key=>pixels.add(key));
+  for(let j=0;j<columns.length;j++)if(columns[j]>lo&&columns[j]<hi){
+   panelByColumn.set(j,word);
+   for(let r=0;r<g.rows;r++)if(!clear(columns[j],r))background.add(r+':'+j);
   }
-  for(let r=4;r<g.rows;r++)for(let j=0;j<columns.length;j++)if(columns[j]>lo&&columns[j]<hi&&!clear(columns[j],r))background.add(r+':'+j);
-  panels.push({word:visualWord,columns:chosen.length});
+  panels.push({word,columns:result.columns.length,first,last,indices:result.columns.map(c=>c.j),split:side===2?11:word==='DEL'?7:10});
  }
- return {pixels,background,panels:side===2?panels:panels.slice().reverse(),columns};
+ return {pixels,background,panelByColumn,panels,columns,side,split:side===2?11:10};
 }
-export function galleryColor(mosaic,j,r,noise){
- const orange=0xe77545,white=0xece8de,red=0xcf5537,key=r+':'+j,stroke=mosaic.pixels.has(key);
- if(r<4)return orange;
- if(mosaic.background.has(key))return r<=7?(stroke?white:orange):(stroke?red:white);
- // irregular orange/white on the outer blocks, becoming paler at the top
- return noise<.82-.48*r/20?orange:white;
+export function galleryColor(mosaic,j,r,_noise){
+ const key=r+':'+j,word=mosaic.panelByColumn.get(j),stroke=mosaic.pixels.has(key);
+ if(word==='DEL'){
+  // DEL sits in the upper white field. Below it the image shows a white
+  // separating row and the orange base with a few short white seat groups.
+  if(r>=8)return stroke?mosaicPalette.orange:mosaicPalette.white;
+  if(r>=3&&r<=6&&((Math.floor(j/2)+r*2)%11===1||(Math.floor(j/2)+r*2)%11===2))return mosaicPalette.white;
+  return mosaicPalette.orange;
+ }
+ if(word)return inverseBand(r,mosaic.split,stroke);
+ return edgeBand(r,j,mosaic.split,mosaic.side===2?3:6);
 }

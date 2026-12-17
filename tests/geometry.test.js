@@ -1145,3 +1145,61 @@ test('R94 complete Pacifico service bays preserve passages, with fixtures inside
   has(b=>near(b.u,u)&&near(b.y,r.base+r.height+.065)&&near(b.v,v));
  }
 });
+
+import {buildAndesMosaic,andesColor} from '../src/andes-mosaic.js';
+import {galleryColor} from '../src/gallery-mosaic.js';
+import {mosaicPalette,northStencils,southStencils,andesStencils} from '../src/seat-mosaic.js';
+test('R95 photographic mosaics: rectangular continuous stencils and exact Andes seat identities',()=>{
+ for(const def of [...Object.values(northStencils),...Object.values(southStencils),...Object.values(andesStencils)]){
+  assert.ok(def.rows.every(r=>r.length===def.rows[0].length&&/^[01]+$/.test(r)));
+ }
+ const m=buildAndesMosaic(plan.andes);
+ assert.deepEqual(m.panels.map(p=>[p.section,p.word]),[[5,'CA'],[4,'LA'],[3,'MA']]);
+ assert.deepEqual([m.first,m.last,m.split],[5,16,9]);
+ for(const p of m.panels){
+  assert.equal(p.columns.length,24);
+  assert.ok(p.columns.every((n,i)=>i===0||n===p.columns[i-1]-1));
+  const s=plan.andes.find(s=>s.section===p.section);
+  for(let r=p.first;r<=p.last;r++)assert.ok(p.columns.every(n=>s.rows[r].includes(n)));
+  for(const r of [0,4,5,8,9,10,16,17,20]){
+   for(const n of s.rows[r]){
+    const stroke=m.pixels.has(r+':'+n);
+    const expected=((r<=m.split)!==stroke)?mosaicPalette.orange:mosaicPalette.white;
+    assert.equal(andesColor(m,n,r,p.section,.13),expected);
+    assert.equal(andesColor(m,n,r,p.section,.91),expected);
+   }
+  }
+ }
+ // Upper A is a flat cap across 11 whole seats. Each two-letter pair
+ // maintains a two-seat space, even through the split in background.
+ for(const p of m.panels){
+  const upperA=p.columns.slice(13);
+  assert.ok(upperA.every(n=>m.pixels.has('16:'+n)));
+  for(const r of [5,9,10,16])assert.ok(p.columns.slice(11,13).every(n=>!m.pixels.has(r+':'+n)));
+ }
+});
+test('R95 end letters preserve pitch-facing orientation and their measured colour inversion',()=>{
+ const north=buildGalleryMosaic(G,galleryClear,2),south=buildGalleryMosaic(G,galleryClear,-2);
+ assert.deepEqual(north.panels.map(p=>p.word),['I','M','C']);
+ assert.deepEqual(south.panels.map(p=>p.word),['Z','DEL','D']);
+ for(const m of [north,south])for(const p of m.panels){
+  const sign=m.side===2?1:-1;
+  assert.ok(p.indices.every((n,i)=>i===0||n===p.indices[i-1]+sign));
+  for(const n of p.indices)for(let r=p.first;r<=p.last;r++)assert.ok(!galleryClear(m.columns[n],r));
+  for(const n of p.indices)for(const r of [p.first,p.last]){
+   if(p.word==='DEL')assert.equal(galleryColor(m,n,r,.2),m.pixels.has(r+':'+n)?mosaicPalette.orange:mosaicPalette.white);
+   else assert.equal(galleryColor(m,n,r,.2),((r<=m.split)!==m.pixels.has(r+':'+n))?mosaicPalette.orange:mosaicPalette.white);
+  }
+ }
+ const I=north.panels[0];
+ assert.equal(I.indices.length,4);
+ for(let r=I.first;r<=I.last;r++)assert.ok(I.indices.every(n=>north.pixels.has(r+':'+n)));
+ const C=north.panels[2];
+ assert.ok(north.pixels.has('12:'+C.indices[0])&&!north.pixels.has('12:'+C.indices.at(-1)));
+ const Z=south.panels[0];
+ assert.ok(south.pixels.has('15:'+Z.indices.at(-2))&&!south.pixels.has('15:'+Z.indices[0]));
+ assert.ok(south.pixels.has('7:'+Z.indices[0])&&!south.pixels.has('7:'+Z.indices.at(-1)));
+ const del=south.panels[1];
+ assert.equal(del.first,10);assert.equal(del.last,17);
+ assert.ok(del.indices.every(n=>!south.pixels.has('8:'+n)&&galleryColor(south,n,8,0)===mosaicPalette.white));
+});
