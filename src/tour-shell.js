@@ -3,7 +3,11 @@ export function mountTour(selectView){
  const $=id=>document.getElementById(id), dialog=document.querySelector('dialog.visitor-panel');
  const nav=$('nav-toggle'),map=$('map-toggle'),orbit=$('orbit'),hour=$('hour');
  const dock=document.querySelector('.tour-dock');
- const close=()=>{if(dialog.open)dialog.close()};
+ function close(){
+  if(!dialog.open)return;
+  dialog.close();
+  resetDrawer();
+ }
  function show(id){
   $('seat-panel').open=id==='seat-panel';
   $('advanced-mode').open=id==='advanced-mode';
@@ -20,13 +24,14 @@ export function mountTour(selectView){
   }
   if(e.target.closest('[data-view],#go,#cinema-toggle,#tour-start'))close();
  };
- dialog.addEventListener('close',()=>{
+ function resetDrawer(){
   if(dialog.open)return;
   $('advanced-mode').open=false;
   $('seat-panel').open=false;
   if(/^#(seat-panel|advanced-mode|advanced-views|settings-panel)$/.test(location.hash))
    history.replaceState(history.state,'',location.pathname+location.search);
- });
+ }
+ dialog.addEventListener('close',resetDrawer);
  $('view-picker').addEventListener('change',close);
  const expanded=b=>b.getAttribute('aria-expanded')==='true';
  function sync(){

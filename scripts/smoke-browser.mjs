@@ -85,9 +85,11 @@ try{
    await page.locator('#header-seats').click();
    assert.ok(await page.locator('dialog[open] #go').isVisible());
    await page.locator('#dismiss').click();
+   await page.locator('dialog.visitor-panel').waitFor({state:'hidden',timeout:15000});
    await page.locator('#options').click();
    assert.ok(await page.locator('dialog[open] #hour').isVisible());
    await page.locator('#dismiss').click();
+   await page.locator('dialog.visitor-panel').waitFor({state:'hidden',timeout:15000});
    await click('#map-toggle');await click('#nav-toggle');
    assert.equal(await page.locator('#mini-map').isVisible(),false);
    await click('#orbit');
