@@ -5,7 +5,7 @@ export const cameraGroups=[
  ['pacifico','Pacífico / VIP',['frentePacifico','detallePacifico','detalleVIP','palcos','salonPalcos','pasarelaPalcos','pasarelaTecnica','casetaRadio','bancas','bancaLocal','escaleraCancha','pasilloVIP','posteriorPacifico','pasilloPacifico','escaleraPosteriorPacifico','escaleraNortePacifico','ascensoresPacifico','bajoPacifico','tunel']],
  ['galerias','Galerías',['frontalSur','frontalNorte','pieSur','marcador','mosaicoNorte','pasilloNorte','arcadaSur','panelesSur','panelesNorte']],
  ['estructura','Estructuras',['estructuraAndes','estructuraNorte','cubiertaSuperior','cubiertaVIP','cubiertaAndes','unionSur','unionNorte','aerea']],
- ['exterior','Exterior',['plazaPacifico','monumento','mineral','acceso','plaza','exterior','fachada','matta','portones','arbol','entornoAereo','parqueAcuatico','paseoBilbao','calleMatta','piscinas','exterioresMatta','serviciosSur','serviciosNorte','serviciosAndes','rejasPacifico','escalerasSur','escalerasNorte','escalerasAndes','muralPuebla','boleteriaNorte']]
+ ['exterior','Exterior',['plazaPacifico','monumento','zorroFrontal','mineral','acceso','plaza','exterior','fachada','matta','portones','arbol','entornoAereo','parqueAcuatico','paseoBilbao','calleMatta','piscinas','exterioresMatta','serviciosSur','serviciosNorte','serviciosAndes','rejasPacifico','escalerasSur','escalerasNorte','escalerasAndes','muralPuebla','boleteriaNorte']]
 ];
 export function normalizeSearch(v){return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();}
 export function cameraCategory(key){return cameraGroups.find(g=>g[2].includes(key))?.[0]||'otros';}

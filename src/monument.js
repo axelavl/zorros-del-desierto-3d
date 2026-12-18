@@ -1,5 +1,5 @@
-// Sculpted profiles in local metres. The seated pose and painted markings
-// follow Calama's 2024 municipal report, p. 129. Contours are interpretive.
+// Sculpted profiles in local metres. The two photographs of the installed work
+// supersede the previous seated interpretation. Contours are interpretive.
 const clamp=x=>Math.max(0,Math.min(1,x));
 const wave=(x,y,z)=>Math.sin(x+Math.sin(z*1.3))*Math.cos(y+Math.sin(x*.83))*Math.sin(z+Math.cos(y*.7));
 // 101007.jpg, looking in from the plaza. The horizontal sections follow
@@ -61,7 +61,7 @@ export function addOreCollision(index,deck){
 
 export function foxGeometry(T){
  const pos=[],colors=[],uv=[],ix=[];
- const rust=new T.Color(0xac6239),ash=new T.Color(0x605853),bib=new T.Color(0xe1d5b9),umber=new T.Color(0x382f2d),ochre=new T.Color(0xca8951);
+ const rust=new T.Color(0x954f43),ash=new T.Color(0x62555a),bib=new T.Color(0xc8bfb1),umber=new T.Color(0x30282b);
  // Each cross-section is [x,y,z,first radius,second radius]. The long
  // axis runs vertically on limbs and horizontally on the snout and brush.
  function loft(axis,rows,paint,N=32){
@@ -85,26 +85,61 @@ export function foxGeometry(T){
    }
   }
  }
- loft('y',[[.42,.03,0,.03,.03],[.47,.13,0,.59,.33],[.48,.48,0,.69,.42],[.29,.88,0,.61,.39],[.02,1.23,0,.46,.34],[-.23,1.55,0,.36,.30],[-.36,1.8,0,.22,.23],[-.45,1.93,0,.02,.03]],
-  (t,c,d,x,y)=>rust.clone().lerp(ash,clamp(1.1*c+.18)).lerp(bib,clamp((-c-.61)*4)*clamp((y-.43)*2)));
- loft('x',[[-1.31,1.71,0,.018,.045],[-1.2,1.71,0,.084,.098],[-.99,1.73,0,.123,.14],[-.80,1.80,0,.20,.212],[-.59,1.84,0,.292,.30],[-.35,1.83,0,.256,.255],[-.20,1.79,0,.02,.01]],
-  (t,c,d,x,y)=>ochre.clone().lerp(rust,clamp(c)).lerp(bib,clamp((1.74-y+.09*Math.sin(t*4-1))*19)).lerp(umber,clamp((.18-t)*4)));
+ // Front and profile photographs 101011/101012. One continuous envelope
+ // from the bridge of the nose over the withers to the root of the tail.
+ loft('x',[
+  [-1.65,1.78,0,.03,.043],[-1.57,1.79,0,.082,.093],[-1.44,1.86,0,.119,.123],
+  [-1.35,1.926,0,.167,.163],[-1.26,1.986,0,.226,.243],[-1.14,1.992,0,.271,.305],
+  [-1.02,1.974,0,.278,.306],[-.91,1.883,0,.306,.28],[-.78,1.73,0,.384,.282],
+  [-.62,1.55,0,.465,.333],[-.44,1.427,0,.477,.36],[-.19,1.357,0,.433,.364],
+  [.13,1.308,0,.405,.335],[.4,1.313,0,.354,.293],[.61,1.302,0,.309,.288],
+  [.82,1.24,0,.31,.315],[1.02,1.185,0,.294,.286],[1.19,1.128,0,.186,.192],[1.25,1.10,0,.01,.01]
+ ],(t,c,d,x,y,z)=>{
+  const grain=.04*wave(x*34,y*29,z*33);
+  const face=clamp((-x-.82)*10),band=clamp(1-Math.abs(x+.655-.38*(y-1.51))*11);
+  const mask=clamp(1.3-Math.hypot((x+1.30)*5.3,(y-1.984)*8,(Math.abs(z)-.135)*9));
+  const cheek=clamp((1.867+.084*Math.abs(d)+grain-y)*19)*face;
+  const throat=clamp((-c-.32+grain)*2.6)*clamp((-.26-x)*5);
+  return rust.clone().lerp(ash,clamp(.16+.34*c+grain+.41*band))
+   .lerp(bib,Math.max(cheek,throat,.63*clamp((-c-.85)*7)))
+   .lerp(umber,.93*mask).lerp(ash,.45*band);
+ },48);
  for(const sign of [-1,1]){
   const side=rows=>rows.map(([x,y,z,r,s])=>[x,y,z*sign,r,s]);
-  loft('y',side([[-.49,1.94,.174,.125,.13],[-.46,2.08,.20,.126,.142],[-.43,2.27,.25,.088,.096],[-.39,2.49,.31,.004,.005]]),
-   (t,c,d)=>rust.clone().lerp(umber,clamp((t-.66)*3+.2)).lerp(ash,clamp((-c-.35)*3)).lerp(bib,clamp((-c-.85)*5)*(1-t)));
-  loft('y',side([[.44,.04,.29,.09,.07],[.51,.2,.32,.37,.19],[.54,.53,.30,.42,.20],[.44,.78,.28,.32,.16],[.32,.96,.22,.03,.03]]),
-   (t,c)=>rust.clone().lerp(ash,clamp(.95*t+.36*c)));
-  const leg=sign<0?[[-.51,.12,.2,.076,.07],[-.48,.41,.21,.069,.064],[-.39,.78,.219,.101,.092],[-.26,1.15,.20,.13,.136],[-.17,1.39,.17,.05,.06]]:
-   [[-.59,.72,.25,.06,.066],[-.52,.80,.25,.127,.092],[-.405,.98,.23,.122,.103],[-.26,1.19,.2,.131,.121],[-.17,1.36,.18,.05,.05]];
-  loft('y',side(leg),(t,c,d,x,y)=>ochre.clone().lerp(umber,clamp((.62-y)*4)),20);
-  if(sign>0)loft('x',side([[-1,.82,.25,.036,.06],[-.82,.83,.25,.08,.07],[-.59,.80,.25,.09,.09],[-.47,.81,.25,.047,.065]]),t=>umber.clone().lerp(ochre,t*t),20);
-  for(const [x,y,z] of [[.10,.13,.35],sign>0?[-.98,.82,.25]:[-.58,.14,.2]]){
-   loft('x',side([[x-.14,y,z,.02,.04],[x-.055,y,z,.078,.102],[x+.09,y,z,.087,.09],[x+.23,y+.05,z,.034,.06]]),()=>umber,18);
+  // Short, broad ears with a dark recessed front and a pale outer rim.
+  loft('y',side([[-1.08,2.12,.138,.125,.124],[-1.09,2.225,.158,.113,.122],
+   [-1.112,2.37,.197,.079,.089],[-1.148,2.475,.224,.042,.047],[-1.16,2.497,.23,.006,.008]]),
+   (t,c,d)=>ash.clone().lerp(rust,clamp(-c)).lerp(umber,clamp((-c-.52)*5)*clamp((.86-t)*6))
+    .lerp(bib,.41*clamp(1-Math.abs(c+.45)*6)));
+  const limb=(t,c,d,x,y)=>umber.clone().lerp(ash,clamp((y-.20)*2.5)).lerp(rust,clamp((y-.48)*2.2)*(.87-.15*c));
+  // The near hind hock angles forward below the knee. The other leg trails.
+  const rear=sign>0?[
+   [.95,.05,.227,.055,.055],[1.002,.23,.23,.059,.057],[1.04,.39,.237,.083,.074],
+   [.90,.60,.248,.112,.092],[.72,.822,.245,.163,.114],[.745,1.04,.211,.322,.174],
+   [.837,1.25,.18,.259,.162],[.84,1.49,.13,.045,.044]
+  ]:[
+   [1.447,.05,.218,.056,.05],[1.51,.32,.218,.064,.056],[1.44,.51,.21,.084,.07],
+   [1.13,.72,.218,.133,.10],[.91,.915,.198,.205,.146],[.835,1.15,.172,.269,.165],[.81,1.41,.13,.06,.05]
+  ];
+  loft('y',side(rear),limb,24);
+  if(sign>0){
+   // Advancing foreleg bends down at the wrist, suspended above the log.
+   loft('y',side([[-1.236,.46,.048,.03,.046],[-1.245,.553,.057,.059,.067],
+    [-1.216,.676,.078,.078,.072],[-1.026,.773,.135,.158,.074],
+    [-.811,.906,.202,.165,.096],[-.635,1.066,.21,.167,.122],
+    [-.525,1.25,.177,.184,.128],[-.50,1.47,.173,.092,.087]]),limb,28);
+  }else{
+   loft('y',side([[-.31,.048,.22,.05,.048],[-.302,.19,.22,.06,.056],[-.36,.465,.23,.075,.061],
+    [-.435,.78,.235,.089,.076],[-.525,1.05,.236,.131,.108],[-.53,1.28,.203,.157,.135],[-.50,1.48,.152,.08,.084]]),limb,24);
+  }
+  for(const ankle of [sign>0?.95:1.447,...(sign<0?[-.31]:[])]){
+   loft('x',side([[ankle-.159,.04,.22,.018,.038],[ankle-.104,.055,.22,.057,.084],
+    [ankle-.035,.064,.22,.063,.081],[ankle+.05,.071,.22,.047,.059],[ankle+.062,.062,.22,.008,.01]]),()=>umber,20);
   }
  }
- loft('x',[[.75,.54,0,.08,.10],[1.1,.39,.02,.218,.25],[1.54,.29,.095,.28,.30],[2,.32,.09,.24,.27],[2.4,.34,0,.16,.16],[2.66,.43,-.07,.006,.005]],
-  (t,c)=>rust.clone().lerp(ash,clamp(.36+.62*c+t*.42)).lerp(umber,clamp((t-.75)*4)).lerp(bib,clamp((t-.93)*13)));
+ loft('x',[[.93,1.21,0,.17,.137],[1.19,1.148,0,.278,.198],[1.47,1.037,.01,.287,.231],
+  [1.78,.907,.046,.26,.222],[2.064,.822,.078,.196,.174],[2.265,.798,.098,.119,.10],[2.347,.79,.11,.006,.008]],
+  (t,c)=>rust.clone().lerp(ash,clamp(.41+.52*c)).lerp(umber,.46*clamp(c+.30)).lerp(bib,clamp((t-.79)*5)));
  const g=new T.BufferGeometry();
  for(const [key,array,size] of [['position',pos,3],['color',colors,3],['uv',uv,2]])g.setAttribute(key,new T.Float32BufferAttribute(array,size));
  g.setIndex(ix);g.computeVertexNormals();return g;

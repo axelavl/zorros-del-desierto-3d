@@ -2,7 +2,7 @@ import {foxGeometry,oreGeometry,oreSite} from './monument.js';
 // Sculptural reconstruction of the Pacifico–Sur entrance, based on supplied reference views.
 // Positions are approximate model coordinates, not surveyed. The portrait is derived from the
 // existing AI illustration, not a photograph of the original mural.
-export const foxMonumentSpec=Object.freeze({length:4,height:2.5,pose:'seated-raised-forepaw',base:'natural-trunk',fence:'ornamental-dark-metal'});
+export const foxMonumentSpec=Object.freeze({length:4,height:2.5,pose:'walking-raised-forepaw',base:'natural-trunk',fence:'rectangular-scrollwork'});
 export function addHeritage(T,scene,renderer,{put,beam,concrete,steel,rust,roof,mat,rng}){
  const plaster=mat(0xe4e0d5,.94),paving=mat(0xb4afa4,.94),edge=mat(0x9c9384,.93),stoneMat=mat(0xffffff,.93,.16);
  const group=new T.Group();group.name='Acceso Pacífico · patrimonio';scene.add(group);
@@ -76,50 +76,87 @@ export function addHeritage(T,scene,renderer,{put,beam,concrete,steel,rust,roof,
  patch.userData.walkable=true;paving.userData.walkable=true;
  put(patch,oreX,deck+bed/2,oreZ,width,bed,depth,yaw,false);
  // Municipal 2024 photographic reference and artist's stated dimensions:
- // a polychrome seated fox with one raised forepaw, on a natural pimiento trunk.
+ // a polychrome standing fox with one raised forepaw, on a natural pimiento trunk.
  // Original procedural sculpture; the orientation and enclosure footprint are estimated.
  const pedestalX=-73.1,pedestalZ=-45.2;
- const fox=new T.Group();fox.name='Monumento al zorro · escultura policromada';fox.position.set(pedestalX,deck+.46,pedestalZ);fox.rotation.y=Math.PI;group.add(fox);
+ const fox=new T.Group();fox.name='Monumento al zorro · escultura policromada';fox.position.set(pedestalX,deck+.57,pedestalZ);fox.rotation.y=Math.PI;group.add(fox);
  const furCanvas=document.createElement('canvas');furCanvas.width=furCanvas.height=128;const fc=furCanvas.getContext('2d'),fi=fc.createImageData(128,128);
  for(let y=0;y<128;y++)for(let x=0;x<128;x++){const n=(y*128+x)*4,v=125+24*Math.sin(x*2.5+Math.sin(y*.18)*1.8)+13*Math.sin(x*1.3+y*1.4)+15*Math.sin(y*3.5+x*7.1);fi.data[n]=fi.data[n+1]=fi.data[n+2]=v;fi.data[n+3]=255;}fc.putImageData(fi,0,0);
  const fur=new T.CanvasTexture(furCanvas);fur.wrapS=fur.wrapT=T.RepeatWrapping;fur.repeat.set(2,3);
  const coat=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,bumpMap:fur,bumpScale:.023,roughness:.70});
  const casting=new T.Mesh(foxGeometry(T),coat);casting.castShadow=casting.receiveShadow=true;fox.add(casting);
- const sphere=new T.SphereGeometry(1,16,10),black=mat(0x1c1715,.39),iris=mat(0x925321,.37),glint=mat(0xe9dfc6,.26);
+ const sphere=new T.SphereGeometry(1,16,10),black=mat(0x1c1715,.39),iris=mat(0x644029,.37),glint=mat(0xe9dfc6,.26);
  function detail(x,y,z,s,m,rot=0){
-  const o=new T.Mesh(sphere,m);o.position.set(x,y,z);o.scale.set(...s);o.rotation.z=rot;fox.add(o);
+  const o=new T.Mesh(sphere,m);o.position.set(x,y,z);o.scale.set(...s);o.rotation.z=rot;fox.add(o);return o;
  }
- detail(-1.304,1.726,0,[.064,.054,.078],black);
+ detail(-1.651,1.799,0,[.043,.039,.057],black);
  for(const sign of [-1,1]){
-  detail(-.788,1.871,.211*sign,[.062,.031,.022],black,.26);
-  detail(-.802,1.872,.227*sign,[.025,.024,.011],iris);
-  detail(-.81,1.873,.236*sign,[.014,.019,.008],black);
-  detail(-.817,1.883,.244*sign,[.005,.005,.004],glint);
-  const lip=new T.CatmullRomCurve3([[-1.29,1.694,.065],[-1.18,1.676,.10],[-1,1.668,.128],[-.89,1.70,.16]].map(([x,y,z])=>new T.Vector3(x,y,sign*z)));
-  fox.add(new T.Mesh(new T.TubeGeometry(lip,12,.008,5,false),black));
+  const eye=(x,y,z,scale,m)=>{const o=detail(x,y,z*sign,scale,m);o.rotation.y=-sign*.68;};
+  eye(-1.349,2.006,.136,[.023,.036,.058],black);
+  eye(-1.365,2.006,.149,[.011,.027,.029],iris);
+  eye(-1.374,2.006,.154,[.007,.021,.016],black);
+  eye(-1.379,2.018,.152,[.004,.005,.005],glint);
+  const lip=new T.CatmullRomCurve3([[-1.65,1.765,.044],[-1.57,1.754,.072],[-1.445,1.792,.087],[-1.355,1.82,.125]].map(([x,y,z])=>new T.Vector3(x,y,sign*z)));
+  fox.add(new T.Mesh(new T.TubeGeometry(lip,12,.005,5,false),black));
  }
- // Irregular weathered natural log and pale mineral fragments.
- const bark=mat(0x75604c,.98),barkDark=mat(0x53483e,.99),endWood=mat(0x9f8872,.97);
- const logGeo=new T.CylinderGeometry(.46,.51,4.55,22,11);logGeo.rotateZ(Math.PI/2);
- const lp=logGeo.attributes.position;for(let k=0;k<lp.count;k++){const x=lp.getX(k),y=lp.getY(k),z=lp.getZ(k),f=1+.095*Math.sin(x*8+y*12)+.075*Math.cos(x*13+z*10);lp.setXYZ(k,x+.065*Math.sin(y*14+z*12),y*f*.64,z*f);}logGeo.computeVertexNormals();
- bark.bumpMap=grit;bark.bumpScale=.045;
- mesh(logGeo,bark,pedestalX-.25,deck+.29,pedestalZ,[1,1,1]);
- for(let k=0;k<13;k++){const angle=k*Math.PI*2/13;const yy=Math.sin(angle)*.24,zz=Math.cos(angle)*.44;if(yy<-.14)continue;
-  const pts=Array.from({length:12},(_,i)=>{const x=-2.12+i*.38;return [pedestalX+x-.25,deck+.29+yy+.022*Math.sin(i*1.3+k),pedestalZ+zz+.045*Math.cos(i*1.5+k)];});
-  for(let i=1;i<pts.length;i++)beam(pts[i-1],pts[i],.013,barkDark);
+ // Bark ridges run along the pimiento log. Flatten the crown under the feet.
+ const bark=mat(0xffffff,.96),wood=mat(0x52362a,.98);
+ const logGeo=new T.CylinderGeometry(.48,.445,3.86,80,45);logGeo.rotateZ(Math.PI/2);
+ const lp=logGeo.attributes.position,tones=[];
+ for(let i=0;i<lp.count;i++){
+  const x=lp.getX(i),y=lp.getY(i),z=lp.getZ(i),a=Math.atan2(y,z);
+  const fold=Math.sin(a*21+1.6*Math.sin(3*x+a))+Math.cos(33*a+3*x)*.52;
+  const scale=1+.084*fold+.068*Math.sin(x*5+a*3)+.047*Math.sin(x*19+z*39);
+  const end=Math.abs(x)>1.92;
+  lp.setXYZ(i,x+(end?.045*Math.sin(18*z+4*y):0),Math.min(.30,y*scale*.81),z*scale);
+  const col=new T.Color(end?0x5b4030:0x40312c).multiplyScalar(1+.31*fold+.22*Math.cos(x*17+z*29));
+  tones.push(col.r,col.g,col.b);
  }
- const endGeo=new T.CylinderGeometry(.40,.40,.028,22);const end=mesh(endGeo,endWood,pedestalX+1.98,deck+.29,pedestalZ,[1,1,.66]);end.rotation.z=Math.PI/2;
- const mineral=mat(0xbfbab0,.96),pebbleGeo=new T.IcosahedronGeometry(1,1),pebbles=new T.InstancedMesh(pebbleGeo,mineral,54),stone=new T.Object3D();
- for(let k=0;k<54;k++){const a=k*Math.PI*2/54,r=.83+.13*Math.sin(k*4.2);stone.position.set(pedestalX+2.30*Math.cos(a),deck+.07,pedestalZ+r*Math.sin(a));stone.scale.set(.10+.03*Math.sin(k*3),.08,.12);stone.rotation.set(0,k*1.4,0);stone.updateMatrix();pebbles.setMatrixAt(k,stone.matrix);}
- pebbles.computeBoundingSphere();pebbles.castShadow=true;pebbles.receiveShadow=true;group.add(pebbles);
- // Dark copper-toned metal ornamental elliptical enclosure with curved loops.
- const scroll=mat(0x584237,.76,.48),segments=36,rx=2.67,rz=1.25;
- function rim(a,y){return [pedestalX+rx*Math.cos(a),deck+y,pedestalZ+rz*Math.sin(a)];}
- for(let k=0;k<segments;k++){const a=k*2*Math.PI/segments,b=(k+1)*2*Math.PI/segments;
-  for(const y of [.08,.65])beam(rim(a,y),rim(b,y),.025,scroll);
-  beam(rim(a,.07),rim(a,.73),k%3===0?.038:.019,scroll);
-  const mid=(a+b)/2,span=(b-a)*.42;
-  for(let t=0;t<10;t++){const v=t*Math.PI*2/10,w=(t+1)*Math.PI*2/10;beam(rim(mid+span*Math.cos(v),.39+.20*Math.sin(v)),rim(mid+span*Math.cos(w),.39+.20*Math.sin(w)),.011,scroll);}
+ logGeo.setAttribute('color',new T.Float32BufferAttribute(tones,3));logGeo.computeVertexNormals();
+ bark.vertexColors=true;bark.bumpMap=grit;bark.bumpScale=.064;
+ mesh(logGeo,bark,pedestalX-.14,deck+.29,pedestalZ);
+ const knots=new T.SphereGeometry(1,12,7);
+ for(const [x,z] of [[-1.52,.29],[.14,-.32],[1.23,.33]])mesh(knots,wood,pedestalX+x,deck+.30,pedestalZ+z,[.18,.162,.19]);
+ const stones=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),mat(0xffffff,.95),44),o=new T.Object3D();
+ for(let k=0;k<stones.count;k++){
+  const a=k*2*Math.PI/stones.count;
+  const edge=v=>Math.sign(v)*Math.pow(Math.abs(v),.48);
+  o.position.set(pedestalX-.14+2.02*edge(Math.cos(a)),deck+.10,pedestalZ+(.56+.13*rng(97+k))*edge(Math.sin(a)));
+  o.scale.set(.14+.16*rng(k+7),.09+.09*rng(k+33),.12+.11*rng(k+53));
+  o.rotation.set(.32*Math.cos(k),k*1.4,.34*Math.sin(k));o.updateMatrix();stones.setMatrixAt(k,o.matrix);
+  stones.setColorAt(k,new T.Color(0x978470).lerp(new T.Color(0xe0ceb0),rng(301+k)));
+ }
+ stones.computeBoundingSphere();stones.castShadow=stones.receiveShadow=true;group.add(stones);
+ // Rectangular iron enclosure. Open end panels with paired scrolls, denser sides.
+ const iron=mat(0x332c2c,.65,.56),cx=pedestalX-.31;
+ for(const end of [false,true])for(const sign of [-1,1]){
+  const half=end?1.16:2.45,count=end?2:6,span=2*half/count;
+  const pt=(u,y)=>end?[cx+sign*2.45,deck+y,pedestalZ+u]:[cx+u,deck+y,pedestalZ+sign*1.16];
+  for(const y of [.1,.96])beam(pt(-half,y),pt(half,y),.046,iron);
+  if(!end){
+   beam(pt(half,.01),pt(half,.98),.045,iron);
+   put(iron,...pt(half,.018),.135,.036,.135);
+  }
+  for(let i=0;i<count;i++){
+   const x=-half+i*span;
+   if(!end||i>0){
+    beam(pt(x,.01),pt(x,.98),.045,iron);
+    put(iron,...pt(x,.018),.135,.036,.135);
+   }
+   if(!end)for(const f of [.20,.80])beam(pt(x+span*f,.11),pt(x+span*f,.95),.021,iron);
+   for(const dir of [-1,1]){
+    const mid=x+span/2,stem=mid-dir*span*.14;
+    beam(pt(mid,.53),pt(stem,.53),.016,iron);
+    for(const dy of [-1,1]){
+     let prev=pt(stem,.53);
+     for(let j=1;j<=12;j++){
+      const t=j/12,a=t*1.64*Math.PI,r=1-.60*t;
+      const next=pt(stem+dir*span*.115*r*Math.sin(a),.53+dy*(end?.102:.155)*(1-r*Math.cos(a)));
+      beam(prev,next,.013,iron);prev=next;
+     }
+    }
+   }
+  }
  }
  // The unified gallery corner truss is now built in stadium.js.
  return {deck,mural:true,plaque:true,fox:true,foxReference:foxMonumentSpec,copperRock:true,plaza:true};

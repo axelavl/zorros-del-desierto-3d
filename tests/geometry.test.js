@@ -851,7 +851,7 @@ test('R85: documented M2010 seat sizes and label ranges preserve the numbered pl
  for(const tab of ['andes','pacifico'])for(const sector of plan[tab])for(const n of sector.rows.flat())assert.ok(n>0&&n<256);
 });
 test('R85: memorial and the Sur ticket-office follow documented reference counts',()=>{
- assert.equal(foxMonumentSpec.pose,'seated-raised-forepaw');assert.equal(foxMonumentSpec.base,'natural-trunk');assert.equal(foxMonumentSpec.length,4);assert.equal(foxMonumentSpec.height,2.5);
+ assert.equal(foxMonumentSpec.pose,'walking-raised-forepaw');assert.equal(foxMonumentSpec.base,'natural-trunk');assert.equal(foxMonumentSpec.length,4);assert.equal(foxMonumentSpec.height,2.5);
  const rows=Array.from({length:21},(_,r)=>andesRow(plan.andes,r)),all=openPassages(rows,pacificAccess(plan.pacifico),G),m={};
  const a=addMattaFrontage({S:()=>{},put:()=>{},beam:()=>{},world:(side,u,y,v)=>[u,y,v],mat:()=>m,concrete:m,rust:m,steel:m,corridorLamp:m,passages:all[-2]});
  assert.equal(a.ticketWindows,6);
@@ -1410,4 +1410,15 @@ test('R103 entrance stone follows the left peak and stays inside the turf inset'
  assert.equal(collision.overlaps([-68.65,2.19,-49.05]).size,0);
  assert.equal(collision.canWalk([x-1.6,.72,z-1.6],[x,.72,z]),false);
  assert.ok(collision.canWalk([x-2,.72,z-2],[x+2,.72,z-2]));
+});
+
+test('R104 standing fox has three supports, one raised wrist and an extended tail',()=>{
+ assert.equal(foxMonumentSpec.fence,'rectangular-scrollwork');
+ const p=foxGeometry(Three).attributes.position;
+ const points=Array.from({length:p.count},(_,i)=>new Three.Vector3().fromBufferAttribute(p,i));
+ const tail=points.filter(v=>v.x>1.7);
+ assert.ok(tail.length&&tail.every(v=>v.y>.50&&v.y<1.3));
+ for(const x of [-.31,.95,1.447])assert.ok(points.some(v=>Math.abs(v.x-x)<.1&&v.y<.06));
+ const wrist=Math.min(...points.filter(v=>v.x< -1.1).map(v=>v.y));
+ assert.ok(wrist>.37&&wrist<.59);
 });
