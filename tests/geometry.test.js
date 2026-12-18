@@ -1471,3 +1471,52 @@ test('R116 stair eye reaches 1.62 metres above the landing without oscillating',
   assert.equal(state.eye,step+EYE);
  }
 });
+
+import {periods,periodFromUrl,sunFrustum,radianceMap} from '../src/solar-light.js';
+import {bakeLight,fieldSize} from '../src/baked-light.js';
+import {linkFields as periodFields} from '../src/view-links.js';
+test('R124 six lighting presets round trip through shared links without changing legacy links',()=>{
+ assert.equal(Object.keys(periods).length,6);
+ for(const hour of Object.keys(periods)){
+  const fields=periodFields({view:'andes'},{hour});
+  assert.equal(periodFromUrl(fields.hora),hour);
+  assert.equal(visualLight(hour).sun,periods[hour].power);
+ }
+ assert.equal(periodFromUrl('tarde'),'evening');
+ assert.equal(periodFromUrl('unknown'),'day');
+ assert.ok(periods.morning.sun[2]>0&&periods.afternoon.sun[2]<0);
+});
+test('R124 the light frustum contains bowl and towers for all four solar directions',()=>{
+ for(const p of Object.values(periods).filter(p=>p.power)){
+  const f=sunFrustum(p.sun),cam=new Three.OrthographicCamera(f.left,f.right,f.top,f.bottom,f.near,f.far);
+  cam.position.set(...p.sun).setLength(190);cam.lookAt(0,0,0);cam.updateMatrixWorld();
+  for(const x of [-83,83])for(const z of [-68,68])for(const y of [0,38]){
+   const pt=new Three.Vector3(x,y,z).project(cam);
+   assert.ok(pt.toArray().every(v=>Math.abs(v)<=1.001),p.url);
+  }
+ }
+});
+test('R124 concrete shelter and indirect pools have bounded support and clear the roof',()=>{
+ const data=bakeLight([[0,5,0,10,.2,14,Math.PI/3]],[[0,4,0]]);
+ const [w,h,d]=fieldSize;
+ const sample=(x,y,z,c)=>data[2*(w/2+x+w*(y+h*(d/2+z)))+c];
+ assert.equal(data.length,2*w*h*d);
+ assert.equal(sample(0,0,0,0),255);
+ assert.equal(sample(0,6,0,0),0);
+ assert.equal(sample(20,0,0,0),0);
+ assert.ok(sample(0,1,0,1)>sample(4,1,0,1));
+ assert.equal(sample(7,1,0,1),0);
+});
+test('R124 radiance preserves unclipped sunlight and removes it at night',()=>{
+ const prior=globalThis.document;
+ try{
+  globalThis.document={createElement:()=>({getContext:()=>({drawImage(){},getImageData:()=>({data:new Uint8Array(256*128*4).fill(64)})})})};
+  for(const key of ['day','night']){
+   const env=radianceMap(Three,{},periods[key]);
+   let peak=0;
+   for(let i=0;i<env.image.data.length;i+=4)peak=Math.max(peak,Three.DataUtils.fromHalfFloat(env.image.data[i]));
+   assert.ok(key==='day'?peak>10:peak<.1);
+   env.dispose();
+  }
+ }finally{if(prior===undefined)delete globalThis.document;else globalThis.document=prior;}
+});

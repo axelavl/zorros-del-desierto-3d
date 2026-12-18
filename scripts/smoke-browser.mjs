@@ -184,6 +184,16 @@ try{
    const referenceViews=[['monumento','day'],['zorroFrontal','day'],['mineral','day'],['salonPalcos','day'],['plazaPacifico','day'],['andes','day'],['andes','evening'],['andes','night'],['cancha','evening'],['cancha','night'],['frentePacifico','day'],['pacifico','day'],['vip','day'],['palcos','day'],['casetaRadio','day'],['pasarelaPalcos','day'],['detalleVIP','day'],['escaleraCancha','day'],['bancaLocal','day'],['pasilloVIP','day'],['posteriorPacifico','day'],['pasilloPacifico','day'],['pasilloPacifico','night'],['escaleraPosteriorPacifico','day'],['ascensoresPacifico','day'],['bajoPacifico','day'],['escaleraNortePacifico','day'],['serviciosSur','day'],['serviciosNorte','day'],['serviciosAndes','day'],['exterioresMatta','day'],['rejasPacifico','day'],['equipaciones','day'],['panelesSur','day'],['panelesNorte','day'],['escalerasAndes','day'],['escalerasSur','day'],['escalerasNorte','day'],['entornoAereo','day']];
    const captures=[];
    const saveCapture=async(file)=>{const {png,state}=await page.evaluate(()=>window.__zdd.captureFrame());assert.ok(png.startsWith('data:image/png;base64,'));const bytes=Buffer.from(png.split(',')[1],'base64');assert.ok(bytes.length>1024);assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');await writeFile('test-results/'+file,bytes);return state;};
+   for(const hour of ['morning','afternoon','quiet','night']){
+    await change('#hour',hour);await click('[data-view="cancha"]');await after(await frame());
+    const state=await saveCapture(browserName+'-'+name+'-light-'+hour+'.png');
+    const lights=await page.evaluate(()=>window.__zdd.lighting);
+    assert.equal(state.hour,hour);assert.equal(state.match,hour!=='quiet');
+    assert.equal(lights.banks>0,hour==='night');
+    assert.equal(lights.sun>0,['morning','afternoon'].includes(hour));
+    assert.ok(lights.indirect>0);
+   }
+   console.log('R124 lighting OK',browserName,name);
    for(const [key,hour] of referenceViews){
     const before=await frame();await change('#hour',hour);await click('[data-view="'+key+'"]');await after(before);
     // Wait for one additional frame after both control changes.

@@ -1,3 +1,5 @@
+import {periods,periodFromUrl,radianceMap,sunFrustum} from './solar-light.js';
+import {lightVolume} from './baked-light.js';
 import {createArrival} from './camera-arrival.js';
 import {overviewSectors} from './overview-navigation.js';
 import {mountTour} from './tour-shell.js';
@@ -80,8 +82,15 @@ const scene=new T.Scene(),sky=createSky(T);scene.background=sky(false);scene.fog
 const pmrem=new T.PMREMGenerator(renderer);
 // Reflections sample the same sky as the view, instead of a generic indoor room.
 const skyEnvironments=new Map();
-function setSkyEnvironment(dusk){const key=dusk==='night'?'night':dusk?'evening':'day';if(!skyEnvironments.has(key))skyEnvironments.set(key,pmrem.fromEquirectangular(sky(dusk)));scene.environment=skyEnvironments.get(key).texture;scene.environmentIntensity=dusk==='night'?.10:dusk?.38:.47;}
-setSkyEnvironment(false);
+function setSkyEnvironment(key,period){
+ scene.background=sky(key,period.sun);
+ if(!renderer.extensions.has('EXT_color_buffer_float')&&!renderer.extensions.has('EXT_color_buffer_half_float'))return;
+ if(!skyEnvironments.has(key)){
+  const source=radianceMap(T,scene.background,period);
+  skyEnvironments.set(key,pmrem.fromEquirectangular(source));source.dispose();
+ }
+ scene.environment=skyEnvironments.get(key).texture;
+}
 const camera=new T.PerspectiveCamera(57,1,.12,1100),photo=createPhotoPipeline(T,renderer);
 const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.12;controls.enablePan=true;controls.minDistance=.35;controls.maxDistance=330;controls.maxPolarAngle=Math.PI*.495;controls.rotateSpeed=.55;
 const hemi=new T.HemisphereLight(0xe9f4ff,0xa28a6a,1.12);scene.add(hemi);
@@ -784,10 +793,10 @@ const pacificoEntrance=addPacificoEntrance({T,scene,put,beam,mat,concrete,steel,
 // façade planes; the photo-calibrated maps preserve the individual tint.
 const roadsPBR=surroundings.surfaceTargets();
 const concreteTargets=[concrete,slabFinish,corridorFinish,pave,ivoryWall,roadsPBR.sidewalk,...entryConcrete];
-for(const m of concreteTargets.slice(1))applyRelief(m,concreteRelief,null,.53);
+for(const m of concreteTargets.slice(1))applyRelief(m,concreteRelief,null,.26);
 loadPBR(T,renderer,{
  grass:{materials:grassMaterials,repeat:[8,52],materialRepeats:new Map([[apron,apronRepeat]]),normal:.35,pbrColors:new Map([[stripeMaterials[0],0xd3ddbd],[stripeMaterials[1],0xe3edd6],[apron,0xe2e9d4]])},
- concrete:{materials:concreteTargets,repeat:[30,3],normal:.55},
+ concrete:{materials:concreteTargets,repeat:[30,3],normal:.32},
  asphalt:{materials:[roadsPBR.asphalt],repeat:[2.8,2.8],normal:.48,pbrColors:new Map([[roadsPBR.asphalt,0xd5d4cd]])}
 },r=>{const ready=[r.grass?'césped':null,r.concrete?'hormigón':null,r.asphalt?'asfalto':null].filter(Boolean);pbrState=ready.length?'PBR '+ready.join(' + '):'PBR local';});
 const geometryAudit=auditGroups(groups,beamGroups);if(geometryAudit.invalid)console.warn('ZDD geometría inválida omitida',geometryAudit.invalid);finish();finishBeams();
@@ -899,12 +908,22 @@ const cameraCollision={
  get cells(){return navIndex?.cameraCollision.cells||0;}
 };
 const walkSurfaces={near:(...a)=>getNavigationIndex().walkSurfaces.near(...a),get count(){return navIndex?.walkSurfaces.count||0;}};
+const byMaterial=materials=>[...groups.values()].filter(g=>materials.includes(g.m)).flatMap(g=>g.a);
+weatherDetail.bake=lightVolume(T,byMaterial([concrete,slabFinish,corridorFinish,roof,pacRoof]),byMaterial([corridorLamp]));
 const seatLOD=seats(mapped.concat(gallery));
 const match=addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen,fieldAccesses,cv,cy});
 $('club-kit').onchange=e=>{match.setKit(e.target.value);renderer.shadowMap.needsUpdate=true};
 const matchAudio=createStadiumAudio({button:$('match-audio'),volume:$('audio-volume'),isMatch:()=>match.active});
-$('match').onclick=()=>{match.setActive(!match.active);$('match').textContent=match.active?'Partido':'Estadio vacío';$('match').setAttribute('aria-pressed',String(match.active));matchAudio.refresh();renderer.shadowMap.needsUpdate=true};
-if(new URLSearchParams(location.search).get('partido')==='0')$('match').onclick();
+function showMatch(active){match.setActive(active);$('match').textContent=match.active?'Partido':'Estadio vacío';$('match').setAttribute('aria-pressed',String(match.active));matchAudio.refresh();renderer.shadowMap.needsUpdate=true};
+let beforeQuiet=null;
+$('match').onclick=()=>{
+ if($('hour').value==='quiet'){
+  $('hour').value='night';beforeQuiet=true;
+  $('hour').dispatchEvent(new Event('change',{bubbles:true}));return;
+ }
+ showMatch(!match.active);
+};
+if(new URLSearchParams(location.search).get('partido')==='0')showMatch(false);
 else $('match').setAttribute('aria-pressed','true');
 function passageView(side,name){const p=throughPassages[side][0],u=(p.l+p.h)/2,v=p.landingY?directAccessFlight(p).outer+.25:p.front+(p.last+1)*.86+.65;return {name,p:world(side,u,p.floor+1.55,v+1.2),t:world(side,u,p.landingY?p.landingY+.4:p.floor+1.55,v-4)};}
 const views={
@@ -968,7 +987,7 @@ canvas.addEventListener('pointermove',e=>{if(!inside||!touches.has(e.pointerId))
 for(const evt of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(evt,e=>{touches.delete(e.pointerId);lastPinch=0});canvas.addEventListener('wheel',e=>{if(inside){e.preventDefault();zoom(e.deltaY>0?1.08:.92)}},{passive:false});
 $('plus').onclick=()=>zoom(.86);$('minus').onclick=()=>zoom(1.16);
 function refreshMaterialQuality(){
- const p=materialProfile($('quality').value,$('eco').checked,$('hour').value);
+ const p=materialProfile($('quality').value,$('eco').checked,periods[$('hour').value].base);
  weatherDetail.value=p.detail;
  const changed=(suiteGlass.clearcoat>0)!==(p.glassClearcoat>0);
  suiteGlass.opacity=p.glassOpacity;suiteGlass.envMapIntensity=p.glassReflection;
@@ -977,20 +996,28 @@ function refreshMaterialQuality(){
  return p.name;
 }
 function setHour(){
- const mode=$('hour').value,dusk=mode==='evening',night=mode==='night';turfLighting.value=turfLowLight(mode);
- photo.setHour(mode);sun.visible=!night;sun.position.set(dusk?-34:-72,dusk?12:95,dusk?-110:40);sun.color.set(dusk?0xffc08c:0xfff1e3);
- if(night){scene.background=sky('night');setSkyEnvironment('night');scene.fog.color.set(0x0b1019);scene.fog.density=.00085;scene.environmentIntensity=.10;}
- else{scene.background=sky(dusk);setSkyEnvironment(dusk);scene.fog.color.set(dusk?0xa99ba7:0xc4d7df);scene.fog.density=dusk?.00145:.00118;}
- const light=visualLight(mode);scene.environmentIntensity=light.env;match.setHour(mode,sun.position.toArray(),floodlights.lights.map(l=>l.position.toArray()));
- hemi.color.set(night?0xc4dcff:dusk?0xd4deef:0xe9f4ff);hemi.intensity=light.hemi;sun.intensity=light.sun;
- floodlights.setActive(night||dusk,night?'night':'evening');concourseLighting.setMode(mode);treadShadows.setMode(mode);structuralShadow.setMode(mode);surroundings.setNight(night,dusk);lamp.emissiveIntensity=night?8:dusk?4:.08;corridorLamp.emissiveIntensity=night?3:dusk?1:.03;
+ const selected=$('hour').value,p=periods[selected],mode=p.base,quiet=selected==='quiet',dusk=mode==='evening',night=mode==='night';
+ if(quiet&&beforeQuiet===null){beforeQuiet=match.active;showMatch(false);}
+ else if(!quiet&&beforeQuiet!==null){showMatch(beforeQuiet);beforeQuiet=null;}
+ turfLighting.value=turfLowLight(mode);photo.setHour(mode);
+ sun.visible=!night;sun.position.set(...p.sun).setLength(190);sun.color.set(p.color);
+ Object.assign(sun.shadow.camera,sunFrustum(p.sun));sun.shadow.camera.updateProjectionMatrix();
+ setSkyEnvironment(quiet?'night':selected,p);
+ scene.fog.color.set(p.fog);scene.fog.density=p.density;
+ const light=visualLight(selected);scene.environmentIntensity=light.env;
+ match.setHour(mode,sun.position.toArray(),floodlights.lights.map(l=>l.position.toArray()));
+ hemi.color.set(p.sky);hemi.groundColor.set(p.ground);hemi.intensity=light.hemi;sun.intensity=light.sun;
+ floodlights.setActive(!quiet&&(night||dusk),quiet?'quiet':night?'night':'evening');
+ concourseLighting.setMode(mode);treadShadows.setMode(mode);structuralShadow.setMode(mode);surroundings.setNight(night,dusk);
+ lamp.emissiveIntensity=quiet?.01:night?8:dusk?4:.08;
+ weatherDetail.bake.gain.value=night?.34:dusk?.14:.012;
  const localLight=interiorLighting(mode);roofBounce.value=localLight.roof;suiteBounce.value=localLight.strength;corridorLamp.emissiveIntensity=localLight.fixture;
  suiteCeiling.emissiveIntensity=night?.065:dusk?.025:0;suiteInterior.emissiveIntensity=night?.035:dusk?.012:0;
  pressBack.emissiveIntensity=night?.12:dusk?.04:0;suiteGlow.emissiveIntensity=night?.17:dusk?.06:0;suiteGlow.color.set(0xc4b9a6);suiteGlow.roughness=.88;suiteGlow.metalness=.02;
  refreshMaterialQuality();renderer.toneMappingExposure=light.exposure;sun.shadow.needsUpdate=true;renderer.shadowMap.needsUpdate=true;
 }
 $('hour').onchange=setHour;
-if(new URLSearchParams(location.search).get('hora')==='noche')$('hour').value='night';else if(new URLSearchParams(location.search).get('hora')==='tarde')$('hour').value='evening';
+$('hour').value=periodFromUrl(new URLSearchParams(location.search).get('hora'));
 setHour();
 const gpuMax=renderer.capabilities.maxTextureSize,viewportMax=renderer.getContext().getParameter(renderer.getContext().MAX_VIEWPORT_DIMS);
 const safeMax=Math.min(gpuMax,viewportMax[0],viewportMax[1]);
@@ -1055,10 +1082,10 @@ window.addEventListener('hashchange',openEntryPanel);openEntryPanel();
 let frames=0,t0=performance.now(),nextFrame=-Infinity;
 $('eco').onchange=()=>{applyQuality();nextFrame=-Infinity;frames=0;t0=performance.now();};document.addEventListener('visibilitychange',()=>{frames=0;t0=performance.now();slowWindows=fastWindows=0;nextFrame=-Infinity});renderer.setAnimationLoop(t=>{if(document.hidden)return;if(controls.enabled)controls.update();tourUI.update(t);cinema.update(t);navigation.update(t);miniMap.update(t);overviewUI.update();if($('eco').checked){const f=frameDeadline(t,nextFrame,1000/30);nextFrame=f.next;if(!f.draw)return;}const shot=arrival.sample(t);
  seatLOD.update(shot,t);match.update(t,shot);closeGrass.update(shot.position);floodlights.updateView(shot);photo.render(scene,shot);renderedFrames++;if(firstFrameMs===null){firstFrameMs=Math.round(performance.now()-startupAt);shell.ready();}frames++;if(t-t0>1800){const fps=Math.round(frames*1000/(t-t0));perfSnapshot={frame:renderedFrames,fps,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,pixels:canvas.width*canvas.height,width:canvas.width,height:canvas.height,ratio:adaptiveRatio,photographic:photo.stats,quality:$('quality').value,eco:$('eco').checked,match:match.active,nearSeats:seatLOD.nearSeats,mediumSeats:seatLOD.mediumSeats,coarseSeats:seatLOD.coarseSeats,crowdBatches:match.active?match.crowd.visibleBatches:0,detailedFans:match.active?match.crowd.detailedFans:0,cachedCrowdBatches:match.crowd.cachedBatches,releasedCrowdBatches:match.crowd.releasedBatches};$('status').dataset.ready='true';$('status').textContent=fps+' FPS · '+adaptiveRatio.toFixed(2)+'×';$('perf').textContent=fps+' FPS · '+adaptiveRatio.toFixed(2)+'× · Three.js r'+T.REVISION+' · '+renderer.info.render.calls+' llamadas · '+renderer.info.render.triangles.toLocaleString('es-CL')+' triángulos · '+seatLOD.nearSeats.toLocaleString('es-CL')+' asientos de alta definición · '+canvas.width+' × '+canvas.height+' px · sombras '+(renderer.shadowMap.enabled?sun.shadow.mapSize.x+' px':'off')+' · '+pbrState+' · '+photo.stats.status+' · '+renderer.info.memory.geometries+' geometrías · '+renderer.info.memory.textures+' texturas · material '+(weatherDetail.value?'detallado':'ligero');if($('quality').value==='auto'||$('quality').value==='high'){const eco=$('eco').checked;slowWindows=fps<(eco?23:29)?slowWindows+1:0;fastWindows=fps>(eco?28:53)?fastWindows+1:0;let next=adaptiveRatio;if(slowWindows>=2)next=Math.max(Math.min(adaptiveRatio,.75),adaptiveRatio-.15);else if(fastWindows>=4)next=renderRatio($('quality').value,canvas.clientWidth,canvas.clientHeight,devicePixelRatio,safeMax,adaptiveRatio+.12,mobileGraphics,eco);if(Math.abs(next-adaptiveRatio)>.001){requestedRatio=next;resize();slowWindows=fastWindows=0}}frames=0;t0=t}});
-window.__zdd={get closeBlades(){return closeGrass.count},version:'5.1.0',cornerPlazaCount,get playerDetail(){return match.playerDetail},get playerShadows(){return match.shadowStats},get turfLowLight(){return turfLighting.value},get concourseLighting(){return {count:concourseLighting.count,active:concourseLighting.active,strength:concourseLighting.strength}},primaryViews:primaryViews.length,auditWalking:auditStadiumWalking,get matchAmbience(){return {...match.ambience.stats,active:match.active,flags:match.details.flags,southFlags:match.details.southFlags,banners:match.banners,southBanners:match.southBanners,southCrowd:match.southStats,paperRibbons:match.paperRibbons,occupied:match.count};},get seatSelection(){return match.crowd.selection;},occupiedSeatSamples:match.crowd.sampleSeats,fieldAccessCount:fieldAccesses.length,fieldAccesses,benchSection:benchSection(),benchPits:BENCH_PITS,benchFloor:BENCH_FLOOR,vipIntegration:integration,suiteSupportCount,pacificoEntrance,referenceParking:exteriorDetails.parking,pacificoRooms:rooms,pacificoHospitality:hospitality,interiorLighting:'localized procedural reflected light',geometryAudit,grassMaterialCount:grassMaterials.length,get firstFrameMs(){return firstFrameMs;},get performance(){return perfSnapshot;},get renderedFrames(){return renderedFrames;},captureFrame(){
+window.__zdd={get lighting(){return {banks:floodlights.lights.filter(l=>l.parent.visible).length,sun:sun.intensity,exposure:renderer.toneMappingExposure,indirect:weatherDetail.bake.gain.value}},get closeBlades(){return closeGrass.count},version:'5.2.0',cornerPlazaCount,get playerDetail(){return match.playerDetail},get playerShadows(){return match.shadowStats},get turfLowLight(){return turfLighting.value},get concourseLighting(){return {count:concourseLighting.count,active:concourseLighting.active,strength:concourseLighting.strength}},primaryViews:primaryViews.length,auditWalking:auditStadiumWalking,get matchAmbience(){return {...match.ambience.stats,active:match.active,flags:match.details.flags,southFlags:match.details.southFlags,banners:match.banners,southBanners:match.southBanners,southCrowd:match.southStats,paperRibbons:match.paperRibbons,occupied:match.count};},get seatSelection(){return match.crowd.selection;},occupiedSeatSamples:match.crowd.sampleSeats,fieldAccessCount:fieldAccesses.length,fieldAccesses,benchSection:benchSection(),benchPits:BENCH_PITS,benchFloor:BENCH_FLOOR,vipIntegration:integration,suiteSupportCount,pacificoEntrance,referenceParking:exteriorDetails.parking,pacificoRooms:rooms,pacificoHospitality:hospitality,interiorLighting:'localized procedural reflected light',geometryAudit,grassMaterialCount:grassMaterials.length,get firstFrameMs(){return firstFrameMs;},get performance(){return perfSnapshot;},get renderedFrames(){return renderedFrames;},captureFrame(){
  // Read the drawing buffer synchronously after rendering, without enabling permanent preservation.
  // The capture excludes DOM controls and is independent of Playwright element stability.
- closeGrass.update(camera.position);floodlights.updateView(camera);photo.render(scene,camera);return {png:canvas.toDataURL('image/png'),state:{version:'5.1.0',...this.cameraState,...this.renderCounts,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,frame:renderedFrames}};
+ closeGrass.update(camera.position);floodlights.updateView(camera);photo.render(scene,camera);return {png:canvas.toDataURL('image/png'),state:{version:'5.2.0',...this.cameraState,...this.renderCounts,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,frame:renderedFrames}};
  },get cameraState(){return {position:camera.position.toArray(),quaternion:camera.quaternion.toArray(),fov:camera.fov,aspect:camera.aspect,width:canvas.width,height:canvas.height,hour:$('hour').value,quality:$('quality').value,match:match.active,eco:$('eco').checked};},get renderCounts(){return {calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};},fanContactShadows:match.crowd.contactCount,crowdFarBatches:match.crowd.farBatches,crowdOriginalBatches:match.crowd.originalBatches,get crowdCache(){return {cached:match.crowd.cachedBatches,released:match.crowd.releasedBatches};},guidedTours:tours.length,guidedStops:tours.reduce((n,t)=>n+t.stops.length,0),viewerFeatures:'camera filters / fullscreen / mobile budget / lazy collision index / minimap / view links / guided tours / cinema / PNG capture',get clubKit(){return match.kit},matchSimulation:'procedural passes and crowd sway; optional synthesized audio',materialProfiles:'ligero / realista / fotorrealista',get photoFinish(){return photo.stats},roofBayCount,pacificoRear,pacificoInterior,exteriorDetails,galleryPanels,rearArcade,portalCrowns,mattaFront,sectorSigns:sectorSigns.count,galleryGates,galleryMosaic:{north:galleryMosaics[2].panels,south:galleryMosaics[-2].panels},cornerPanelCount,vipNumberCount,stripeCount,navigation:'walking / free / protected camera · touch / keyboard',get navigationIndexReady(){return !!navIndex},get walkSurfaces(){return walkSurfaces.count},get collisionObjects(){return cameraCollision.count},get collisionCells(){return cameraCollision.cells},mobileGraphics,treadShadowCount,structuralShadowCount:structuralShadow.count,riserShadowCount:treadShadows.risers,alphaToCoverage:msaa,architecture,pitchDetail,seatBlocks:seatLOD.blocks,crowdBlocks:match.crowd.blocks,seatTotal,totals,gallerySeats:gallery.length,matchFans:match.count,matchPlayers:match.players,advertisingBoards:match.details.boards,advertisingBoardParts:match.details.boardParts,flags:match.details.flags,heritage,pueblaMural,surroundings,southFront,andesAccess,pacificoAccess,openExitCount,andesEdgeRails,mosaic:{letters:andesMosaic.panels.map(p=>p.word).join(''),paintedSeats:andesMosaic.pixels.size},renderer:'Three.js r'+T.REVISION};
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();delete $('status').dataset.ready;$('status').textContent='Contexto gráfico perdido · recarga la página';navigation.clear();renderer.setAnimationLoop(null)});
 }

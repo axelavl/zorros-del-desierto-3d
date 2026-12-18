@@ -22,7 +22,7 @@ export function createStadiumLights(T,scene){
  for(const light of lights){light.intensity=p.intensity;light.angle=p.angle;light.penumbra=p.penumbra;light.castShadow=false;}
   // Two representative banks supply cached architectural shadow maps at HD.
   // Avoid rendering eight independent shadow maps on a phone.
-  if(quality==='high'&&night)for(const light of [lights[1],lights[5]])if(light){
+  if(group.visible&&quality==='high'&&night)for(const light of [lights[1],lights[5]])if(light){
    light.castShadow=true;light.shadow.mapSize.set(1024,1024);light.shadow.bias=-.00015;light.shadow.normalBias=.045;light.shadow.camera.near=2;light.shadow.camera.far=115;light.shadow.needsUpdate=true;
   }
  }

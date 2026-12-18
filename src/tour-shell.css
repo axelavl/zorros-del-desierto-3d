@@ -34,7 +34,7 @@ body main,body main .stage{max-width:none;width:100%;height:100%;height:100dvh;m
 .stage .tour-tools button,.stage .tour-rail button,#dismiss{width:42px;padding:0}
 #overview-return span{display:none}
 .stage #crowd[aria-pressed=true]{background:#ffdbbd;color:#933900}
-.stage #sunlight[data-time=night]{background:#233448;color:#fff}
+.stage #sunlight:is([data-time=night],[data-time=quiet]){background:#233448;color:#fff}
 .stage #sunlight[data-time=evening]{background:#ffd39a}
 .stage .zoom,.stage.immersive .zoom{right:var(--x);bottom:var(--edge);padding:3px;z-index:6}
 .stage .zoom button{font-size:21px;font-weight:400}
@@ -146,3 +146,6 @@ dialog #go{background:var(--orange);color:#191614;font-weight:700;min-height:46p
 .arriving .sector-hotspot{pointer-events:none}
 .stage:has(#nav-panel:not([hidden])) .overview-hotspots{opacity:0}
 .stage:has(#nav-panel:not([hidden])) .sector-hotspot{pointer-events:none}
+
+.stage #sunlight[data-time=quiet]{color:#ffd198}
+#time-info{max-width:calc(100% - 24px)}

@@ -1,8 +1,8 @@
+import {periods} from './solar-light.js';
 // Presentation settings, not surveyed lighting measurements.
 export function visualLight(mode){
- if(mode==='night')return {hemi:.28,sun:0,exposure:1.02,env:.075,contact:.75};
- if(mode==='evening')return {hemi:.64,sun:1.45,exposure:1.05,env:.27,contact:.92};
- return {hemi:.74,sun:3.15,exposure:1.02,env:.46,contact:1};
+ const p=periods[mode]||periods.day;
+ return {hemi:p.hemi,sun:p.power,exposure:p.exposure,env:p.env,contact:p.base==='night'?.75:p.base==='evening'?.92:1};
 }
 // A shallow gradient on the upper part of an existing concrete riser.
 // The strip never spans a cut opening: its width comes from splitDeck.

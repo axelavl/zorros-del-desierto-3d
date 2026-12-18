@@ -148,6 +148,22 @@ export function weatherMaterial(material,kind,detail={value:1},roofBounce={value
     reflectedLight.indirectDiffuse*=turfShoulder;
    }`);
  }
+ if(kind==='concrete'&&detail.bake){
+  shader.uniforms.zddShelter=detail.bake.texture;
+  shader.uniforms.zddFill=detail.bake.gain;
+  shader.fragmentShader='uniform highp sampler3D zddShelter;\nuniform float zddFill;\n'+shader.fragmentShader;
+  shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+   vec3 cell=(vZddWorld+vec3(96.,0.,80.))/vec3(192.,28.,160.);
+   vec2 baked=texture(zddShelter,clamp(cell,0.,1.)).rg;
+   float sheltered=baked.r;
+   // Limit sunlight leaking under the stepped bowl on devices without shadows.
+   #ifndef USE_SHADOWMAP
+    reflectedLight.directDiffuse*=1.-.71*sheltered;
+   #endif
+   reflectedLight.indirectDiffuse*=1.-.36*sheltered;
+   reflectedLight.indirectSpecular*=1.-.66*sheltered;
+   reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.,.87,.69)*zddFill*baked.g*(.6+.4*sheltered);`);
+ }
  if(kind==='concrete'){
   // Macros are scoped to the Three shader chunks, so their varying declarations
   // remain unchanged. The tangent frame must use exactly the same metric UV.
@@ -183,7 +199,7 @@ export function weatherMaterial(material,kind,detail={value:1},roofBounce={value
  }`);
  }
  };
- material.customProgramCacheKey=()=> 'zdd-weather-r91-'+kind;
+ material.customProgramCacheKey=()=> 'zdd-weather-r91-'+kind+(kind==='concrete'&&detail.bake?'-baked':'');
  material.needsUpdate=true;
 }
 

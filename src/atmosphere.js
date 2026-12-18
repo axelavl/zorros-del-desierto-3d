@@ -37,11 +37,11 @@ export function surfaceTexture(T,renderer,type){
 // Generated sky and desert terrain; no photographic assets or geographic claims.
 export function createSky(T){
  const cache=new Map();
- return function sky(dusk){
- const key=dusk==='night'?'night':dusk?'evening':'day';if(cache.has(key))return cache.get(key);
+ return function sky(dusk,sun){
+ const key=typeof dusk==='string'?dusk:dusk?'evening':'day';if(cache.has(key))return cache.get(key);
  const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d');
- if(key!=='day')paintTwilight(x,1024,512,key);
- else paintDaylight(x,1024,512);
+ if(key==='evening'||key==='night')paintTwilight(x,1024,512,key);
+ else paintDaylight(x,1024,512,sun);
  const tex=new T.CanvasTexture(c);tex.mapping=T.EquirectangularReflectionMapping;tex.colorSpace=T.SRGBColorSpace;cache.set(key,tex);return tex;
  }
 }

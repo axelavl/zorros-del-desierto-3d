@@ -1,3 +1,4 @@
+import {periods} from './solar-light.js';
 export function parseSeatLink(params,plan){
  const tab=params.get('tribuna'),s=params.get('sector'),r=params.get('fila'),n=params.get('butaca');
  if(!['andes','pacifico','vip'].includes(tab)||![s,r,n].every(v=>typeof v==='string'&&/^\d{1,4}$/.test(v)))return null;
@@ -7,7 +8,7 @@ export function parseSeatLink(params,plan){
 }
 export function linkFields(target,settings={}){
  const fields=target?.tab?{tribuna:target.tab,sector:String(target.sector),fila:String(target.row),butaca:String(target.seat)}:{vista:target?.view||'general'};
- if(settings.hour==='night')fields.hora='noche';else if(settings.hour==='evening')fields.hora='tarde';
+ if(settings.hour!=='day'&&Object.hasOwn(periods,settings.hour))fields.hora=periods[settings.hour].url;
  if(['low','auto','high'].includes(settings.quality))fields.calidad=settings.quality;
  if(settings.match===false)fields.partido='0';
  return fields;

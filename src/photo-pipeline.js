@@ -3,7 +3,7 @@
 // The main scene renders once; a full-screen pass adds short-range ambient
 // contact, then displays linear HDR through the same Three.js tone mapper.
 export function photoPolicy(quality,eco=false,mobile=false){
- return {enabled:quality==='high'&&!eco,strength:.48,radius:.75,samples:mobile?2:4};
+ return {enabled:quality==='high'&&!eco,strength:.54,radius:.80,samples:mobile?2:4};
 }
 export function photoFrameBudget(mobile){return mobile?1800000:3000000;}
 export function createPhotoPipeline(T,renderer){
@@ -32,7 +32,7 @@ export function createPhotoPipeline(T,renderer){
   // Reject remote silhouettes and nearly coplanar pixels; do not create
   // a dark outline along distant buildings, fences or the sky.
   if(len<.018||len>reach)return 0.;
-  float angle=max(0.,dot(normal,delta/len)-.075);
+  float angle=max(0.,dot(normal,delta/len)-.085);
   return angle*(1.-smoothstep(reach*.25,reach,len));
  }
  void main(){
@@ -47,20 +47,27 @@ export function createPhotoPipeline(T,renderer){
    if(area>1e-10&&length(dx)<reach&&length(dy)<reach){
     n=normalize(n);if(dot(n,-p)<0.)n=-n;
     vec2 delta=clamp(projectionScale*reach/(2.*max(1.,-p.z)),1.5/resolution,22./resolution);
-    occlusion+=contribution(vUv+delta*vec2(.68,0.),p,n,reach);
-    occlusion+=contribution(vUv+delta*vec2(-.68,0.),p,n,reach);
-    occlusion+=contribution(vUv+delta*vec2(0.,.68),p,n,reach);
-    occlusion+=contribution(vUv+delta*vec2(0.,-.68),p,n,reach);
-    occlusion+=contribution(vUv+delta*vec2(.43,.43),p,n,reach);
-    occlusion+=contribution(vUv+delta*vec2(-.43,.43),p,n,reach);
-    occlusion+=contribution(vUv+delta*vec2(.43,-.43),p,n,reach);
-    occlusion+=contribution(vUv+delta*vec2(-.43,-.43),p,n,reach);
+    // Reuse the eight taps at two distances to catch both the narrow
+    // seat/floor contact and the broader recess underneath a stair.
+    occlusion+=contribution(vUv+delta*vec2(.28,0.),p,n,reach);
+    occlusion+=contribution(vUv+delta*vec2(-.28,0.),p,n,reach);
+    occlusion+=contribution(vUv+delta*vec2(0.,.28),p,n,reach);
+    occlusion+=contribution(vUv+delta*vec2(0.,-.28),p,n,reach);
+    occlusion+=contribution(vUv+delta*vec2(.54,.54),p,n,reach);
+    occlusion+=contribution(vUv+delta*vec2(-.54,.54),p,n,reach);
+    occlusion+=contribution(vUv+delta*vec2(.54,-.54),p,n,reach);
+    occlusion+=contribution(vUv+delta*vec2(-.54,-.54),p,n,reach);
     occlusion=clamp(occlusion*.38,0.,.78);
    }
   }
   // A restrained, achromatic contact term; no arbitrary vignette, bloom
   // or saturation boost, and no extra grass specular or fake lens blur.
-  gl_FragColor=vec4(src.rgb*(1.-strength*occlusion),src.a);
+  vec3 shaded=src.rgb*(1.-strength*occlusion);
+  // Gentle highlight rolloff for sunlit walls and stadium lamps. Preserve
+  // RGB ratios and leave sky, midtones and shadows unchanged.
+  float peak=max(shaded.r,max(shaded.g,shaded.b));
+  if(d<.999999&&peak>1.6)shaded*=(1.6+2.6*(1.-exp(-(peak-1.6)/2.6)))/peak;
+  gl_FragColor=vec4(shaded,src.a);
   if(d<.999999){
    #include <tonemapping_fragment>
   }
