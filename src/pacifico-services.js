@@ -1,5 +1,19 @@
 // Room volumes inferred from the existing orange frontage, not a site plan.
 // The four vomitories and the VIP core remain clear.
+// Place the complete jamb in an unobstructed bay, including clearance
+// from the concrete columns, portal returns and room partitions.
+export function serviceOpening(a,b,piers){
+ const gaps=[];
+ let left=a+.19;
+ for(const x of [...piers].sort((a,b)=>a-b)){
+  if(x+.36<=left||x-.36>=b-.19)continue;
+  if(x-.36>left)gaps.push([left,x-.36]);
+  left=x+.36;
+ }
+ if(left<b-.19)gaps.push([left,b-.19]);
+ const [l,h]=gaps.sort(([a,b],[c,d])=>(d-c)-(b-a))[0];
+ return {u:(l+h)/2,width:Math.min(1.03,h-l-.10)};
+}
 export function pacificoServiceLayout(q){
  const rooms=[];
  for(const [l,h] of q.solid){
@@ -10,7 +24,9 @@ export function pacificoServiceLayout(q){
    const n=Math.max(1,Math.ceil((b-a)/5.25));
    for(let i=0;i<n;i++){
     const r0=a+(b-a)*i/n,r1=a+(b-a)*(i+1)/n,idx=rooms.filter(r=>r.kind!=='technical').length;
-    rooms.push({a:r0,b:r1,front:54.07,back:50.72,base:q.floor,height:2.66,kind:idx%3===1?'counter':'wc'});
+    const kind=idx%3===1?'counter':'wc';
+    rooms.push({a:r0,b:r1,front:54.39,back:50.72,base:q.floor,height:2.66,kind,
+     opening:kind==='wc'?serviceOpening(r0,r1,q.piers):null});
    }
   }
  }

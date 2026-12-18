@@ -34,7 +34,7 @@ export function ambienceLayout(cv,cy,accesses,rng){
   const center=room.u;
   if(rng(i+2300)<.23)continue;
   const n=1+Math.floor(rng(i+2400)*3);
-  for(let j=0;j<n;j++)people.push({role:'suite',side:-1,u:center+[-1.48,.12,1.48][j],y:cy-.88,v:cv-(j===1?.65:1.05),variant:Math.floor(rng(i*3+j+2500)*3)});
+  for(let j=0;j<n;j++)people.push({role:'suite',side:-1,u:center+[-1.46,.46,1.48][j],y:cy-.86,v:cv-1.69,variant:Math.floor(rng(i*3+j+2500)*3)});
  }
  // Turf apron, not the pitch, bench pits or stair flights.
  for(const side of [-1,1,-2,2]){

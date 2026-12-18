@@ -32,8 +32,8 @@ export function addPacificoRear(T,scene,passages,{S,beam,world,mat,concrete,stee
  const width=hi-lo,mid=(inner+outer)/2,side=-1;
  const C=(u,y,v,w,h,d,m=concrete,shadow=true)=>S(side,u,y,v,w,h,d,m,shadow);
  const L=(a,b,w,m=steel)=>beam(world(side,...a),world(side,...b),w,m);
- const seam=mat(0x99968e,.96),orangeWall=mat(0xc4764c,.68,.07),
-  door=mat(0xb9633a,.62,.12),trim=mat(0x6a6057,.78),pipe=mat(0xa4a8a7,.65,.21),
+ const seam=mat(0x99968e,.96),orangeWall=mat(0xe88a36,.85,.02),
+  door=mat(0xd77a31,.78,.06),trim=mat(0x785239,.78),pipe=mat(0xa4a8a7,.65,.21),
   shade=mat(0x67493d,.85,.19),
   nosing=mat(0xd9b044,.91),clad=mat(0x8b7367,.91,.12),rib=mat(0x786257,.88,.16),
   rawConcrete=mat(0xa49c8c,.96),galv=mat(0xbfc3c2,.75,.22);
@@ -76,6 +76,16 @@ export function addPacificoRear(T,scene,passages,{S,beam,world,mat,concrete,stee
   }
  }
  C(0,6.78,58.72,width,.28,2.10);
+ // Depth of the exposed rakers and the orange upper screen is visible down the arcade.
+ for(const x of piers){
+  const start=Math.abs(x)<11?55.68:54.47;
+  L([x,5.50,start],[x,6.40,59.28],.30,concrete);
+ }
+ for(const [l,h] of [[lo,-liftHalf],[liftHalf,hi]]){
+  C((l+h)/2,5.88,outer-.08,h-l,.76,.09,orangeWall);
+  C((l+h)/2,5.48,outer-.08,h-l,.06,.12,trim);
+  for(let x=l+.12;x<h;x+=2.56)C(x,5.88,outer-.14,.032,.76,.04,trim,false);
+ }
  C(0,6.58,outer-.25,width,.35,.48);
  C(0,6.02,58.52,width,.095,.095,pipe,false);
  C(0,5.87,58.78,width,.068,.068,pipe,false);
@@ -99,14 +109,19 @@ export function addPacificoRear(T,scene,passages,{S,beam,world,mat,concrete,stee
    // Steel service hatches face the public corridor, not a fictitious WC.
    for(let x=a+2.2;x<b-1;x+=4.2){C(x,level+1.08,v+.096,.94,2.12,.045,door);C(x+.30,level+1.04,v+.127,.13,.045,.06,steel,false);}
   }else if(kind==='wc'){
-   const dw=Math.min(1.0,w*.30),du=u-.28,dh=2.14;
+   const {width:dw,u:du}=r.opening,dh=2.14;
    for(const [l,h] of [[a,du-dw/2],[du+dw/2,b]])if(h>l)C((l+h)/2,level+height/2,v,h-l,height,.16,orangeWall);
    C(du,level+(height+dh)/2,v,dw,height-dh,.16,orangeWall);
    C(du,level+dh/2,v-.015,dw,dh,.13,door);
    for(const dx of [-dw/2,dw/2])C(du+dx,level+dh/2,v+.09,.054,dh,.06,trim,false);
    C(du,level+dh,v+.09,dw+.06,.055,.06,trim,false);
-   C(du+.30,level+1.04,v+.09,.13,.037,.06,steel,false);
-   restroomMarks.push({u:du,v:v+.12});
+   C(du,level+.013,v+.03,dw,.026,.20,galv,false);
+   C(du+dw*.34,level+1.04,v+.063,.046,.21,.025,galv,false);
+   C(du+dw*.29,level+1.04,v+.091,.15,.037,.055,steel,false);
+   for(const y of [.28,1.83])C(du-dw*.48,level+y,v+.066,.028,.13,.028,galv,false);
+   const left=du-dw/2-a,right=b-du-dw/2;
+   const signU=left>right?du-dw/2-left/2:du+dw/2+right/2;
+   restroomMarks.push({u:signU,v:v+.088});
   }else{
    const opening=Math.min(w-1.10,w*.75),sill=1.02,top=2.18;
    C(u,level+sill/2,v,w,sill,.16,orangeWall);
@@ -120,16 +135,18 @@ export function addPacificoRear(T,scene,passages,{S,beam,world,mat,concrete,stee
    C(u,level+top+.02,v+.09,opening+.15,.12,.14,trim,false);
    shopMarks.push({u,v:v+.108,y:level+top+.25});
   }
-  C(u,level+.060,v+.09,w-.02,.12,.035,trim,false);
+  const edges=kind==='wc'?[[a,r.opening.u-r.opening.width/2],[r.opening.u+r.opening.width/2,b]]:[[a,b]];
+  for(const [l,h] of edges)C((l+h)/2,level+.045,v+.09,h-l-.01,.09,.035,galv,false);
+  C(u,level+height-.05,v+.085,w-.02,.10,.044,plaster,false);
   C(u,level+2.50,v+.105,w-.10,.034,.044,pipe,false);
   furnishings+=furnishServiceRoom(C,r,fm);panels.push(r);
  }
  // Short returns follow the offset around the existing VIP rooms and close
  // the gap between the two orange enclosure alignments.
- for(const x of [-11,11])C(x,floor+1.33,54.85,.15,2.66,1.56,orangeWall);
+ for(const x of [-11,11])C(x,floor+1.33,55.01,.15,2.66,1.24,orangeWall);
  // Concrete portal jambs frame the existing clear openings without narrowing them.
  for(const p of portals){
-  for(const x of [p.l-.11,p.h+.11])C(x,floor+1.35,54.10,.20,2.7,.42);
+  for(const x of [p.l-.11,p.h+.11])C(x,floor+1.35,54.14,.20,2.7,.64);
   C(p.u,floor+2.86,54.10,p.w+.42,.32,.46);
  }
  // Open upper arcade with a waist-high pale gray railing: the street
@@ -253,6 +270,15 @@ export function addPacificoRear(T,scene,passages,{S,beam,world,mat,concrete,stee
   L([a,skinBottom,roofV-.04],[a,skinTop,roofV-.04],.095,rust);
   C(u,16.64,roofV-.32,b-a-.06,.13,.34,shade,false);
  }
+ // Fill the exposed 18 m roof return over the south access with the
+ // perforated copper screen, keeping the plaza and stairs below it open.
+ for(let i=0;i<6;i++){
+  const u=-57.5-3*i,h=skinTop-skinBottom;
+  C(u,skinBottom+h/2,roofV-.07,2.97,h,.045,windscreen,false);
+  C(u-1.5,skinBottom+h/2,roofV-.04,.09,h,.12,rust,false);
+  for(const y of [skinBottom,skinBottom+h*.48,skinTop])C(u,y,roofV-.04,3,.11,.13,rust,false);
+  L([u-1.48,skinBottom,roofV-.15],[u+1.48,skinTop,roofV-.15],.073,rust);
+ }
  // Fascia wraps over the outward elevator block, rather than a glass tower
  // cutting through the copper-brown cladding.
  C(0,(skinBottom+ventBottom)/2,face+.025,5.04,ventBottom-skinBottom,.09,clad,false);
@@ -266,14 +292,14 @@ export function addPacificoRear(T,scene,passages,{S,beam,world,mat,concrete,stee
  }
  // Sign visible in supplied real photo; not used to infer the numbered seat map.
  if(T&&scene){
-  // The actual corridor photo shows large white restroom pictograms on orange doors.
+  // Large white symbols sit on the orange wall beside the recessed leaf, as in the render.
   const wc=document.createElement('canvas');wc.width=128;wc.height=224;
   const w=wc.getContext('2d');w.fillStyle='#fff';w.beginPath();w.arc(64,30,13,0,Math.PI*2);w.fill();
   w.fillRect(46,52,36,74);w.fillRect(46,120,14,68);w.fillRect(68,120,14,68);
   w.fillRect(27,53,13,65);w.fillRect(88,53,13,65);w.font='bold 17px sans-serif';w.textAlign='center';w.fillText('BAÑOS',64,211);
   const wt=new T.CanvasTexture(wc);wt.colorSpace=T.SRGBColorSpace;
   const wm=new T.MeshStandardMaterial({map:wt,transparent:true,depthWrite:false,roughness:.85,side:T.DoubleSide});
-  for(const {u,v} of restroomMarks){const o=new T.Mesh(new T.PlaneGeometry(.44,.77),wm);o.position.set(u,floor+1.44,-v);o.rotation.y=Math.PI;scene.add(o);}
+  for(const {u,v} of restroomMarks){const o=new T.Mesh(new T.PlaneGeometry(.76,1.33),wm);o.position.set(u,floor+1.24,-v);o.rotation.y=Math.PI;scene.add(o);}
   const shop=document.createElement('canvas');shop.width=384;shop.height=92;
   const sh=shop.getContext('2d');sh.fillStyle='#9d5839';sh.fillRect(0,0,384,92);sh.fillStyle='#fff4ea';sh.font='bold 49px Arial';sh.textAlign='center';sh.textBaseline='middle';sh.fillText('LOCAL',192,46);
   const smap=new T.CanvasTexture(shop);smap.colorSpace=T.SRGBColorSpace;
@@ -293,7 +319,7 @@ export function addPacificoRear(T,scene,passages,{S,beam,world,mat,concrete,stee
 
 export const pacificoRearViews={
  posteriorPacifico:{name:'Pacífico · fachada posterior',p:[-36,8.0,-95],t:[0,7.0,-60],fitWidth:90,fitHeight:17},
- pasilloPacifico:{name:'Pacífico · corredor posterior',p:[-42,3.93,-56.85],t:[-21,4.28,-56.35]},
+ pasilloPacifico:{name:'Pacífico · corredor posterior',p:[-42,3.93,-57.18],t:[-25,3.69,-54.79]},
  ascensoresPacifico:{name:'Pacífico · ascensores centrales',p:[-4.3,1.74,-67.0],t:[0,3.65,-61.5]},
  bajoPacifico:{name:'Pacífico · bajo la tribuna',p:[-43,1.60,-57.25],t:[-26,1.44,-56.4]},
  escaleraNortePacifico:{name:'Pacífico · escalera lateral norte',p:[65,2.02,-57.5],t:[54,2.9,-56.75]},

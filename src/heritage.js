@@ -1,3 +1,4 @@
+import {foxGeometry,oreGeometry} from './monument.js';
 // Sculptural reconstruction of the Pacifico–Sur entrance, based on supplied reference views.
 // Positions are approximate model coordinates, not surveyed. The portrait is derived from the
 // existing AI illustration, not a photograph of the original mural.
@@ -44,11 +45,28 @@ export function addHeritage(T,scene,renderer,{put,beam,concrete,steel,rust,roof,
  // Signature lettering, recreated separately rather than baking the whole picture onto the wall.
  const sign=document.createElement('canvas');sign.width=512;sign.height=256;const sc=sign.getContext('2d');sc.strokeStyle='#763e31';sc.fillStyle='#763e31';sc.font='italic 58px cursive';sc.textAlign='center';sc.fillText('Cornejo',256,120);sc.font='italic 40px serif';sc.fillText('(8)',256,196);sc.lineWidth=4;sc.beginPath();sc.moveTo(110,145);sc.lineTo(390,145);sc.stroke();const st=new T.CanvasTexture(sign);st.colorSpace=T.SRGBColorSpace;const sig=mesh(new T.PlaneGeometry(2.8,1.4),new T.MeshStandardMaterial({map:st,transparent:true,depthWrite:false,roughness:1}),-62.7,1.30,wallZ-.03);sig.rotation.y=Math.PI;sig.castShadow=false;
  // Copper ore: asymmetric faceted volume with vertex patina, mineral veining and rough surface.
- const rockGeo=new T.IcosahedronGeometry(1,3),p=rockGeo.attributes.position,colors=[],co=new T.Color();
- for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),n=.92+.13*Math.sin(x*8+z*6)*Math.cos(y*9)+.07*Math.sin(z*17+x*12);p.setXYZ(i,x*n,Math.max(-.67,y*n),z*n);const vein=Math.sin(x*23+y*13+Math.sin(z*15)*2),oxide=Math.sin(z*10+y*9);co.set(vein>.87?0xa2876b:oxide>.55?0x697d70:0x626b63).lerp(new T.Color(0x9a9c8a),.17+.13*Math.sin(x*37+y*24));colors.push(co.r,co.g,co.b);}
- rockGeo.setAttribute('color',new T.Float32BufferAttribute(colors,3));rockGeo.computeVertexNormals();stoneMat.vertexColors=true;
- mesh(rockGeo,stoneMat,-64.5,deck+.62,-44.9,[1.55,1.04,1.05]);
- put(dark,-64.5,deck+.018,-44.9,3.35,.036,2.65,0,false);
+ const rockGeo=oreGeometry(T);
+ const grain=document.createElement('canvas');grain.width=grain.height=256;
+ const gc=grain.getContext('2d'),map=gc.createImageData(256,256);
+ for(let i=0;i<65536;i++){
+  const x=i%256,y=i>>8,v=75+95*rng(i+131)+36*Math.sin(.16*x+.28*y+Math.sin(x*.09)*3);
+  map.data.set([v,v,v,255],4*i);
+ }
+ gc.putImageData(map,0,0);
+ const grit=new T.CanvasTexture(grain);grit.wrapS=grit.wrapT=T.RepeatWrapping;grit.repeat.set(5,3);
+ Object.assign(stoneMat,{vertexColors:true,bumpMap:grit,bumpScale:.035,metalness:.045});
+ mesh(rockGeo,stoneMat,-64.5,deck+.568,-44.9,[1.43,.95,.92]);
+ put(dark,-64.5,deck+.018,-44.9,3.68,.036,2.62,0,false);
+ // Low bed of crushed stone around the ore. One instanced draw for all fragments.
+ const chips=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),mat(0xffffff,.97),520),chip=new T.Object3D();
+ for(let i=0;i<chips.count;i++){
+  const a=6.283185*rng(3*i+3),r=.76+.23*rng(3*i+4),size=.029+.046*rng(i+7);
+  const edge=n=>Math.sign(n)*Math.pow(Math.abs(n),.48);
+  chip.position.set(-64.5+1.79*r*edge(Math.cos(a)),deck+.055,-44.9+1.26*r*edge(Math.sin(a)));
+  chip.rotation.set(i,.18*i,.3*i);chip.scale.set(size,size*.54,size*.84);chip.updateMatrix();
+  chips.setMatrixAt(i,chip.matrix);chips.setColorAt(i,new T.Color(0x574a40).lerp(new T.Color(0xb8aa96),rng(i+70)));
+ }
+ chips.receiveShadow=true;chips.computeBoundingSphere();group.add(chips);
  // Municipal 2024 photographic reference and artist's stated dimensions:
  // a polychrome seated fox with one raised forepaw, on a natural pimiento trunk.
  // Original procedural sculpture; the orientation and enclosure footprint are estimated.
@@ -57,40 +75,26 @@ export function addHeritage(T,scene,renderer,{put,beam,concrete,steel,rust,roof,
  const furCanvas=document.createElement('canvas');furCanvas.width=furCanvas.height=128;const fc=furCanvas.getContext('2d'),fi=fc.createImageData(128,128);
  for(let y=0;y<128;y++)for(let x=0;x<128;x++){const n=(y*128+x)*4,v=125+24*Math.sin(x*2.5+Math.sin(y*.18)*1.8)+13*Math.sin(x*1.3+y*1.4)+15*Math.sin(y*3.5+x*7.1);fi.data[n]=fi.data[n+1]=fi.data[n+2]=v;fi.data[n+3]=255;}fc.putImageData(fi,0,0);
  const fur=new T.CanvasTexture(furCanvas);fur.wrapS=fur.wrapT=T.RepeatWrapping;fur.repeat.set(2,3);
- function coat(color){return new T.MeshStandardMaterial({color,roughness:.87,bumpMap:fur,bumpScale:.014});}
- const red=coat(0xa35331),ginger=coat(0xb97549),sable=coat(0x735347),cream=coat(0xd1c3aa),pale=coat(0xe2d8c2),soot=coat(0x453b36),inner=coat(0x674735),black=mat(0x282522,.48);
- const sphere=new T.SphereGeometry(1,24,16);
- function oval(x,y,z,s,m=red,rot=0){const o=new T.Mesh(sphere,m);o.position.set(x,y,z);o.scale.set(...s);o.rotation.z=rot;o.castShadow=true;o.receiveShadow=true;fox.add(o);return o}
- function tapered(a,b,r0,r1,m=red){const A=new T.Vector3(...a),B=new T.Vector3(...b),v=B.clone().sub(A),o=new T.Mesh(new T.CylinderGeometry(r1,r0,v.length(),18),m);o.position.copy(A.add(B).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());o.castShadow=true;o.receiveShadow=true;fox.add(o);return o;}
- // Weight rests on the haunches; chest is upright and light-coloured.
- oval(.40,.62,0,[.75,.62,.44],red,.12);oval(.02,1.02,0,[.48,.77,.38],red,.22);
- oval(-.24,1.18,0,[.32,.58,.34],ginger,.29);oval(-.42,1.14,0,[.15,.48,.27],cream,.23);
- for(const z of [-.32,.32]){oval(.48,.43,z,[.46,.44,.20],ginger,-.32);oval(.15,.12,z,[.34,.11,.16],soot);}
- // Neck, cheek patches, tapered muzzle, alert upright ears.
- oval(-.27,1.50,0,[.29,.39,.30],red,.27);
- oval(-.62,1.85,0,[.39,.30,.29],ginger,.08);
- for(const z of [-.20,.20])oval(-.70,1.76,z,[.28,.145,.13],cream,.15);
- oval(-.99,1.75,0,[.35,.125,.17],ginger,.08);
- oval(-1.04,1.67,0,[.28,.076,.13],pale,.03);oval(-1.29,1.76,0,[.092,.076,.10],black);
- for(const sign of [-1,1]){const z=sign*.18;
-  const ear=tapered([-.52,2.00,z],[-.48,2.50,z*1.42],.163,.014,red);ear.scale.z=.80;
-  const face=tapered([-.578,2.025,z],[-.516,2.45,z*1.40],.101,.009,inner);face.scale.z=.67;
-  oval(-.79,1.91,z*1.34,[.053,.025,.021],black,.18);
+ const coat=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,bumpMap:fur,bumpScale:.023,roughness:.70});
+ const casting=new T.Mesh(foxGeometry(T),coat);casting.castShadow=casting.receiveShadow=true;fox.add(casting);
+ const sphere=new T.SphereGeometry(1,16,10),black=mat(0x1c1715,.39),iris=mat(0x925321,.37),glint=mat(0xe9dfc6,.26);
+ function detail(x,y,z,s,m,rot=0){
+  const o=new T.Mesh(sphere,m);o.position.set(x,y,z);o.scale.set(...s);o.rotation.z=rot;fox.add(o);
  }
- // One foreleg bears weight; the visible opposite forepaw is raised.
- tapered([-.28,1.10,-.21],[-.43,.48,-.21],.12,.083,ginger);
- tapered([-.43,.48,-.21],[-.47,.12,-.21],.083,.057,soot);oval(-.55,.09,-.21,[.18,.071,.095],soot);
- tapered([-.30,1.09,.24],[-.54,.78,.24],.13,.087,ginger);
- tapered([-.54,.78,.24],[-.88,.83,.23],.087,.060,soot);oval(-1.00,.83,.23,[.16,.075,.093],soot,.12);
- // Thick bushy tail following the base, darker on its upper surface.
- oval(1.03,.38,.02,[.55,.27,.27],sable,-.11);
- oval(1.55,.28,.10,[.65,.25,.31],sable,-.06);
- oval(2.10,.25,.07,[.52,.22,.26],sable,.06);
- oval(2.40,.24,-.02,[.30,.16,.18],cream,.14);
+ detail(-1.304,1.726,0,[.064,.054,.078],black);
+ for(const sign of [-1,1]){
+  detail(-.788,1.871,.211*sign,[.062,.031,.022],black,.26);
+  detail(-.802,1.872,.227*sign,[.025,.024,.011],iris);
+  detail(-.81,1.873,.236*sign,[.014,.019,.008],black);
+  detail(-.817,1.883,.244*sign,[.005,.005,.004],glint);
+  const lip=new T.CatmullRomCurve3([[-1.29,1.694,.065],[-1.18,1.676,.10],[-1,1.668,.128],[-.89,1.70,.16]].map(([x,y,z])=>new T.Vector3(x,y,sign*z)));
+  fox.add(new T.Mesh(new T.TubeGeometry(lip,12,.008,5,false),black));
+ }
  // Irregular weathered natural log and pale mineral fragments.
  const bark=mat(0x75604c,.98),barkDark=mat(0x53483e,.99),endWood=mat(0x9f8872,.97);
  const logGeo=new T.CylinderGeometry(.46,.51,4.55,22,11);logGeo.rotateZ(Math.PI/2);
  const lp=logGeo.attributes.position;for(let k=0;k<lp.count;k++){const x=lp.getX(k),y=lp.getY(k),z=lp.getZ(k),f=1+.095*Math.sin(x*8+y*12)+.075*Math.cos(x*13+z*10);lp.setXYZ(k,x+.065*Math.sin(y*14+z*12),y*f*.64,z*f);}logGeo.computeVertexNormals();
+ bark.bumpMap=grit;bark.bumpScale=.045;
  mesh(logGeo,bark,pedestalX-.25,deck+.29,pedestalZ,[1,1,1]);
  for(let k=0;k<13;k++){const angle=k*Math.PI*2/13;const yy=Math.sin(angle)*.24,zz=Math.cos(angle)*.44;if(yy<-.14)continue;
   const pts=Array.from({length:12},(_,i)=>{const x=-2.12+i*.38;return [pedestalX+x-.25,deck+.29+yy+.022*Math.sin(i*1.3+k),pedestalZ+zz+.045*Math.cos(i*1.5+k)];});

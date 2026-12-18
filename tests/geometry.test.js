@@ -340,7 +340,7 @@ test('match ambience stays in supported spaces and banners clear gates',()=>{
  assert.ok(people.some(p=>p.role==='suite')&&people.some(p=>p.role==='security'));
  assert.ok(people.length<=86);
  for(const p of people){
-  if(p.role==='suite'){assert.ok(Math.abs(p.y-(10.76-.88))<1e-9&&p.v>55.92-1.98&&p.v<55.92+.37);}
+  if(p.role==='suite'){assert.ok(Math.abs(p.y-(10.76-.88+.02))<1e-9&&p.v>55.92-1.98&&p.v<55.92+.37);}
   else{assert.ok(p.v>(Math.abs(p.side)===2?52.5:34));assert.ok(p.v<(Math.abs(p.side)===2?55.8:36));assert.ok(!gates.some(a=>a.side===p.side&&p.u>a.center-4&&p.u<a.center+1.6));}
  }
  for(const side of [-2,-1,1,2])for(let u=-30;u<=30;u+=3){
@@ -1345,4 +1345,47 @@ test('All 18 tunnel mouths join their aisle half-tread in both directions',()=>{
   }
  }
  assert.equal(checked,18);
+});
+
+import {foxGeometry,oreGeometry} from '../src/monument.js';
+import {furnishHospitality} from '../src/pacifico-boxes.js';
+test('R102 sculpture fits the trunk and mineral surface has a flat bearing plane',()=>{
+ const fox=foxGeometry(Three),rock=oreGeometry(Three);
+ for(const g of [fox,rock]){
+  g.computeBoundingBox();
+  for(const k of ['position','color','normal','uv'])assert.ok(g.attributes[k].array.every(Number.isFinite));
+  assert.equal(g.attributes.color.count,g.attributes.position.count);
+ }
+ const size=fox.boundingBox.getSize(new Three.Vector3());
+ assert.ok(Math.abs(size.x-4)<.06&&Math.abs(size.y-2.5)<.05);
+ assert.ok(Math.abs(rock.boundingBox.min.y+.56)<1e-6);
+ assert.ok(rock.attributes.position.count/3<16000);
+});
+test('R102 every restroom leaf and its jamb clear the rear concrete columns',()=>{
+ const rows=Array.from({length:21},(_,r)=>andesRow(plan.andes,r));
+ const passages=openPassages(rows,pacificAccess(plan.pacifico),G)[-1],q=pacificoRearLayout(passages);
+ const rooms=pacificoServiceLayout(q).filter(r=>r.kind==='wc'),boxes=[];
+ addPacificoRear(null,null,passages,{S:(side,u,y,v,w,h,d,m)=>boxes.push({u,y,v,w,h,d,m}),beam:()=>{},world:(s,u,y,v)=>[u,y,-v],mat:c=>c,concrete:'concrete',steel:'steel',windscreen:'screen',rust:'rust',fenceMesh:'mesh',corridorLamp:'light'});
+ assert.equal(rooms.length,11);
+ for(const r of rooms){
+  const {u,width}=r.opening;
+  assert.ok(width>=.9&&u-width/2>r.a+.18&&u+width/2<r.b-.18);
+  assert.ok(q.piers.every(x=>Math.abs(x-u)>width/2+.33));
+  const leaf=boxes.find(b=>b.u===u&&b.m===0xd77a31&&b.w===width);
+  assert.ok(leaf);
+  assert.ok(!boxes.some(b=>b.m==='concrete'&&Math.abs(b.u-u)<(b.w+width)/2&&
+   b.y-b.h/2<q.floor+2.13&&b.y+b.h/2>q.floor+.03&&Math.abs(b.v-r.front)<b.d/2+.18));
+ }
+});
+test('R102 the central salon retains a walkable longitudinal aisle between tables and sofas',()=>{
+ const boxes=[],surfaces=createWalkSurfaces(()=>false),collision=createCollisionIndex();
+ furnishHospitality(pacificoHospitality(),pacificoRooms(),10.76,56.47,(s,u,y,v,w,h,d,m)=>{
+  boxes.push({u,y,v,w,h,d,m});
+  if(m==='tile')surfaces.addBox(u,y,-v,w,h,d);
+  else collision.addBox(u,y,-v,w,h,d);
+ },{tile:'tile',amber:'amber',sofa:'sofa',table:'table'});
+ assert.equal(boxes.filter(b=>b.m==='sofa').length,18);
+ const start=[-15.55,11.4,-56.47],mid=[0,0,-56.47],end=[15.55,0,-56.47];
+ const result=auditWalkRoute(start,[mid,end,mid,start],surfaces,collision.canWalk);
+ assert.ok(result.passed,JSON.stringify(result));
 });

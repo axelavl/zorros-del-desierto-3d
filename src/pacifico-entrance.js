@@ -89,7 +89,45 @@ export function addPacificoEntrance({T,scene,put,beam,mat,concrete,steel,corrido
   }
   shrubs.computeBoundingSphere();flowers.computeBoundingSphere();shrubs.receiveShadow=true;shrubs.castShadow=true;scene.add(shrubs,flowers);
  }
- for(let i=0;i<3;i++){const t=length-2.7+i*.78;C(steel,t,3.22,.075,6.2,.075,-1.1,false);}
+ // Keep the three masts beside the service wing. Two Chilean flags
+ // follow the architectural aerial reference, not a permanent site survey.
+ const poles=[length-4.82,length-2.72,length-.62];
+ for(const t of poles){
+  C(steel,t,3.22,.075,6.2,.075,-1.1,false);
+  C(white,t,.28,.23,.35,.23,-1.1);
+  C(frame,t,6.36,.12,.12,.12,-1.1);
+ }
+ if(T&&scene){
+  const cloth=document.createElement('canvas');cloth.width=384;cloth.height=256;
+  const ctx=cloth.getContext('2d');
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,384,128);
+  ctx.fillStyle='#cf2637';ctx.fillRect(0,128,384,128);
+  ctx.fillStyle='#123c82';ctx.fillRect(0,0,128,128);
+  ctx.fillStyle='#fff';ctx.beginPath();
+  for(let i=0;i<10;i++){
+   const a=i*Math.PI/5-Math.PI/2,r=i%2?14:35;
+   ctx.lineTo(64+r*Math.cos(a),64+r*Math.sin(a));
+  }
+  ctx.closePath();ctx.fill();
+  const tex=new T.CanvasTexture(cloth);tex.colorSpace=T.SRGBColorSpace;
+  const fabric=new T.MeshStandardMaterial({map:tex,side:T.DoubleSide,roughness:.93});
+  for(const t of [poles[0],poles[2]]){
+   const g=new T.PlaneGeometry(1,1,24,8),p=g.attributes.position;
+   for(let i=0;i<p.count;i++){
+    const f=.5+p.getX(i),v=p.getY(i),wave=Math.sin(f*9+v+t);
+    p.setXYZ(i,...P(t+1.8*f,5.68+1.2*v-.19*f+.07*f*wave,-1.1+.28*f*wave));
+   }
+   g.computeVertexNormals();
+   const flag=new T.Mesh(g,fabric);flag.castShadow=true;flag.receiveShadow=true;scene.add(flag);
+  }
+ }
+ // Recessed roof and coping the full length of the gate, open below.
+ C(brown,(ticketEnd+length)/2,3.56,length-ticketEnd,.12,1.38,.56);
+ C(white,length/2,3.72,length,.085,.24,.025);
+ for(const t of g)C(white,t,3.31,.24,.64,1.20,.69);
+ for(const t of [g[0],g[3]]){
+  for(let d=-.8;d>-5.7;d-=.62)C(joint,t,.094,.053,.008,.59,d,false);
+ }
  const t=length-3.3,d=-.8;
  C(steel,t,3.23,.16,6.4,.16,d);
  for(const sign of [-1,1]){
