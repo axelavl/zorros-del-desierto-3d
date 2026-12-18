@@ -44,9 +44,15 @@ export function walkStep(state,delta,dt,surfaces,canMove=()=>true){
   if(step[2])attempt(p[0],p[2]+step[2]);
  }
  const target=p[1]+EYE,t=Math.max(0,Math.min(.05,dt));let eye=state.eye,velocity=state.velocity||0;
- if(eye<target){eye=Math.min(target,eye+3.2*t);eye=Math.max(eye,target-.20);velocity=0;}
- else if(eye>target){velocity=Math.min(3.4,velocity+9.81*t);eye=Math.max(target,eye-velocity*t);if(eye===target)velocity=0;}
- else velocity=0;
+ // Damped eye height, independent of the collision surface underfoot.
+ // Reset momentum on reversal so a quick turn on stairs cannot overshoot.
+ const diff=eye-target,k=17;
+ if(diff*velocity>0)velocity=0;
+ const tail=velocity+k*diff,decay=Math.exp(-k*t);
+ eye=target+(diff+tail*t)*decay;
+ velocity=(velocity-k*tail*t)*decay;
+ eye=Math.max(target-.21,Math.min(target+.28,eye));
+ if(Math.abs(target-eye)<.0005){eye=target;velocity=0;}
  return {foot:p,eye,velocity,position:[p[0],eye,p[2]],blocked:Math.hypot(p[0]-origin[0]-delta[0],p[2]-origin[2]-delta[2])>1e-5};
 }
 
@@ -72,3 +78,4 @@ export function auditWalkRoute(start,goals,surfaces,canMove){
  }
  return result(true);
 }
+

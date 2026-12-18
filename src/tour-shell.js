@@ -34,7 +34,10 @@ export function mountTour(selectView){
  dialog.addEventListener('close',resetDrawer);
  $('view-picker').addEventListener('change',close);
  const expanded=b=>b.getAttribute('aria-expanded')==='true';
+ let resumeWalk=false;
+ $('radar').onclick=()=>map.click();
  function sync(){
+  $('radar').hidden=!expanded(nav);
   orbit.setAttribute('aria-pressed',String(!expanded(nav)&&!expanded(map)));
   for(const [button,name] of [[nav,'Recorrer'],[map,'Plano']]){
    button.querySelector('span').textContent=name;
@@ -43,10 +46,18 @@ export function mountTour(selectView){
   }
  }
  for(const [button,other] of [[nav,map],[map,nav]])button.addEventListener('click',()=>{
-  if(expanded(button)&&expanded(other))other.click();
+  if(button===map&&expanded(map))resumeWalk=expanded(nav);
+  if(expanded(button)&&expanded(other)){
+   if(button===nav)resumeWalk=false;
+   other.click();
+  }
+  if(button===map&&!expanded(map)&&resumeWalk){
+   resumeWalk=false;
+   if(!expanded(nav))nav.click();
+  }
   sync();
  });
- orbit.onclick=()=>{if(expanded(map))map.click();if(expanded(nav))nav.click();sync()};
+ orbit.onclick=()=>{resumeWalk=false;if(expanded(map))map.click();if(expanded(nav))nav.click();sync()};
  sync();
  const shortcut=()=>{
   $('crowd').setAttribute('aria-pressed',$('match').getAttribute('aria-pressed'));
@@ -66,7 +77,19 @@ export function mountTour(selectView){
  let timer;
  shortcut();
  dock.onclick=e=>{const b=e.target.closest('[data-place]');if(b)selectView(b.dataset.place)};
+ $('ground-step').onclick=()=>{
+  const mode=$('nav-mode');
+  if(document.querySelector('.stage.is-overview'))selectView('exterior');
+  mode.value=mode.value==='walk'?'protected':'walk';
+  mode.dispatchEvent(new Event('change',{bubbles:true}));
+ };
+ document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!dialog.open&&expanded(map))map.click();
+ });
  function place(key){
+  for(const region of $('mini-map').querySelectorAll('[data-map-view]')){
+   region.setAttribute('aria-current',String(region.dataset.mapView===key));
+  }
   if(expanded(map))map.click();
   for(const b of dock.children){
    const active=b.dataset.place===key;

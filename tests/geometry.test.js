@@ -1433,3 +1433,41 @@ test('R110 public dock has exactly the primary camera set, with independent deta
  for(const id of ['orbit','nav-toggle','map-toggle','header-seats','options','dismiss','hour','match','arrival','view-picker'])assert.ok(ids.includes(id));
  assert.equal((html.match(/data-view="/g)||[]).length,76);
 });
+
+import {arrivalFrame,createArrival} from '../src/camera-arrival.js';
+test('R116 camera cuts are masked, finish on the exact pose and honour reduced motion',()=>{
+ for(const aerial of [true,false]){
+  const d=aerial?1050:640;
+  assert.equal(arrivalFrame(d*(aerial?.46:.32),aerial).cover,1);
+  assert.equal(arrivalFrame(d,aerial).cover,0);
+  assert.equal(arrivalFrame(d,aerial).done,true);
+ }
+ const before=globalThis.document;
+ try{
+  globalThis.document={hidden:false,addEventListener(){}};
+  const camera=new Three.PerspectiveCamera(60,1,.12,1100),mask={style:{}},reduce={matches:false};
+  const stage={addEventListener(){},classList:{add(){},remove(){}}};
+  const a=createArrival({camera,mask,canvas:{closest:()=>stage},reduce,enabled:()=>true});
+  camera.position.set(0,172,60);camera.lookAt(0,0,0);a.begin([44,15,-49]);
+  camera.position.set(20,6,-45);camera.lookAt(0,0,0);
+  const goal=camera.quaternion.clone();
+  assert.equal(a.sample(10).position.y,172);
+  const shot=a.sample(330);assert.ok(shot.position.y>80&&shot.position.y<172);
+  assert.deepEqual(camera.position.toArray(),[20,6,-45]);
+  assert.equal(a.sample(1100),camera);assert.ok(goal.equals(camera.quaternion));
+  reduce.matches=true;a.begin();assert.equal(a.sample(1200),camera);
+ }finally{if(before===undefined)delete globalThis.document;else globalThis.document=before;}
+});
+test('R116 stair eye reaches 1.62 metres above the landing without oscillating',()=>{
+ for(const step of [.18,-.18]){
+  const floor={near:()=>step};
+  let state={foot:[0,0,0],eye:EYE,velocity:0};
+  for(let i=0;i<60;i++){
+   const prior=state.eye;
+   state=walkStep(state,[.01,0,0],1/60,floor);
+   assert.ok((state.eye-prior)*step>=0);
+   assert.ok(Math.abs(state.eye-(step+EYE))<=Math.abs(prior-(step+EYE)));
+  }
+  assert.equal(state.eye,step+EYE);
+ }
+});

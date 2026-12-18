@@ -15,7 +15,8 @@ export function boundedPosition(p,delta){
 export function joystickAxes(dx,dy,radius,dead=.14){
  if(!(radius>0)||![dx,dy,radius].every(Number.isFinite))return [0,0];
  const length=Math.hypot(dx,dy),n=Math.min(1,length/radius);if(n<=dead||!length)return [0,0];
- const scale=(n-dead)/(1-dead)/length;return [-dy*scale,dx*scale];
+ // Finer control close to the centre, unchanged full deflection.
+ const u=(n-dead)/(1-dead),scale=u*(.48+.52*u)/length;return [-dy*scale,dx*scale];
 }
 const bindings={KeyW:'forward',ArrowUp:'forward',KeyS:'back',ArrowDown:'back',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyQ:'up',KeyE:'down',PageUp:'up',PageDown:'down'};
 export function createNavigation({T,camera,controls,canvas,panel,toggle,reset,speed,readout,mode,collision,surfaces,onReset,onMove}){
@@ -39,6 +40,9 @@ export function createNavigation({T,camera,controls,canvas,panel,toggle,reset,sp
    if(!walking){mode.value='protected';notice='Sin suelo cercano · ';}
   }
   for(const b of buttons)if(['up','down'].includes(b.dataset.move))b.disabled=!!walking;
+  const foot=panel.querySelector('#ground-step');
+  foot.setAttribute('aria-pressed',String(!!walking));
+  foot.textContent=walking?'A pie · 1,62 m':notice?'Sin suelo cercano':controls.enabled?'Caminar desde Pacífico':'A pie';
   lastReadout=-Infinity;
  }
  function translate(a,dt){
@@ -73,7 +77,7 @@ export function createNavigation({T,camera,controls,canvas,panel,toggle,reset,sp
    const key=b.dataset.move,a=[Number(key==='forward')-Number(key==='back'),Number(key==='right')-Number(key==='left'),Number(key==='up')-Number(key==='down')];translate(a,.16);
   }});
  }
- const interactive=e=>e.target?.closest?.('input,select,textarea,button,a,[contenteditable=true]');
+ const interactive=e=>e.target?.closest?.('dialog,input,select,textarea,[contenteditable=true]')||e.code.startsWith('Arrow')&&e.target?.closest?.('button,a');
  window.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||interactive(e)||!['ShiftLeft','ShiftRight',...Object.keys(bindings)].includes(e.code))return;
   if(bindings[e.code])e.preventDefault();keys.add(e.code);
