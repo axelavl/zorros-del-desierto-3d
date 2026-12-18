@@ -1422,3 +1422,14 @@ test('R104 standing fox has three supports, one raised wrist and an extended tai
  const wrist=Math.min(...points.filter(v=>v.x< -1.1).map(v=>v.y));
  assert.ok(wrist>.37&&wrist<.59);
 });
+
+test('R110 public dock has exactly the primary camera set, with independent detail views',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const html=await readFile(new URL('../3d.html',import.meta.url),'utf8');
+ const keys=Array.from(html.matchAll(/data-place="([^"]+)"/g),m=>m[1]);
+ assert.deepEqual(keys.sort(),[...primaryViews].sort());
+ const ids=Array.from(html.matchAll(/\sid="([^"]+)"/g),m=>m[1]);
+ assert.equal(ids.length,new Set(ids).size);
+ for(const id of ['orbit','nav-toggle','map-toggle','header-seats','options','dismiss','hour','match','arrival','view-picker'])assert.ok(ids.includes(id));
+ assert.equal((html.match(/data-view="/g)||[]).length,76);
+});

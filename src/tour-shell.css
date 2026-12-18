@@ -1,0 +1,117 @@
+/* The canvas is the viewport. All in-scene tools stay inside the fullscreen root. */
+html,body{height:100%;overflow:hidden}
+body main,body main .stage{max-width:none;width:100%;height:100%;height:100dvh;min-height:0;margin:0;padding:0}
+.stage{
+ --x:max(16px,env(safe-area-inset-left),env(safe-area-inset-right));
+ --y:max(16px,env(safe-area-inset-top));--b:max(16px,env(safe-area-inset-bottom));
+ --orange:#ff812e;--edge:calc(var(--b) + 72px);--below:calc(var(--y) + 68px)
+}
+.glass,.stage .zoom,.stage .sector-hotspot{
+ background:rgba(250,249,246,.93);color:#192127;border:1px solid #ffffff9c;
+ box-shadow:0 4px 18px #111a2426,0 1px 3px #111a241a;
+ backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:24px
+}
+.glass{position:absolute;z-index:8;display:flex;align-items:center;gap:2px;padding:4px}
+.stage .glass button,.stage .zoom button,#dismiss{
+ color:inherit;background:transparent;border:0;border-radius:22px;box-shadow:none;
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;
+ font:600 13px/1 system-ui;min-height:42px;height:42px;padding:0 14px;cursor:pointer;
+ white-space:nowrap;transition:background .15s,color .15s
+}
+.stage .glass button:is(:hover,:focus-visible),.stage .zoom button:hover{background:#161c2410}
+.stage .glass button[aria-pressed=true],.stage .glass button[aria-expanded=true]{background:var(--orange);color:#211507}
+.stage .glass button:focus-visible{outline:2px solid #122536;outline-offset:-3px}
+.tour-brand{top:var(--y);left:var(--x);text-decoration:none;padding:6px 17px 6px 9px;gap:9px;border-radius:16px}
+.tour-brand strong,.tour-brand small{display:block}
+.tour-brand strong{font-size:15px;letter-spacing:-.035em}
+.tour-brand small{font-size:10px;color:#555d60;text-transform:uppercase;letter-spacing:.15em;margin-top:2px}
+.tour-brand .club-crest{width:38px;height:38px}
+.stage .stage-toolbar{top:var(--y);left:50%;right:auto;transform:translateX(-50%);width:max-content;pointer-events:auto}
+.stage .stage-toolbar button{position:static;flex:none;min-width:0}
+.stage .stage-toolbar button span{display:inline;font-size:inherit}
+.tour-tools{right:var(--x);top:var(--y)}
+.tour-rail{left:var(--x);top:50%;transform:translateY(-50%);flex-direction:column}
+.stage .tour-tools button,.stage .tour-rail button,#dismiss{width:42px;padding:0}
+#overview-return span{display:none}
+.stage #crowd[aria-pressed=true]{background:#ffdbbd;color:#933900}
+.stage #sunlight[data-time=night]{background:#233448;color:#fff}
+.stage #sunlight[data-time=evening]{background:#ffd39a}
+.stage .zoom,.stage.immersive .zoom{right:var(--x);bottom:var(--edge);padding:3px;z-index:6}
+.stage .zoom button{font-size:21px;font-weight:400}
+.tour-dock{bottom:var(--b);left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 2 * var(--x));overflow:auto;scrollbar-width:none;overscroll-behavior:contain;border-radius:30px;padding:6px}
+.tour-dock::-webkit-scrollbar{display:none}
+.stage .tour-dock button{flex:none;padding:0 clamp(11px,1.55vw,26px)}
+.stage .sector-hotspot{background:#142129df;border-color:#ffffff85;color:white;font-size:12px;min-height:34px;padding:6px 10px;backdrop-filter:none}
+.stage .sector-hotspot:hover{background:#9e440b}
+.stage #location,.stage.is-overview #location,#time-info{
+ position:absolute;left:50%;transform:translateX(-50%);bottom:var(--edge);top:auto;width:max-content;
+ max-width:calc(100% - 154px);padding:7px 13px;line-height:1.35;color:white;background:#101923cf;
+ text-align:center;border-radius:20px;font-size:12px;pointer-events:none
+}
+#time-info{bottom:auto;top:var(--below);z-index:9}
+.stage .nav-panel,.stage.immersive .nav-panel{left:var(--x);bottom:var(--edge);z-index:9}
+.stage:has(#nav-panel:not([hidden])) :is(.tour-rail,#location),.stage:has(#mini-map:not([hidden])) :is(.overview-hotspots,#location,.tour-panel,.zoom),.stage.cinema .glass,.stage.cinema #time-info{display:none}
+.stage .mini-map,.stage.immersive .mini-map{inset:var(--below) var(--x) var(--edge);margin:auto;width:min(470px,80%,calc(100dvh - 190px));height:fit-content;max-height:calc(100% - var(--below) - var(--edge));padding:14px;border-radius:22px;z-index:10}
+.stage .mini-map svg{max-height:none}
+.stage .tour-panel{top:var(--below);left:50%;transform:translateX(-50%);max-height:calc(100% - var(--below) - var(--edge));border-radius:16px;padding:14px;z-index:9}
+dialog.visitor-panel{position:fixed;inset:var(--y) var(--x) auto auto;margin:0;width:min(410px,100% - 2 * var(--x));max-width:none;max-height:calc(100dvh - var(--y) - var(--b));overflow:auto;overscroll-behavior:contain;padding:0 20px 20px;border:1px solid #ffffff26;background:#141b1ff7;color:#fff;border-radius:22px;box-shadow:0 18px 60px #07101644}
+dialog::backdrop{background:#06131d40}
+.drawer-top{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:9px 0;background:#151c20;font-size:20px;letter-spacing:-.04em}
+#dismiss{background:#ffffff10}
+.direct-view{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;padding:10px 0 16px}
+.stage dialog #view-picker{display:block;position:static;max-width:65%;width:auto;min-width:0}
+dialog .panel-content,dialog .advanced-content{min-width:0}
+dialog :is(input,select,button){max-width:100%;min-width:0}
+dialog #go{background:var(--orange);color:#191614;font-weight:700;min-height:46px;border:0;border-radius:12px}
+.lite{display:inline-block;margin-top:15px;color:#ffb278;font-size:13px}
+#arrival{position:absolute;inset:0;z-index:30;background:linear-gradient(0deg,#071521ed,transparent 85%),url(/photos/estadio-2017.webp) center/cover #17202a;display:flex;align-items:flex-end;padding:8vh 7vw;transition:opacity .4s}
+#arrival strong{display:block;font-size:clamp(32px,5vw,74px);letter-spacing:-.055em;margin:6px 0 18px}
+#arrival small{letter-spacing:.2em;color:#ffd6b6}
+#arrival i{display:block;width:190px;height:3px;background:#ffffff40;overflow:hidden;margin-top:12px}
+#arrival i:after{content:'';display:block;width:52%;height:100%;background:var(--orange);animation:load 1.2s infinite alternate ease-in-out}
+@keyframes load{to{transform:translateX(96%)}}
+#arrival a{position:absolute;right:var(--x);bottom:var(--b);font-size:11px;color:white}
+#arrival.depart{opacity:0;pointer-events:none}
+#fallback-link{display:none}
+.failed #fallback-link{display:block;position:absolute;top:45%;left:50%;transform:translate(-50%,-50%);background:white;color:#152129;border-radius:24px;padding:12px 18px;z-index:42}
+.failed .glass:not(.tour-brand),.failed .zoom{display:none}
+@media(max-width:900px){
+ .tour-brand span{display:none}.tour-brand{padding:6px}
+ .stage .glass button{font-size:12px}
+}
+@media(max-width:600px){
+ .stage{--x:max(9px,env(safe-area-inset-left));--y:max(10px,env(safe-area-inset-top));--b:max(10px,env(safe-area-inset-bottom));--below:calc(var(--y) + 116px)}
+ .tour-brand span{display:block}.tour-brand strong{font-size:14px}.tour-brand{padding-right:12px}
+ .stage .stage-toolbar{top:calc(var(--y) + 60px)}
+ .stage .stage-toolbar button{padding:0 11px!important}
+ .stage .tour-rail{top:var(--below);transform:none;flex-direction:row}
+ .stage .tour-rail button{width:39px}
+ .stage .tour-dock button{padding:0 13px}
+ .stage .sector-hotspot{font-size:11px;padding:5px 8px;min-height:33px;gap:4px}
+ dialog.visitor-panel{inset:auto var(--x) var(--b);padding:0 15px 16px}
+ dialog .panel-block>summary span{display:none}
+ dialog select,dialog input{font-size:16px}
+ #time-info{left:auto;right:var(--x);transform:none;top:calc(var(--below) + 8px)}
+ .stage .tour-panel{width:calc(100% - 2 * var(--x))}
+}
+@media(max-height:540px){
+ .stage{--y:max(6px,env(safe-area-inset-top));--b:max(6px,env(safe-area-inset-bottom));--edge:calc(var(--b) + 54px);--below:calc(var(--y) + 52px)}
+ .tour-brand span,.stage #location{display:none}
+ .tour-brand .club-crest{width:32px;height:32px}
+ .stage .glass button,.stage .zoom button{height:36px;min-height:36px;font-size:12px}
+ .stage .stage-toolbar{top:var(--y)}
+ .stage .stage-toolbar button{padding:0 10px!important}
+ .stage .tour-rail{flex-direction:column;top:50%;transform:translateY(-50%)}
+ .stage .tour-dock{padding:4px}
+ .stage .mini-map,.stage.immersive .mini-map{width:min(320px,100dvh - 170px);padding:6px}
+ .stage .zoom button{font-size:19px}
+ .stage .sector-hotspot{font-size:10px;min-height:26px;padding:4px 6px}
+ .stage .movement-settings-body{max-height:calc(100dvh - 130px);overflow:auto}
+}
+@media(max-width:650px) and (max-height:540px){.stage .stage-toolbar button svg{display:none}}
+@media(max-width:420px) and (max-height:540px){.tour-brand,.stage #fullscreen{display:none}}
+@media(prefers-reduced-motion:reduce){#arrival i:after{animation:none}.stage *{transition:none!important}}
+.stage dialog :is(input,textarea){user-select:text;-webkit-user-select:text}
+.stage .tour-dock button{scroll-margin:8px}
+.stage:has(#tour-panel:not([hidden])) .tour-rail{display:none}
+@media(max-width:360px){.stage .stage-toolbar button{padding:0 8px!important}.tour-brand strong{font-size:13px}}

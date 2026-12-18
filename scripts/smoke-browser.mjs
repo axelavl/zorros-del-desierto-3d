@@ -69,6 +69,32 @@ try{
    await change('#club-kit','away');await page.waitForFunction(()=>window.__zdd.clubKit==='away');await change('#club-kit','home');await page.waitForFunction(()=>window.__zdd.clubKit==='home');
    const frame=()=>page.evaluate(()=>window.__zdd.renderedFrames);
    const after=async(before)=>page.waitForFunction(n=>window.__zdd.renderedFrames>n,before,{timeout:120000});
+   // R110: exercise the visible controls, including touch-sized landscape layout.
+   await page.waitForSelector('#arrival',{state:'detached'});
+   for(const viewport of [profile.viewport,{width:844,height:390},profile.viewport]){
+    await page.setViewportSize(viewport);
+    await page.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok()))));
+    const layout=await page.evaluate(()=>{
+     const rect=s=>document.querySelector(s).getBoundingClientRect();
+     const c=rect('#view'),a=rect('.tour-brand'),b=rect('.stage-toolbar'),d=rect('.tour-tools'),e=rect('.tour-dock');
+     return Math.abs(c.width-innerWidth)<2&&Math.abs(c.height-innerHeight)<2&&e.left>=0&&e.right<=innerWidth+1&&e.bottom<=innerHeight+1&&
+      (a.right<=b.left||a.bottom<=b.top)&&(b.right<=d.left||d.bottom<=b.top);
+    });
+    assert.ok(layout,'Shell bounds '+JSON.stringify(viewport));
+   }
+   await page.locator('#header-seats').click();
+   assert.ok(await page.locator('dialog[open] #go').isVisible());
+   await page.locator('#dismiss').click();
+   await page.locator('#options').click();
+   assert.ok(await page.locator('dialog[open] #hour').isVisible());
+   await page.locator('#dismiss').click();
+   await click('#map-toggle');await click('#nav-toggle');
+   assert.equal(await page.locator('#mini-map').isVisible(),false);
+   await click('#orbit');
+   assert.equal(await page.locator('#orbit').getAttribute('aria-pressed'),'true');
+   await click('[data-place="vip"]');assert.equal(await page.locator('#view-picker').inputValue(),'vip');
+   await click('[data-place="general"]');
+   console.log('R110 navigation OK',browserName,name);
    const samples=[];
    assert.equal(await page.locator('#view-picker option').count(),9);
    assert.equal(await page.locator('#advanced-mode').getAttribute('open'),null);
