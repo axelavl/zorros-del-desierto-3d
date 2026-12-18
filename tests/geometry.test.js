@@ -1347,7 +1347,7 @@ test('All 18 tunnel mouths join their aisle half-tread in both directions',()=>{
  assert.equal(checked,18);
 });
 
-import {foxGeometry,oreGeometry} from '../src/monument.js';
+import {foxGeometry,oreGeometry,oreSite,addOreCollision} from '../src/monument.js';
 import {furnishHospitality} from '../src/pacifico-boxes.js';
 test('R102 sculpture fits the trunk and mineral surface has a flat bearing plane',()=>{
  const fox=foxGeometry(Three),rock=oreGeometry(Three);
@@ -1388,4 +1388,26 @@ test('R102 the central salon retains a walkable longitudinal aisle between table
  const start=[-15.55,11.4,-56.47],mid=[0,0,-56.47],end=[15.55,0,-56.47];
  const result=auditWalkRoute(start,[mid,end,mid,start],surfaces,collision.canWalk);
  assert.ok(result.passed,JSON.stringify(result));
+});
+
+test('R103 entrance stone follows the left peak and stays inside the turf inset',()=>{
+ const g=oreGeometry(Three),p=g.attributes.position;
+ g.computeBoundingBox();
+ assert.ok(g.index.count/3<16000);
+ const size=g.boundingBox.getSize(new Three.Vector3());
+ assert.ok(size.x/size.y>1.10&&size.x/size.y<1.25);
+ let toe=-Infinity,peak=-Infinity;
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i)-g.boundingBox.min.y;
+  assert.ok(Math.abs(x)<oreSite.width/2&&Math.abs(p.getZ(i))<oreSite.depth/2);
+  if(y>.84*size.y)peak=Math.max(peak,x);
+  if(y<.40*size.y)toe=Math.max(toe,x);
+ }
+ assert.ok(peak<0&&toe>1);
+ const collision=createCollisionIndex(),{x,z}=oreSite;
+ addOreCollision(collision,.72);
+ assert.ok(collision.overlaps([x,1.5,z]).size>0);
+ assert.equal(collision.overlaps([-68.65,2.19,-49.05]).size,0);
+ assert.equal(collision.canWalk([x-1.6,.72,z-1.6],[x,.72,z]),false);
+ assert.ok(collision.canWalk([x-2,.72,z-2],[x+2,.72,z-2]));
 });

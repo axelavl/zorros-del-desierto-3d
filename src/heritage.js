@@ -1,10 +1,10 @@
-import {foxGeometry,oreGeometry} from './monument.js';
+import {foxGeometry,oreGeometry,oreSite} from './monument.js';
 // Sculptural reconstruction of the Pacifico–Sur entrance, based on supplied reference views.
 // Positions are approximate model coordinates, not surveyed. The portrait is derived from the
 // existing AI illustration, not a photograph of the original mural.
 export const foxMonumentSpec=Object.freeze({length:4,height:2.5,pose:'seated-raised-forepaw',base:'natural-trunk',fence:'ornamental-dark-metal'});
 export function addHeritage(T,scene,renderer,{put,beam,concrete,steel,rust,roof,mat,rng}){
- const plaster=mat(0xe4e0d5,.94),paving=mat(0xb4afa4,.94),edge=mat(0x9c9384,.93),stoneMat=mat(0xffffff,.93,.16),dark=mat(0x4a463e,.9);
+ const plaster=mat(0xe4e0d5,.94),paving=mat(0xb4afa4,.94),edge=mat(0x9c9384,.93),stoneMat=mat(0xffffff,.93,.16);
  const group=new T.Group();group.name='Acceso Pacífico · patrimonio';scene.add(group);
  function mesh(g,m,x,y,z,s=[1,1,1]){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.scale.set(...s);o.castShadow=true;o.receiveShadow=true;group.add(o);return o;}
  // Raised plaza in the corner below the gallery, with three broad steps and a central ramp.
@@ -55,18 +55,26 @@ export function addHeritage(T,scene,renderer,{put,beam,concrete,steel,rust,roof,
  gc.putImageData(map,0,0);
  const grit=new T.CanvasTexture(grain);grit.wrapS=grit.wrapT=T.RepeatWrapping;grit.repeat.set(5,3);
  Object.assign(stoneMat,{vertexColors:true,bumpMap:grit,bumpScale:.035,metalness:.045});
- mesh(rockGeo,stoneMat,-64.5,deck+.568,-44.9,[1.43,.95,.92]);
- put(dark,-64.5,deck+.018,-44.9,3.68,.036,2.62,0,false);
- // Low bed of crushed stone around the ore. One instanced draw for all fragments.
- const chips=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),mat(0xffffff,.97),520),chip=new T.Object3D();
- for(let i=0;i<chips.count;i++){
-  const a=6.283185*rng(3*i+3),r=.76+.23*rng(3*i+4),size=.029+.046*rng(i+7);
-  const edge=n=>Math.sign(n)*Math.pow(Math.abs(n),.48);
-  chip.position.set(-64.5+1.79*r*edge(Math.cos(a)),deck+.055,-44.9+1.26*r*edge(Math.sin(a)));
-  chip.rotation.set(i,.18*i,.3*i);chip.scale.set(size,size*.54,size*.84);chip.updateMatrix();
-  chips.setMatrixAt(i,chip.matrix);chips.setColorAt(i,new T.Color(0x574a40).lerp(new T.Color(0xb8aa96),rng(i+70)));
+ const {x:oreX,z:oreZ,yaw,width,depth,bed}=oreSite;
+ const rock=mesh(rockGeo,stoneMat,oreX,deck+bed+.56,oreZ);
+ rock.rotation.y=yaw;
+ // A thin turf inset, with a baked contact shadow and short grass fibres.
+ const lawn=document.createElement('canvas');lawn.width=512;lawn.height=340;
+ const brush=lawn.getContext('2d');
+ brush.fillStyle='#314523';brush.fillRect(0,0,512,340);
+ const shades=['#425627','#577039','#6d7835','#263d21','#304c22'];
+ for(let i=0;i<49000;i++){
+  const x=512*rng(4*i),y=340*rng(4*i+1);
+  brush.fillStyle=shades[i%5];brush.fillRect(x,y,1+1.2*rng(4*i+2),2+3*rng(4*i+3));
  }
- chips.receiveShadow=true;chips.computeBoundingSphere();group.add(chips);
+ brush.save();brush.scale(1.38,1);
+ const shadow=brush.createRadialGradient(185,170,71,185,170,135);
+ shadow.addColorStop(0,'rgba(8,12,8,.85)');shadow.addColorStop(1,'rgba(8,12,8,0)');
+ brush.fillStyle=shadow;brush.fillRect(0,0,380,340);brush.restore();
+ const turf=new T.CanvasTexture(lawn);turf.colorSpace=T.SRGBColorSpace;
+ const patch=new T.MeshStandardMaterial({map:turf,bumpMap:turf,bumpScale:.012,roughness:1});
+ patch.userData.walkable=true;paving.userData.walkable=true;
+ put(patch,oreX,deck+bed/2,oreZ,width,bed,depth,yaw,false);
  // Municipal 2024 photographic reference and artist's stated dimensions:
  // a polychrome seated fox with one raised forepaw, on a natural pimiento trunk.
  // Original procedural sculpture; the orientation and enclosure footprint are estimated.
@@ -114,6 +122,6 @@ export function addHeritage(T,scene,renderer,{put,beam,concrete,steel,rust,roof,
   for(let t=0;t<10;t++){const v=t*Math.PI*2/10,w=(t+1)*Math.PI*2/10;beam(rim(mid+span*Math.cos(v),.39+.20*Math.sin(v)),rim(mid+span*Math.cos(w),.39+.20*Math.sin(w)),.011,scroll);}
  }
  // The unified gallery corner truss is now built in stadium.js.
- return {mural:true,plaque:true,fox:true,foxReference:foxMonumentSpec,copperRock:true,plaza:true};
+ return {deck,mural:true,plaque:true,fox:true,foxReference:foxMonumentSpec,copperRock:true,plaza:true};
 }
 

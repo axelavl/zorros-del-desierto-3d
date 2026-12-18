@@ -2,23 +2,61 @@
 // follow Calama's 2024 municipal report, p. 129. Contours are interpretive.
 const clamp=x=>Math.max(0,Math.min(1,x));
 const wave=(x,y,z)=>Math.sin(x+Math.sin(z*1.3))*Math.cos(y+Math.sin(x*.83))*Math.sin(z+Math.cos(y*.7));
+// 101007.jpg, looking in from the plaza. The horizontal sections follow
+// the two visible edges. Depth and absolute scale are visual estimates.
+export const oreSite={x:-64.5,z:-44.9,yaw:-3*Math.PI/4,width:3.68,depth:2.45,bed:.036};
+const profile=[
+ // height, left edge, right edge, depth radius, depth offset
+ [0,-.65,.66,.52,.02],[.045,-.87,.88,.64,.03],[.12,-1.06,1.04,.73,.05],
+ [.24,-1.10,1.20,.80,.05],[.35,-1.14,1.00,.82,.02],[.48,-1.19,.67,.76,0],
+ [.55,-1.16,.32,.71,-.01],[.69,-1.12,.05,.66,-.045],[.81,-1.09,-.16,.56,-.09],
+ [.9,-1.02,-.27,.46,-.11],[.975,-.87,-.52,.22,-.08],[1,-.75,-.75,0,-.08]
+];
 export function oreGeometry(T){
- const g=new T.IcosahedronGeometry(1,27),p=g.attributes.position,colors=[];
- const matrix=new T.Color(0x765244),oxide=new T.Color(0xa46338),green=new T.Color(0x45655b),light=new T.Color(0xc7ad88),coal=new T.Color(0x322f2b);
- for(let i=0;i<p.count;i++){
-  const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
-  const n=f=>wave(1.7+x*f,4+y*f,2+z*f);
-  const seam=y+.26*x+.14*z+.13*n(4)+.05*n(10)+.017*n(22);
-  const line=Math.abs(Math.sin(14*seam)),chip=n(18)*.026+n(41)*.014;
-  const r=(1+.18*n(2.7)+.09*n(6)+chip-.032*clamp(1-line*7))/Math.pow(x**4+y**4+z**4,.25);
-  const X=x*r,Y=Math.max(-.56,Math.min(y*r,.69-.64*x-.12*z+chip+.07*n(5),.94+.48*z,.88+.34*x+chip)),Z=z*r;
-  p.setXYZ(i,X*(.93-.26*Y)-.20*Y,Y,Z*(.87-.30*Y));
-  const c=matrix.clone().lerp(oxide,clamp(.37+n(6))).lerp(green,clamp(n(3)*1.1+.04+.18*n(12)-line*.36))
-   .lerp(light,clamp(.65-4*Math.abs(line-.26))).lerp(coal,clamp(.92-line*6));
-  c.multiplyScalar((.94+.24*n(13)+.21*n(37))*(.54+.46*clamp((Y+.56)*2.6)));
-  colors.push(c.r,c.g,c.b);
+ const g=new T.BufferGeometry(),pos=[],uv=[],colors=[],indices=[],N=112,H=68;
+ const grey=new T.Color(0x4a5358),jade=new T.Color(0x305754),light=new T.Color(0x818583),coal=new T.Color(0x22292e);
+ const signed=x=>Math.sign(x)*Math.pow(Math.abs(x),.78);
+ for(let j=0;j<=H;j++){
+  const t=j/H,i=profile.findIndex(a=>a[0]>=t),a=profile[Math.max(0,i-1)],b=profile[i];
+  const [,l,r,d,z0]=a.map((v,k)=>v+(b[k]-v)*(i?(t-a[0])/(b[0]-a[0]):0));
+  for(let k=0;k<=N;k++){
+   const angle=k*2*Math.PI/N,x=(l+r)/2+(r-l)*.5*signed(Math.cos(angle)),z=z0+d*signed(Math.sin(angle));
+   const n=f=>wave(1.7+x*f,4+2*t*f,2+z*f);
+   const seam=Math.abs(t-.345-.065*x-.032*n(4)-.013*n(12));
+   const split=clamp(1-seam*55),chip=.061*n(5)+.046*n(12)+.029*n(27)+.017*n(58);
+   const relief=(chip-.043*split)*clamp((1-t)*18);
+   const y=2.01*t+(.058*n(5)+.026*n(16)+.016*n(39))*clamp(18*t)*clamp(18*(1-t));
+   pos.push(.94*(x+relief*Math.cos(angle)),y-.56,z+relief*Math.sin(angle));
+   uv.push(k/N,t);
+   const c=grey.clone().lerp(jade,clamp(.23+1.15*n(3)+.38*n(10)))
+    .lerp(light,clamp(.12+.72*n(9)+.42*n(37))).lerp(coal,clamp(.66*split+.48*n(17)));
+   c.multiplyScalar((.96+.29*n(32)+.19*n(81))*(.49+.51*clamp(y*2.6)));
+   colors.push(c.r,c.g,c.b);
+   if(k&&j){
+    const v=j*(N+1)+k,q=v-N-1;
+    indices.push(q-1,v-1,q);
+    if(j<H)indices.push(q,v-1,v);
+   }
+  }
  }
- g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();return g;
+ for(let k=1;k<N-1;k++)indices.push(0,k,k+1);
+ for(const [name,values,size] of [['color',colors,3],['position',pos,3],['uv',uv,2]])g.setAttribute(name,new T.Float32BufferAttribute(values,size));
+ g.setIndex(indices);g.computeVertexNormals();
+ const normal=g.attributes.normal;
+ for(let j=0;j<H;j++){
+  const v=j*(N+1),n=new T.Vector3().fromBufferAttribute(normal,v).add(new T.Vector3().fromBufferAttribute(normal,v+N)).normalize();
+  for(const i of [v,v+N])normal.setXYZ(i,n.x,n.y,n.z);
+ }
+ for(let k=0;k<=N;k++)normal.setXYZ(H*(N+1)+k,0,1,0);
+ return g;
+}
+
+export function addOreCollision(index,deck){
+ const {x,z,yaw,bed}=oreSite;
+ for(const [a,b,h,d] of [[-.98,1.03,.86,1.45],[-1.10,.33,1.34,1.17],[-1,-.20,1.88,.82]]){
+  const offset=(a+b)/2;
+  index.addBox(x+offset*Math.cos(yaw),deck+bed+h/2,z-offset*Math.sin(yaw),b-a,h,d,yaw);
+ }
 }
 
 export function foxGeometry(T){
