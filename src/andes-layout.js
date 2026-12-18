@@ -29,8 +29,7 @@ export function addAndesAccess(T,scene,{S,beam,world,mat,concrete,steel,dark,pla
   addExitRail({side,x,y:1+r*.49,v:front+r*.86,beam,world,steel});railSegments++;
  }
  // Six recessed vomitories. Their width follows the plan's gap, with stairs on either side.
- for(const a of rows[4]){if(!a.cut)continue;const [l,h]=a.cut,u=(l+h)/2,w=h-l,v0=front+4*.86-.43,v1=front+12*.86-.43,y0=1+3*.49,y1=1+12*.49,floor=y0-.52;
-  S(side,u,floor-.12,(v0+v1)/2,w,.24,v1-v0,concrete);
+ for(const a of rows[4]){if(!a.cut)continue;const [l,h]=a.cut,u=(l+h)/2,w=h-l,v1=front+12*.86-.43,y0=1+3*.49,y1=1+12*.49,floor=y0-.52;
   for(const x of [l+.065,h-.065]){
    // Walls are tapered to the rake, without blocking the yellow stairs.
    for(let r=4;r<=11;r++){const y=1+r*.49,v=front+r*.86,wallH=y-floor;
@@ -41,7 +40,7 @@ export function addAndesAccess(T,scene,{S,beam,world,mat,concrete,steel,dark,pla
   // Recessed dark rear surface and concrete lintel (visual tunnel, not a surveyed passage).
   // No opaque rear wall: passage continues underneath the upper deck.
   S(side,u,y1-.20,v1-.07,w,.40,.52,concrete);
-  S(side,u,y0+.018,v0-.39,w,.036,.78,paint,false);
  }
  return {railSegments,portals:rows[4].filter(x=>x.cut).length,stairIntervals:rows.flat().reduce((n,a)=>n+a.stairs.length,0)};
 }
+

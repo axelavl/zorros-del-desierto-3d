@@ -22,16 +22,14 @@ export function addPacificAccess(layout,{S,beam,world,mat,concrete,steel,dark}){
   }
  }
  for(const p of layout.portals){
-  const u=(p.l+p.h)/2,w=p.h-p.l,v0=front+layout.first*.86-.43,v1=front+(layout.last+1)*.86-.43;
+  const u=(p.l+p.h)/2,w=p.h-p.l,v1=front+(layout.last+1)*.86-.43;
   const y0=1+(layout.first-1)*.49,y1=1+(layout.last+1)*.49,floor=y0-.65;
-  S(side,u,floor-.12,(v0+v1)/2,w,.24,v1-v0,concrete);
   for(const x of [p.l+.06,p.h-.06])for(let r=layout.first;r<=layout.last;r++){const y=1+r*.49,v=front+r*.86;
    S(side,x,(floor+y)/2,v,.12,y-floor,.86,concrete);
 
   }
   // No opaque rear wall: passage continues underneath the upper deck.
   S(side,u,y1-.19,v1-.08,w,.38,.48,concrete);
-  S(side,u,y0+.02,v0-.36,w,.04,.72,paint,false);
   for(const x of [p.l+.06,p.h-.06]){
 
    L([x,y1-.42,v1],[x,y1+.98,v1],.055);
@@ -40,3 +38,4 @@ export function addPacificAccess(layout,{S,beam,world,mat,concrete,steel,dark}){
  }
  return {railSegments,portals:layout.portals.length,stairIntervals:layout.rows.flat().reduce((n,a)=>n+a.stairs.length,0)};
 }
+

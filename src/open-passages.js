@@ -20,11 +20,24 @@ export function directAccessFlight(p){
 }
 export const galleryAccessFlight=directAccessFlight;
 export function addOpenPassages(passages,{S,beam,world,concrete,steel,mat,corridorLamp}){
+ const safety=mat(0xe1b83a,.91);
  const nosing=mat(0x95958e,.93),ceilingLight=corridorLamp||mat(0xe1ded4,.65),fixture=mat(0x83898a,.77,.15),joint=mat(0x9c9b91,.96);
  for(const side of [-1,1,-2,2])for(const p of passages[side]){
   const u=(p.l+p.h)/2,w=p.h-p.l,v0=p.front+(p.last+1)*.86-.43,back=p.front+p.rows*.86-.43;
   const direct=side!==-1,flight=direct?directAccessFlight(p):null;
   const floorEnd=direct?flight.inner:back+.75;
+  // Finish the climb in the open shaft. Match the rear half-tread of the
+  // last uninterrupted aisle row, keeping the existing rear concourse level.
+  const mouth=p.front+p.first*.86-.43,top=1+(p.first-1)*.49+.245;
+  const count=Math.ceil((top-p.floor)/.175),rise=(top-p.floor)/count;
+  const landing=1.20,run=.32;
+  S(side,u,p.floor-.12,(mouth+v0)/2,w,.24,v0-mouth,concrete);
+  for(let i=0;i<count;i++){
+   const depth=i===0?landing:run,end=mouth+landing+i*run;
+   const y=top-i*rise;
+   S(side,u,(p.floor+y)/2,end-depth/2,w-.26,y-p.floor,depth,concrete);
+   S(side,u,y+.006,end-.035,w-.30,.012,.07,safety,false);
+  }
   // The upper floor stops inside the structural footprint on direct-access stands.
   S(side,u,p.floor-.12,(v0+floorEnd)/2,w,.24,floorEnd-v0,concrete);
   // Flush concrete floor joints and skirting below the tread, no obstructions.
@@ -80,4 +93,5 @@ export function addEdgeRails({beam,world,steel}){
  }
  return 2;
 }
+
 

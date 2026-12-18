@@ -1297,3 +1297,35 @@ test('R99 facade windows move through twilight without replacing materials',()=>
  change(true,true);assert.ok(light.value>twilight&&twilight>0);
  change(false,false);assert.equal(light.value,0);
 });
+
+test('All 18 tunnel mouths join their aisle half-tread in both directions',()=>{
+ const rows=Array.from({length:21},(_,r)=>andesRow(plan.andes,r));
+ const all=openPassages(rows,pacificAccess(plan.pacifico),G);
+ let checked=0;
+ for(const side of [-1,1,-2,2]){
+  const surfaces=createWalkSurfaces(()=>false),collision=createCollisionIndex();
+  const S=(s,x,y,z,w,h,d,m)=>{
+   if(s!==side)return;
+   if(m==='concrete'&&Math.min(w,d)>=.18)surfaces.addBox(x,y,z,w,h,d);
+   collision.addBox(x,y,z,w,h,d);
+  };
+  addOpenPassages(all,{S,beam:(a,b,w)=>collision.addBeam(a,b,w),world:(s,u,y,v)=>[u,y,v],mat:()=>0,concrete:'concrete',steel:'steel'});
+  for(const p of all[side]){
+   const u=(p.l+p.h)/2,mouth=p.front+p.first*.86-.43,deck=1+(p.first-1)*.49;
+   const start=[u,p.floor+EYE,p.front+(p.last+1)*.86];
+   S(side,u,deck-.16,mouth-.43,1.4,.32,.87,'concrete');
+   S(side,u,deck+.1225,mouth-.215,1.4,.245,.43,'concrete');
+   let last=p.floor;
+   for(let z=start[2];z>mouth;z-=.02){
+    const y=surfaces.heights(u,z)[0];
+    assert.ok(y>=last-1e-6&&y-last<=.175001);
+    if(z<mouth+1.19)assert.ok(Math.abs(y-deck-.245)<1e-6);
+    last=y;
+   }
+   const result=auditWalkRoute(start,[[u,0,mouth-.68],start],surfaces,collision.canWalk);
+   assert.ok(result.passed,JSON.stringify({side,u,result}));
+   checked++;
+  }
+ }
+ assert.equal(checked,18);
+});
