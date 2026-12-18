@@ -6,7 +6,17 @@ export function exitRailEdges(cut,stairs){
 export function addExitRail({side,x,y,v,beam,world,steel}){
  const L=(a,b,w)=>beam(world(side,...a),world(side,...b),w,steel);
  for(const h of [.20,1.02])L([x,y+h,v-.43],[x,y+h+.49,v+.43],h>1?.052:.029);
- for(let j=0;j<=4;j++){const t=j/4,yy=y+.49*t,vv=v-.43+.86*t;L([x,yy+.04,vv],[x,yy+1.02,vv],j%4===0?.047:.016);}
+ const gallery=Math.abs(side)===2;
+ // Fine welded infill follows the slope between the square frame edges.
+ if(gallery)for(let k=1;k<8;k++){
+  const h=.20+.1025*k;
+  L([x,y+h,v-.43],[x,y+h+.49,v+.43],.008);
+ }
+ const divisions=gallery?8:4;
+ for(let j=0;j<=divisions;j++){
+  const t=j/divisions,yy=y+.49*t,vv=v-.43+.86*t,post=j===0||j===divisions;
+  L([x,yy+(gallery&&!post ? .20:.04),vv],[x,yy+1.02,vv],post ? .047:gallery ? .008:.016);
+ }
 }
 export const longEdge=54.82;
 export const galleryEdge=38.30;
@@ -35,3 +45,4 @@ export function addPortalCrowns(passages,{S,beam,world,steel,fenceMesh}){
  }
  return counts;
 }
+

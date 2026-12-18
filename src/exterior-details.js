@@ -198,7 +198,7 @@ export function addExteriorDetails(T,scene,passages,{S,put,beam,world,mat,concre
   S(side,0,.005,(near+far)/2,limit*2,.12,far-near,concrete,false);
   for(let u=-limit+2.8;u<limit;u+=3.45)S(side,u,.069,(near+far)/2,.014,.008,far-near-.04,joint,false);
   for(const p of passages[side]){
-   const u=(p.l+p.h)/2,w=p.h-p.l,end=directAccessFlight(p).outer;
+   const u=(p.l+p.h)/2,w=p.h-p.l,end=directAccessFlight(p).entry;
    // A low, flush threshold only; no raised landing or second stair.
    S(side,u,.059,end+.69,w+.12,.122,1.38,concrete,false);
   }
@@ -235,7 +235,7 @@ export function addExteriorDetails(T,scene,passages,{S,put,beam,world,mat,concre
    S(side,u,.12+h/2,v,.23,h,.65,plaster);
   }
   for(const u of [p.l+.06,p.h-.06]){
-   const hinge=f.outer+.035,end=hinge+w*.46;
+   const hinge=f.entry+.035,end=hinge+w*.46;
    for(const y of [f.base+.08,f.base+1.12])beam(world(side,u,y,hinge),world(side,u,y,end),.05,pale);
    for(let v=hinge;v<=end+.001;v+=.16)beam(world(side,u,f.base+.08,v),world(side,u,f.base+1.12,v),.029,pale);
    beam(world(side,u,f.base+.08,hinge),world(side,u,f.base+1.12,end),.037,pale);
@@ -259,8 +259,8 @@ export function addExteriorDetails(T,scene,passages,{S,put,beam,world,mat,concre
 }
 export const exteriorDetailViews={
  escalerasAndes:{name:'Andes · escalera directa a tribuna',p:[-9.36,1.73,62.1],t:[-9.36,2.5,53.7]},
- escalerasSur:{name:'Sur · escalera directa a galería',p:[-81.5,1.65,-9],t:[-70,2.7,-9]},
- escalerasNorte:{name:'Norte · escalera directa a galería',p:[81.7,1.65,9],t:[70,2.7,9]},
+ escalerasSur:{name:'Sur · escalera directa a galería',p:[-71.8,1.74,-9],t:[-63,4.1,-9]},
+ escalerasNorte:{name:'Norte · escalera directa a galería',p:[71.8,1.74,9],t:[63,4.1,9]},
  exterioresMatta:{name:'Sur · rejas y explanada Matta',p:[-91.2,1.68,6],t:[-76,2.7,-9]},
  serviciosSur:{name:'Sur · baños y locales bajo la galería',p:[-74.2,1.68,-20],t:[-65.7,1.7,-3]},
  serviciosNorte:{name:'Norte · servicios de la galería',p:[84,2.6,0],t:[70.5,3.1,0]},

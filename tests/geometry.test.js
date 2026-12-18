@@ -395,7 +395,7 @@ test('deployment diagnostics identify legacy HTML without marking it as current'
 });
 
 
-import {pacificoRearLayout,addPacificoRear,pacificoRearViews} from '../src/pacifico-rear.js';
+import {pacificoEndStair,pacificoRearLayout,addPacificoRear,pacificoRearViews} from '../src/pacifico-rear.js';
 test('Pacifico posterior: continuous raised aisle and preserved four openings',()=>{
  const rows=Array.from({length:21},(_,r)=>andesRow(plan.andes,r)),p=pacificAccess(plan.pacifico),passages=openPassages(rows,p,G)[-1],q=pacificoRearLayout(passages);
  assert.equal(q.portals.length,4);assert.ok(q.piers.length>=15);
@@ -435,7 +435,19 @@ test('Pacifico: two walkable side flights, continuous outer guards and open lowe
   assert.ok(walk.passed,JSON.stringify(walk));
  }
  for(const dir of [-1,1]){
-  const start=[dir*61,1.60,-57.25],goal=[dir*51,0,-57.25];
+  const flight=pacificoEndStair(q,dir);
+  assert.equal(flight.lower,3);
+  assert.ok(Math.abs(flight.level+flight.upper*flight.rise-q.floor)<1e-6);
+  assert.ok(Math.abs(flight.level-flight.lower*flight.rise-flight.foot)<1e-6);
+  assert.ok(flight.baseWidth>flight.width&&flight.landing>=1.5&&flight.rise<=.16);
+  if(dir===1)S(-1,69,.19,50.3,18,.42,17.8,'concrete');
+  const start=[dir*65,flight.foot+EYE,-57.25],goal=[dir*51,0,-57.25];
+  let last=flight.foot;
+  for(let x=65;x>54.8;x-=.025){
+   const y=surfaces.heights(x*dir,-57.25).find(h=>h<=q.floor+.01);
+   assert.ok(y>=last-1e-6&&y-last<.161);
+   last=y;
+  }
   const walk=auditWalkRoute(start,[goal,start],surfaces,c.canWalk);
   assert.ok(walk.passed&&Math.abs(walk.maxY-q.floor)<.01,JSON.stringify(walk));
   for(const height of [q.base,q.floor]){
@@ -473,18 +485,23 @@ test('Exterior: service fronts leave existing passage mouths clear and boundary 
 
 import {galleryAccessFlight,addOpenPassages} from '../src/open-passages.js';
 import {neighborhoodGeometry,precinctReserved,openGround} from '../src/neighborhood.js';
-test('Gallery flights are one short straight climb inside the rear footprint',()=>{
+test('Gallery flights rise directly to the field landing with a flat facade approach',()=>{
  const rows=Array.from({length:21},(_,r)=>andesRow(plan.andes,r));
  const all=openPassages(rows,pacificAccess(plan.pacifico),G),boxes=[];
- const concrete={};
- addOpenPassages(all,{S:(side,u,y,v,w,h,d,m)=>boxes.push({side,u,y,v,w,h,d,m}),beam:()=>{},world:(side,u,y,v)=>[u,y,v],mat:()=>({}),concrete,steel:{}});
+ const concrete={},mesh={};
+ addOpenPassages(all,{fenceMesh:mesh,S:(side,u,y,v,w,h,d,m)=>boxes.push({side,u,y,v,w,h,d,m}),beam:()=>{},world:(side,u,y,v)=>[u,y,v],mat:()=>({}),concrete,steel:{}});
  for(const side of [-2,2])for(const p of all[side]){
   const f=galleryAccessFlight(p);
-  assert.equal(f.levels,1);assert.ok(f.length<4.5&&f.rise<=.18&&f.outer<f.back+.3);
+  const mouth=p.front+p.first*.86-.43,u=(p.l+p.h)/2;
+  const guards=boxes.filter(b=>b.side===side&&b.m===mesh&&Math.abs(b.u-u)<2);
+  assert.equal(guards.length,2);
+  assert.ok(guards.every(b=>Math.abs(b.u-u)-b.w/2>=.95&&Math.abs(b.v-mouth)<.05));
+  assert.ok(Math.abs(f.inner+f.run-mouth-1.55)<1e-6);
+  assert.equal(f.levels,1);assert.ok(f.length>6&&f.rise<=.175&&f.outer<f.entry&&Math.abs(f.entry-f.back-.18)<1e-6);
   const treads=boxes.filter(b=>b.side===side&&b.m===concrete&&Math.abs(b.u-(p.l+p.h)/2)<.01&&Math.abs(b.d-f.run)<.001);
   assert.equal(treads.length,f.steps);
   assert.ok(treads.every(b=>b.v+b.d/2<=f.outer+.001));
-  assert.ok(Math.abs(treads[0].y+treads[0].h/2-p.floor)<.001);
+  assert.ok(Math.abs(treads[0].y+treads[0].h/2-f.top)<.001);
   assert.ok(Math.abs(treads.at(-1).y+treads.at(-1).h/2-(f.base+f.rise))<.001);
  }
 });
@@ -509,9 +526,9 @@ test('Both galleries can be walked from apron up the single flight and back',()=
   S(side,0,.06,79,80,.12,9,'concrete');
   addOpenPassages({[-1]:[],1:[],[-side]:[],[side]:all[side]},{S,beam:(a,b,w)=>collision.addBeam(a,b,w),world,concrete:'concrete',steel:'steel',mat:()=>0});
   for(const p of all[side]){
-   const f=galleryAccessFlight(p),u=(p.l+p.h)/2,start=world(side,u,EYE+f.base,f.outer+.6),goal=world(side,u,0,f.inner-.7);
+   const f=galleryAccessFlight(p),u=(p.l+p.h)/2,start=world(side,u,EYE+f.base,f.entry+.6),goal=world(side,u,0,f.inner-.7);
    const result=auditWalkRoute(start,[goal,start],surface,collision.canWalk);
-   assert.ok(result.passed&&Math.abs(result.maxY-p.floor)<.01,JSON.stringify(result));
+   assert.ok(result.passed&&Math.abs(result.maxY-f.top)<.01,JSON.stringify(result));
   }
  }
 });
@@ -1312,7 +1329,7 @@ test('All 18 tunnel mouths join their aisle half-tread in both directions',()=>{
   addOpenPassages(all,{S,beam:(a,b,w)=>collision.addBeam(a,b,w),world:(s,u,y,v)=>[u,y,v],mat:()=>0,concrete:'concrete',steel:'steel'});
   for(const p of all[side]){
    const u=(p.l+p.h)/2,mouth=p.front+p.first*.86-.43,deck=1+(p.first-1)*.49;
-   const start=[u,p.floor+EYE,p.front+(p.last+1)*.86];
+   const start=[u,p.floor+EYE,p.landingY?galleryAccessFlight(p).entry-.05:p.front+(p.last+1)*.86];
    S(side,u,deck-.16,mouth-.43,1.4,.32,.87,'concrete');
    S(side,u,deck+.1225,mouth-.215,1.4,.245,.43,'concrete');
    let last=p.floor;

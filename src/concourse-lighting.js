@@ -8,19 +8,19 @@ export function passageLightPools(passages){
  const patches=[];
  for(const side of [-1,1,-2,2])for(const p of passages[side]){
   const u=(p.l+p.h)/2,w=p.h-p.l,v0=p.front+(p.last+1)*.86-.43;
-  const f=side===-1?null:directAccessFlight(p),end=f?f.inner:p.front+p.rows*.86-.43+.75;
+  const f=side===-1?null:directAccessFlight(p),start=p.landingY!==undefined?f.outer:v0,end=p.landingY!==undefined?f.entry:f?f.inner:p.front+p.rows*.86-.43+.75;
   // Same fixture loop as addOpenPassages, clipped to the upper flat floor.
   for(let r=p.last+2;r<p.rows;r+=3){
    const y=1+r*.49-.36,v=p.front+r*.86;
    if(y<=p.floor+2.1)continue;
-   const a=Math.max(v0+.05,v-1.65),b=Math.min(end-.05,v+1.65);
-   if(b-a>.20)patches.push({side,u,y:p.floor+.018,v:(a+b)/2,w:Math.min(w-.30,3.10),d:b-a,gain:.90,kind:'passage',l:p.l,h:p.h,from:v0,to:end});
+   const a=Math.max(start+.05,v-1.65),b=Math.min(end-.05,v+1.65);
+   if(b-a>.20)patches.push({side,u,y:p.floor+.018,v:(a+b)/2,w:Math.min(w-.30,3.10),d:b-a,gain:.90,kind:'passage',l:p.l,h:p.h,from:start,to:end});
   }
   // Subtle reflected light over the straight flight treads, each fully on its
   // own step, never a sloped surface floating over the stairs.
   if(f)for(let j=0;j<f.steps;j++){
    const v=f.inner+(j+.5)*f.run;
-   patches.push({side,u,y:p.floor-j*f.rise+.018,v,w:Math.min(w-.38,2.8),d:f.run-.035,gain:.67-.29*j/f.steps,kind:'step',l:p.l,h:p.h,from:f.inner+j*f.run,to:f.inner+(j+1)*f.run});
+   patches.push({side,u,y:f.top-j*f.rise+.018,v,w:Math.min(w-.38,2.8),d:f.run-.035,gain:.67-.29*j/f.steps,kind:'step',l:p.l,h:p.h,from:f.inner+j*f.run,to:f.inner+(j+1)*f.run});
   }
  }
  return patches;

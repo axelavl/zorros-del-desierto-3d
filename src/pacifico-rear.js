@@ -16,6 +16,17 @@ export function pacificoRearLayout(passages){
  return {floor,base,inner,outer,lo,hi,portals,solid,piers,liftHalf,n,run,rise};
 }
 
+// The north terrace is raised, the south approach meets the lower paving.
+// Derive each flight independently so both end flush with the same corridor.
+export function pacificoEndStair(q,dir){
+ const end=dir<0?q.lo:q.hi,foot=dir<0?q.base:.40;
+ const steps=Math.ceil((q.floor-foot)/.16),rise=(q.floor-foot)/steps;
+ const lower=3,upper=steps-lower,run=q.run,lowerRun=.46;
+ const split=upper*run,landing=1.60,level=foot+lower*rise;
+ return {end,foot,steps,rise,lower,upper,run,lowerRun,split,landing,level,
+  width:5.08,center:56.75,baseWidth:8.40,baseCenter:dir<0?59.45:58.45,
+  reach:split+landing+lower*lowerRun};
+}
 export function addPacificoRear(T,scene,passages,{S,beam,world,mat,concrete,steel,rust,windscreen,fenceMesh,corridorLamp}){
  const q=pacificoRearLayout(passages),{floor,base,inner,outer,lo,hi,portals,solid,piers,liftHalf,n,run,rise}=q;
  const width=hi-lo,mid=(inner+outer)/2,side=-1;
@@ -185,36 +196,49 @@ export function addPacificoRear(T,scene,passages,{S,beam,world,mat,concrete,stee
   L([x,landing+.95,face+.42],[x,base+.95,face+landingDepth+3*entryRun],.045,galv);
   for(const [y,v] of [[landing,face+.42],[landing,face+landingDepth],[base,face+landingDepth+3*entryRun]])L([x,y+.04,v],[x,y+.95,v],.04,galv);
  }
- // Only the two end runs connect the public concourse to the forecourt.
- // Longitudinal end stairs beneath the roof overhang, with heavy concrete
- // side cheeks and grey handrails as in the original end-on architectural view.
- const endV=57.25,endW=4.05;
+ // Flared plinth, intermediate landing and straight concrete upper run.
  for(const dir of [-1,1]){
-  const end=dir<0?lo:hi;
-  for(let j=0;j<n;j++){
-   const y=floor-(j+1)*rise,x=end+dir*(j+.5)*run;
-   C(x,(y+base-.10)/2,endV,run,y-base+.10,endW);
-   C(x+dir*run*.39,y+.006,endV,.045,.012,endW-.02,nosing,false);
+  const {end,foot,rise,lower,upper,run,lowerRun,split,landing,level,
+   width,center,baseWidth,baseCenter,reach}=pacificoEndStair(q,dir);
+  const X=d=>end+dir*d;
+  function slab(d,len,v,w,y){
+   C(X(d+len/2),(y+base-.12)/2,v,len,y-base+.12,w);
+  }
+  for(let j=0;j<upper;j++){
+   const y=floor-j*rise;
+   slab(j*run,run,center,width,y);
+   C(X((j+1)*run-.03),y+.004,center,.048,.008,width-.04,seam,false);
+  }
+  slab(split,landing,baseCenter,baseWidth,level);
+  for(let j=0;j<lower;j++){
+   const d=split+landing+j*lowerRun,y=level-j*rise;
+   slab(d,lowerRun,baseCenter,baseWidth,y);
+   C(X(d+lowerRun-.035),y+.005,baseCenter,.05,.01,baseWidth-.06,seam,false);
+  }
+  // Join the existing terrace without a raised edge or overlapping top faces.
+  if(dir<0)slab(reach,3.8,baseCenter,baseWidth,foot);
+  else {
+   const terraceEdge=59.20,far=baseCenter+baseWidth/2;
+   slab(reach,3.8,(terraceEdge+far)/2,far-terraceEdge,foot);
   }
   for(const e of [-1,1]){
-   const v=endV+e*(endW/2+.15);
-   for(let j=0;j<n;j++){
-    const y=floor-(j+1)*rise;
-    C(end+dir*(j+.5)*run,(base+y+.53)/2,v,run,y+.53-base,.30);
+   const v=center+e*(width/2+.14);
+   for(let j=0;j<upper;j++){
+    const y=floor-(j+.5)*rise+.76;
+    C(X((j+.5)*run),(base+y)/2,v,run,y-base,.28);
    }
-   L([end,floor+.58,v],[end+dir*n*run,base+.58,v],.30,concrete);
-   for(let j=0;j<=n;j+=3){
-    const x=end+dir*j*run,y=floor-j*rise;
-    L([x,y+.56,v],[x,y+1.04,v],.05);
+   L([end,floor+.82,v],[X(split),level+.82,v],.28,concrete);
+   L([end,floor+1.07,v],[X(split),level+1.07,v],.046,galv);
+   for(let j=0;j<=upper;j++)if(j%3===0||j===upper){
+    const y=floor-j*rise;
+    L([X(j*run),y+.82,v],[X(j*run),y+1.07,v],.036,galv);
    }
-   L([end,floor+1.04,v],[end+dir*n*run,base+1.04,v],.055,steel);
   }
- }
- // Guard the short returns between the stair cheeks and the corridor edges.
- for(const end of [lo,hi])for(const [a,b] of [[inner,endV-endW/2],[endV+endW/2,outer]]){
-  C(end,floor+.54,(a+b)/2,.035,1.05,b-a,fenceMesh,false);
-  C(end,floor+1.09,(a+b)/2,.065,.065,b-a,steel,false);
-  for(const z of [a,b])C(end,floor+.55,z,.065,1.1,.065,steel,false);
+  for(const [a,b] of [[inner,center-width/2],[center+width/2,outer]]){
+   C(end,floor+.54,(a+b)/2,.035,1.05,b-a,fenceMesh,false);
+   C(end,floor+1.09,(a+b)/2,.065,.065,b-a,steel,false);
+   for(const z of [a,b])C(end,floor+.55,z,.065,1.1,.065,steel,false);
+  }
  }
  // A continuous muted brown vertical-ribbed fascia sits above the
  // open concrete arcade. A narrow ventilated upper strip preserves the
@@ -272,7 +296,7 @@ export const pacificoRearViews={
  pasilloPacifico:{name:'Pacífico · corredor posterior',p:[-42,3.93,-56.85],t:[-21,4.28,-56.35]},
  ascensoresPacifico:{name:'Pacífico · ascensores centrales',p:[-4.3,1.74,-67.0],t:[0,3.65,-61.5]},
  bajoPacifico:{name:'Pacífico · bajo la tribuna',p:[-43,1.60,-57.25],t:[-26,1.44,-56.4]},
- escaleraNortePacifico:{name:'Pacífico · escalera lateral norte',p:[62,1.60,-57.25],t:[49,4,-57.25]},
- escaleraPosteriorPacifico:{name:'Pacífico · escalera lateral sur',p:[-62,1.60,-57.25],t:[-48,4.0,-56.95]}
+ escaleraNortePacifico:{name:'Pacífico · escalera lateral norte',p:[65,2.02,-57.5],t:[54,2.9,-56.75]},
+ escaleraPosteriorPacifico:{name:'Pacífico · escalera lateral sur',p:[-65,1.60,-57.5],t:[-54,2.9,-56.75]}
 };
 
