@@ -1520,3 +1520,29 @@ test('R124 radiance preserves unclipped sunlight and removes it at night',()=>{
   }
  }finally{if(prior===undefined)delete globalThis.document;else globalThis.document=prior;}
 });
+
+import {periodicGrain,materialPixels,seatGrain} from '../src/surface-grain.js';
+test('R132 concrete keeps local pores without large changes in slab tone',()=>{
+ const noise=periodicGrain(512,11,13,42);
+ for(const x of [0,12.5,511.75])assert.ok(Math.abs(noise(x,3)-noise(x+512,515))<1e-10);
+ const pixels=materialPixels('concrete'),blocks=new Float32Array(64);
+ let pits=0;
+ for(let i=0;i<512*512;i++){
+  blocks[(i%512>>6)+(i>>15)*8]+=pixels[i*4]/4096;
+  if(pixels[i*4]<190)pits++;
+ }
+ assert.ok(pits>1500&&pits<5000);
+ assert.ok(Math.max(...blocks)-Math.min(...blocks)<8);
+});
+test('R132 VIP weave is rougher on average than molded seats',()=>{
+ const meanG=data=>data.reduce((s,x,i)=>s+(i%4===1?x:0),0)*4/data.length;
+ assert.ok(meanG(seatGrain(true))>meanG(seatGrain(false))+20);
+});
+test('R132 net top bows between fixed supports at both ends',()=>{
+ for(const side of [-1,1]){
+  const roof=goalNetGeometry(side,4,4).position.slice(-45);
+  const height=i=>roof[i*3+1];
+  for(const i of [0,2,4,5,9,10,12,14])assert.equal(height(i),height(0));
+  assert.ok(Math.abs(height(0)-height(7)-.045)<1e-8);
+ }
+});

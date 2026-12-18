@@ -10,7 +10,8 @@ export function insideGoalEnvelope(x,z,margin=0){
 export function netTextureData(size=64){
  const pixels=new Uint8Array(size*size*4),strand=Math.max(1,Math.round(size*G.thread/G.spacing));
  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-  const k=(y*size+x)*4,v=x<strand||y<strand?255:0;
+  const knot=(x===strand||x===size-1)&&(y===strand||y===size-1);
+  const k=(y*size+x)*4,v=x<strand||y<strand?255:knot?128:0;
   pixels[k]=pixels[k+1]=pixels[k+2]=v;pixels[k+3]=255;
  }
  return pixels;
@@ -33,12 +34,12 @@ export function goalNetGeometry(sign,cols=16,rows=8){
  // the same metric weave. There is deliberately no mesh across the goal mouth.
  patch(cols,rows,(u,v)=>{const y=B+(H-B)*v,z=-W+2*W*u;return [back(y,z),2*W*u,(H-B)*v];});
  for(const z of [-W,W])patch(2,rows,(u,v)=>{const y=B+(H-B)*v,d=depthAt(y)*u;return [P(d,y,z),d,y-B];});
- patch(cols,2,(u,v)=>[P(TOP*v,H,-W+2*W*u),2*W*u,TOP*v]);
+ patch(cols,2,(u,v)=>[P(TOP*v,H-.045*Math.sin(Math.PI*u)*Math.sin(Math.PI*v),-W+2*W*u),2*W*u,TOP*v]);
  return {position,uv,indices};
 }
 export function addPitchDetails(T,scene){
  const tube=new T.CylinderGeometry(G.radius,G.radius,1,12,1);
- const frame=new T.MeshStandardMaterial({color:0xedece4,roughness:.65,metalness:.06});
+ const frame=new T.MeshStandardMaterial({color:0xedece4,roughness:.77,metalness:.035});
  const anchor=new T.MeshStandardMaterial({color:0x9da19c,roughness:.9,metalness:.1});
  const tex=new T.DataTexture(netTextureData(),64,64,T.RGBAFormat);
  tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;

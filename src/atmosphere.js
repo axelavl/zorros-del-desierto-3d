@@ -1,3 +1,4 @@
+import {materialPixels} from './surface-grain.js';
 import {portrait} from './portrait.js';
 import {paintDaylight} from './photo-sky.js';
 import {desertMeshData} from './desert-relief.js';
@@ -20,18 +21,8 @@ import {southFanVariant,southCrowdStats,southRearBanners,addSouthRibbons,applyCr
 
 export function surfaceTexture(T,renderer,type){
  const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d'),im=x.createImageData(512,512);
- let seed=83157;const r=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
- for(let y=0;y<512;y++)for(let j=0;j<512;j++){const i=(y*512+j)*4;let n=r(),v=r(),wave=Math.sin(j*.032+Math.sin(y*.021)*2)+Math.cos(y*.043+j*.018),rgb;
- if(type==='grass'){const q=31*n+17*v+5*wave;rgb=[183+q,191+q*.96,174+q*.83]}
- else if(type==='roof'){const q=16*n+7*wave+13*Math.cos(j*Math.PI/8);rgb=[174+q,166+q,155+q]}
- else{const q=29*n+12*wave-8*v;rgb=[198+q,195+q,187+q]}
- im.data[i]=rgb[0];im.data[i+1]=rgb[1];im.data[i+2]=rgb[2];im.data[i+3]=255}
+ im.data.set(materialPixels(type));
  x.putImageData(im,0,0);
- if(type==='grass'){x.lineWidth=.72;for(let k=0;k<20000;k++){let a=r()*512,b=r()*512;x.strokeStyle=r()<.5?'rgba(242,248,224,.23)':'rgba(52,66,40,.28)';x.beginPath();x.moveTo(a,b);x.lineTo(a+(r()-.5)*2,b-1-r()*5);x.stroke()}}
- if(type==='concrete'){
-  for(let k=0;k<3100;k++){let a=r()*512,b=r()*512,rad=.35+r()*1.7;x.fillStyle='rgba(48,43,39,'+(.04+r()*.22)+')';x.beginPath();x.ellipse(a,b,rad,rad*(.45+r()*.55),r()*6.28,0,Math.PI*2);x.fill();}
-  for(let k=0;k<95;k++){let a=r()*512,b=r()*512,rad=5+r()*23;const g=x.createRadialGradient(a,b,0,a,b,rad);g.addColorStop(0,r()<.5?'rgba(101,83,64,.09)':'rgba(255,252,241,.09)');g.addColorStop(1,'rgba(128,117,104,0)');x.fillStyle=g;x.fillRect(a-rad,b-rad,rad*2,rad*2);}
- }
  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=Math.min(16,renderer.capabilities.getMaxAnisotropy());return tex;
 }
 // Generated sky and desert terrain; no photographic assets or geographic claims.

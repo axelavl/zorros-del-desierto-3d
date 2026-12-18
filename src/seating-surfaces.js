@@ -1,3 +1,4 @@
+import {seatGrain} from './surface-grain.js';
 // Low-cost molded seating, material microstructure and tread contact shadows.
 // Reference: OMSI M2010 technical sheet (Calama installation): 420 × 400 mm,
  // 320 mm back, 4 mm nominal shell, four fixings, 45 × 18 mm number insert.
@@ -24,17 +25,17 @@ export function seatNumberAtlas(T,renderer){
 export function seatingSurfaces(T,renderer){
  const canvas=document.createElement('canvas');canvas.width=canvas.height=128;
  const ctx=canvas.getContext('2d'),im=ctx.createImageData(128,128);
- let seed=7358;for(let i=0;i<128*128;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const n=108+(seed>>>24)*.16;im.data[i*4]=im.data[i*4+1]=im.data[i*4+2]=n;im.data[i*4+3]=255}ctx.putImageData(im,0,0);
+ im.data.set(seatGrain(false));ctx.putImageData(im,0,0);
  const grain=new T.CanvasTexture(canvas);grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.repeat.set(2,2);grain.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
  const drainCanvas=document.createElement('canvas');drainCanvas.width=drainCanvas.height=128;
  const dc=drainCanvas.getContext('2d');dc.fillStyle='#ffffff';dc.fillRect(0,0,128,128);const spot=dc.createRadialGradient(64,75,1,64,75,3.8);spot.addColorStop(0,'#666666');spot.addColorStop(.65,'#939393');spot.addColorStop(1,'#ffffff');dc.fillStyle=spot;dc.fillRect(58,69,12,12);
  const drainMap=new T.CanvasTexture(drainCanvas);drainMap.colorSpace=T.SRGBColorSpace;
- const plastic=new T.MeshPhysicalMaterial({color:0xffffff,vertexColors:true,roughness:.56,metalness:0,clearcoat:.11,clearcoatRoughness:.39,bumpMap:grain,bumpScale:.0011});
+ const plastic=new T.MeshPhysicalMaterial({color:0xffffff,vertexColors:true,roughness:.74,metalness:0,clearcoat:.075,clearcoatRoughness:.46,bumpMap:grain,roughnessMap:grain,bumpScale:.00086});
  const nearPlastic=plastic.clone();nearPlastic.map=drainMap;
  const textile=document.createElement('canvas');textile.width=textile.height=128;const tx=textile.getContext('2d'),weave=tx.createImageData(128,128);
- for(let y=0;y<128;y++)for(let x=0;x<128;x++){const i=(y*128+x)*4,thread=(x%4<2?13:-13)+(y%4<2?10:-10),tone=128+thread*((Math.floor(x/4)+Math.floor(y/4))%2?1:-1);weave.data[i]=weave.data[i+1]=weave.data[i+2]=tone;weave.data[i+3]=255;}
+ weave.data.set(seatGrain(true));
  tx.putImageData(weave,0,0);const weaveMap=new T.CanvasTexture(textile);weaveMap.wrapS=weaveMap.wrapT=T.RepeatWrapping;weaveMap.repeat.set(3,3);weaveMap.anisotropy=grain.anisotropy;
- const fabric=new T.MeshPhysicalMaterial({color:0xffffff,roughness:.91,metalness:0,sheen:.45,sheenColor:0x9a8878,sheenRoughness:.84,bumpMap:weaveMap,bumpScale:.0025});
+ const fabric=new T.MeshPhysicalMaterial({color:0xffffff,roughness:.97,roughnessMap:weaveMap,metalness:0,sheen:.32,sheenColor:0x9a8878,sheenRoughness:.84,bumpMap:weaveMap,bumpScale:.0017});
  // Continuous injection-moulded shell, with a curved transition from pan to back.
  // Local +Z points away from the pitch. The underside is closed with a thin wall.
  function bucket(near,ultra=false){
@@ -46,7 +47,8 @@ export function seatingSurfaces(T,renderer){
  const xx=u*M2010.width/2*w,yy=y+.024*edge*(1-back)-.014*edge*back,zz=z-.035*edge*back;
  // Local shade in the pan-to-back crease, lighter sun-exposed lip.
  const crease=Math.exp(-((z-.104)**2)/.0048);
- const shade=layer?.72:.99-.20*crease-.06*edge+.045*back;
+ const rim=near&&k===ny?.045:0;
+ const shade=layer?.68:.99-.23*crease-.045*edge+.038*back+rim;
  shading.push(shade,shade,shade);
  // Slightly raised lateral pan lip and rounded backrest shoulders.
  const thick=M2010.thickness;pos.push(xx,yy-(layer?thick*dz/length:0),zz+(layer?thick*dy/length:0));uv.push(l/nx,k/ny)}

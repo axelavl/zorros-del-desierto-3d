@@ -46,13 +46,14 @@ export function closeTurf(T,scene){
    for(let k=0;k<(mobile?320:600);k++){
     const a=i+rand(),b=j+rand(),angle=rand()*6.283,h=.016+.014*rand(),tone=.63+.55*rand();
     if(!playableGrass(a,b))continue;
-    const dx=.0035*Math.cos(angle),dz=.0035*Math.sin(angle);
+    const width=.0023+.0021*rand(),dry=rand()**6;
+    const dx=width*Math.cos(angle),dz=width*Math.sin(angle);
     const sign=Math.floor((a+52.5)*13/105)%2?1:-1;
     positions.setXYZ(n,a-dx,.159,b-dz);positions.setXYZ(n+1,a+dx,.159,b+dz);
-    positions.setXYZ(n+2,a+dz*2,.16+h,b-dx*2+sign*.007);
+    positions.setXYZ(n+2,a+dz*2+.002*Math.sin(a*3+b),.16+h,b-dx*2+sign*h*.31);
     const c=tone*(1+sign*.085);
     colors.setXYZ(n,.055*c,.115*c,.021*c);colors.setXYZ(n+1,.075*c,.145*c,.031*c);
-    colors.setXYZ(n+2,.22*c,.36*c,.086*c);n+=3;
+    colors.setXYZ(n+2,(.21+.088*dry)*c,.36*c,(.079+.034*dry)*c);n+=3;
    }
   }
   mesh.geometry.setDrawRange(0,n);positions.needsUpdate=colors.needsUpdate=true;
