@@ -42,11 +42,11 @@ export function addLandscape(T,scene){
   const segments=layer?512:768,rows=layer?14:20;
   const {vertices,indices,tones}=desertMeshData(layer,segments,rows),colors=[];
   // More distant ranges are desaturated by dry-air haze; near ridges reveal sediment.
-  const base=new T.Color(layer?0xc1b0a4:0xc8ab8b),rock=new T.Color(layer?0xa79996:0xa17d66);
+  const base=new T.Color(layer?0xb79a82:0xc2aa88),rock=new T.Color(layer?0x83676a:0x8c6049);
   tones.forEach((tone,i)=>{
    const h=Math.max(0,vertices[3*i+1]);
    const strata=.5+.5*Math.cos(h*1.55+vertices[i*3]*.032+vertices[i*3+2]*.04);
-   color.copy(base).lerp(rock,Math.min(.78,h*.032)*(.48+.52*strata)).multiplyScalar(tone);
+   color.copy(base).lerp(rock,Math.min(.85,h*.067)*(.51+.49*strata)).multiplyScalar(tone);
    colors.push(color.r,color.g,color.b);
   });
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(indices);g.computeVertexNormals();
@@ -139,7 +139,7 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen,
  function add(g,p,s,c,q,clothing=false){g.scale(...s);if(q)g.applyQuaternion(q);g.translate(...p);const attr=g.getAttribute('position'),colors=new Float32Array(attr.count*3);color.set(c);for(let i=0;i<attr.count;i++){let f=.94+.06*(attr.getY(i)>0?1:0);if(clothing)f*=fanClothingTone(k,(attr.getX(i)-p[0])/s[0],(attr.getY(i)-p[1])/s[1],(attr.getZ(i)-p[2])/s[2]);colors.set([color.r*f,color.g*f,color.b*f],i*3)}g.setAttribute('color',new T.BufferAttribute(colors,3));parts.push(g)}
  function ell(p,s,c,clothing=false){add(new T.SphereGeometry(1,near?10:far?5:8,near?7:far?3:5),p,s,c,null,clothing)}
  function limb(a,b,r1,r2,c){const A=v3(a),B=v3(b),d=B.clone().sub(A);const g=new T.CylinderGeometry(r2,r1,d.length(),near?10:far?4:6,1);add(g,A.clone().add(B).multiplyScalar(.5).toArray(),[1,1,1],c,new T.Quaternion().setFromUnitVectors(up,d.normalize()))}
- const height=.86+.14*rng(k+5),shoulder=.145+.038*rng(k+60);
+ const height=.89+.13*rng(k+5),shoulder=.146+.036*rng(k+60);
  function head(y,z){
   const face=portrait(T,k,skin,hair);
   face.scale(1,height,1);face.rotateY(.23*Math.sin(k*4.1));face.rotateX(.07+.055*Math.cos(k));face.translate(0,y,z);parts.push(face);
@@ -147,7 +147,18 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen,
  function jersey(y,z,h){
   const profile=[[0,-1],[.89,-1],[.95,-.80],[.89,-.68],[.93,-.58],[.88,-.31],[.96,.16],[1,.57],[.91,.73],[.40,.94],[0,.95]];
   const cloth=new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),near?14:8);
+  const position=cloth.attributes.position;
+  for(let i=0;i<position.count;i++){
+   const phi=cloth.attributes.uv.getX(i)*Math.PI*2,v=position.getY(i);
+   const fold=1+.032*Math.cos(6*phi+5*v+k)*(.55-.42*v);
+   position.setXYZ(i,position.getX(i)*fold,v,position.getZ(i)*fold);
+  }
   add(cloth,[0,y,z],[shoulder,h,.113],shirt,null,true);
+  if(near){
+   const collar=k%3===0?0x272524:k%3===1?0xf0d9ba:0xb6491a;
+   const welt=new T.TorusGeometry(.061,.006,4,14);welt.rotateX(Math.PI/2);
+   add(welt,[0,y+h*.91,z+.006],[1,1,.94],collar);
+  }
  }
  if(standing){
  const h=height,cheer=k%3===0,oneArm=k%3===1;
@@ -166,7 +177,9 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen,
  const hip=[sign*.083,1.02*h,0],knee=[sign*.092,.54*h,.025],foot=[sign*.104,.11,.04];
  limb(hip,knee,.074,.057,pants);limb(knee,foot,.057,.04,pants);
  if(!far)ell([sign*.104,.07,.085],[.061,.045,.12],0x313234);
- const raised=cheer||(oneArm&&sign===1),shoulderP=[sign*shoulder,1.43*h,0],elbow=[sign*.20,(raised?1.62:1.18)*h,.07],hand=[sign*.16,(raised?1.96:1.04)*h,.14];
+ const raised=cheer||(oneArm&&sign===1),shoulderP=[sign*shoulder*.93,1.43*h,0];
+ const elbow=[sign*(.205+.018*Math.cos(k)),(raised?1.64:1.18)*h,.07];
+ const hand=[sign*(raised?.135+.07*Math.sin(k+sign):.15),(raised?1.89+.045*Math.cos(k*3+sign):1.04)*h,raised?.11+.082*Math.cos(k):.215];
  limb(shoulderP,elbow,.063,.043,shirt);limb(elbow,hand,.039,.027,skin);if(near)ell(hand,[.031,.043,.031],skin);
  }
  const g=mergeGeometries(parts,false);parts.forEach(p=>p.dispose());return groundGeometry(g,true);
@@ -225,7 +238,11 @@ export function addAtmosphere({T,scene,renderer,mapped,gallery,world,rng,screen,
   }
   const skin=0xb68a69,black=0x33383b;
   // Rounded low-poly torso and a hair cap replace the rectangular mannequin chest.
-  part(new T.SphereGeometry(1,6,3),0,standing?1.29:.66,0,.185,standing?.28:.23,.112,0xffffff,1);
+  // A flat hem, shoulders and a neck ring use the same 24 triangles as
+  // the original six-segment sphere. Close the gap to the head in both poses.
+  const outline=[[.85,-1],[1,.52],[.34,1.08]];
+  const body=new T.LatheGeometry(outline.map(([r,y])=>new T.Vector2(r,y)),6,0);
+  part(body,0,standing?1.29:.66,0,.200,standing?.28:.23,.112,0xffffff,1);
   part(new T.SphereGeometry(1,5,3),0,standing?1.68:.99,.015,.090,.116,.090,skin,-1);
   part(new T.SphereGeometry(1,5,3),0,standing?1.735:1.045,-.016,.093,.058,.092,0x302822);
   for(const sign of [-1,1]){

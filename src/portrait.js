@@ -12,6 +12,13 @@ export function portrait(T,k,skin=0xffffff,hair=0x322620){
   const lip=Math.abs(x)<.235&&Math.abs(y-6.64)<.061&&z>1.42;
   const beard=k%4===1&&y<6.67+.55*Math.abs(x)&&z>.85;
   const c=scalp?dark.clone().multiplyScalar(.78+.22*Math.cos(x*37+y*28)):base.clone().multiplyScalar(y<6.35?.67:1);
+  if(!scalp&&z>.98){
+   const socket=Math.exp(-(((Math.abs(x)-.32)/.23)**2+((y-7.29)/.13)**2));
+   const cheek=Math.exp(-(((Math.abs(x)-.415)/.25)**2+((y-7.03)/.2)**2));
+   const chin=Math.exp(-((y-6.4)**2)/.026);
+   c.multiplyScalar(1-.23*socket-.07*chin);
+   c.g*=1-.084*cheek;c.b*=1-.069*cheek;
+  }
   if(!scalp&&beard)c.lerp(dark,.62);
   if(lip){c.g*=.55;c.b*=.69;c.r*=.84;}
   colors.push(c.r,c.g,c.b);p.push(x*width,(y-7.30)*.10,(z-.56)*.097);

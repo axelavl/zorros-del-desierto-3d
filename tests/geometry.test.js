@@ -619,7 +619,12 @@ test('Players keep 25 animated figures and switch the ten Cobreloa outfield shir
   players.setKit('away');players.update(1337);
   assert.equal(players.kit,'away');assert.notEqual(jersey.material.map,orange);assert.equal(jersey.count,10);
   players.setKit('home');players.update(2000);assert.equal(jersey.material.map,orange);
-  const all=players.detailStats;assert.equal(all.near,25);assert.equal(all.far,0);
+  const all=players.detailStats;assert.equal(all.near,25);
+  const numbers=group.children.find(m=>!m.isInstancedMesh&&m.material.map&&m.material.alphaTest>0);
+  const coords=numbers.geometry.attributes.position;
+  assert.ok(coords.count>22*4&&coords.array.every(Number.isFinite));
+  assert.ok(all.triangles<165000);
+  for(const mesh of group.children.filter(m=>m.isInstancedMesh))assert.ok(mesh.count<=mesh.instanceMatrix.count);assert.equal(all.far,0);
   players.setQuality('auto',true);players.update(2000,{position:{x:0,y:70,z:80}});
   const far=players.detailStats;assert.equal(far.near,0);assert.equal(far.far,25);assert.ok(far.triangles<all.triangles*.36);assert.equal(jersey.count,10);
   players.update(2000,{position:{x:-49,y:1.7,z:0}});assert.ok(players.detailStats.near>0&&players.detailStats.far>0);
@@ -1544,5 +1549,69 @@ test('R132 net top bows between fixed supports at both ends',()=>{
   const height=i=>roof[i*3+1];
   for(const i of [0,2,4,5,9,10,12,14])assert.equal(height(i),height(0));
   assert.ok(Math.abs(height(0)-height(7)-.045)<1e-8);
+ }
+});
+
+import {stepPose} from '../src/match-motion.js';
+import {cityBackdrop} from '../src/calama-blocks.js';
+import {mattaGrove} from '../src/pacifico-landscape.js';
+import {desertVertex} from '../src/desert-relief.js';
+const modelSeed=n=>{const a=Math.sin(n*127.1+17.13)*43758.5453;return a-Math.floor(a);};
+
+test('R140 gait keeps a supporting foot and a stable knee through a full cycle',()=>{
+ for(const i of [0,2,7,11,18,24]){
+  const p={x:12,z:-9,team:Math.floor(i/11),i,keeper:i===0||i===11,phase:modelSeed(i+50)*Math.PI*2};
+  for(let t=0;t<20000;t+=53){
+   const motion=athleteMotion(p,t),a=stepPose(motion,1,p.keeper),b=stepPose(motion,-1,p.keeper);
+   assert.equal(Math.min(a.lift,b.lift),0);
+   assert.equal(a.bob,b.bob);
+   for(const {hip,knee,ankle,lift} of [a,b]){
+    assert.ok(hip[1]>knee[1]&&knee[1]>ankle[1]&&lift<.13);
+    for(const q of [hip,ankle])assert.ok(Math.abs(Math.hypot(...q.map((v,n)=>v-knee[n]))-.454)<.006);
+   }
+  }
+ }
+});
+test('R140 the kit view retains a moving player without locking the camera',()=>{
+ const i=7,p={i,team:0,x:-18+(modelSeed(i)-.5)*7,z:7+(modelSeed(i+75)-.5)*4,phase:modelSeed(i+50)*Math.PI*2};
+ for(let t=0;t<90000;t+=521){
+  const {x,z,heading}=athleteMotion(p,t);
+  assert.ok(Math.hypot(x+20.76,z-8.41)<.42);
+  assert.ok(Math.sin(heading)>.8&&playerDetail(Math.hypot(x+17.68,z-7.93),'low',true,false));
+ }
+});
+test('R140 distant blocks leave roads, park, desert lots and existing structures free',()=>{
+ const occupied=[...neighborhoodGeometry(modelSeed).buildings,...skylineGeometry().buildings];
+ const trees=[[165,195,6]],{blocks}=cityBackdrop(modelSeed,occupied,trees);
+ assert.ok(blocks.length>500&&blocks.length*12<12000);
+ blocks.forEach((b,i)=>{
+  const {x,z,w,d,h}=b;
+  assert.ok(h<7&&!precinctReserved(x,z,w,d)&&!reservedUrbanLot(x,z,w,d)&&!overlapsRoad(x,z,w,d));
+  assert.ok(Math.abs(x-165)>w/2||Math.abs(z-195)>d/2);
+  const overlap=a=>Math.abs(x-a.x)<(a.w+w)/2&&Math.abs(z-a.z)<(a.d+d)/2;
+  assert.ok(!occupied.some(overlap)&&!blocks.slice(0,i).some(overlap));
+  const radius=Math.hypot(Math.abs(x)+w/2,Math.abs(z)+d/2);
+  const toe=desertVertex(Math.atan2(z,x),0,0);
+  assert.ok(radius<Math.hypot(toe.x,toe.z));
+ });
+});
+test('R140 Matta has continuous painted trunk bases, varied crowns and pedestrian clearance',()=>{
+ const g=mattaGrove(modelSeed);
+ assert.equal(g.cards.length,pacificoTrees.length*105);
+ assert.ok(g.cards.every(c=>c.y-c.h/2>=2.549&&c.shade>.5));
+ for(const [i,[x,z]] of pacificoTrees.entries()){
+  assert.deepEqual(g.paint[i].a,[x,.16,z]);
+  assert.deepEqual(g.paint[i].b,g.patina[i].a);
+  assert.ok(g.branches.some(branch=>branch.a.every((v,n)=>v===g.patina[i].b[n])));
+ }
+});
+test('R140 hills descend to the ground at both ends and retain angular continuity',()=>{
+ for(const l of [0,1])for(let i=0;i<=128;i++){
+  const a=i*Math.PI/64;
+  for(const t of [0,1])assert.ok(desertVertex(a,t,l).y<-.045);
+  for(const t of [.33,.47,.59]){
+   const p=desertVertex(a,t,l),q=desertVertex(a+Math.PI*2,t,l);
+   for(const field of ['x','y','z','tone'])assert.ok(Math.abs(p[field]-q[field])<1e-7);
+  }
  }
 });

@@ -1,3 +1,4 @@
+import {cityBackdrop,addBackdrop,urbanGround} from './calama-blocks.js';
 import {finishWindows} from './urban-light.js';
 import {buildRelief,applyRelief} from './surface-relief.js';
 // Context inspired by Calama: approximate vegetation and urban volumes,
@@ -11,7 +12,7 @@ import {spatialBatches} from './spatial-batches.js';
 import {shadeTree,canopyFaces,createCanopyTexture,createBarkTexture} from './tree-canopy.js';
 import {weatherMaterial} from './weathering.js';
 import {roads,segments,nearJunction,overlapsRoad,roadPolygons,sidewalkPolygons,surfacePolygonGeometry,pointOnRoad,exteriorLights} from './street-layout.js';
-export function addSurroundings(T,scene,rng){
+export function addSurroundings(T,scene,rng,sand){
  const dummy=new T.Object3D(),up=new T.Vector3(0,1,0),color=new T.Color();
  // Explicit trees from v2.11 (including planter, Matta/Bilbao, recreation area).
  const trees=[[-63,44,10.5],[-80,67,10.8],[-78,73,9.6],[-80,30,9.2],[-82,23,8],[-86.3,-50.6,6.1],[-85.7,-47.8,5.5],[-63.8,-64.3,7.5],[-90.5,74,5.4],[-90.5,24,5],[-51,124,5.6],[-34,128,5.5],[-15,136,6],[3,136,4.8],[20,136,5.3],[50,126,6],[-58,95,7],[-74,92,6],[63,98,6],[140,57,5],[128,107,5]];
@@ -35,7 +36,8 @@ export function addSurroundings(T,scene,rng){
  }
  const foliageMaterial=new T.MeshStandardMaterial({map:canopyMap,color:0xffffff,alphaTest:.32,alphaToCoverage:true,side:T.DoubleSide,roughness:1});
  const leaf=instanced(crowns,new T.PlaneGeometry(1,1),foliageMaterial,v=>[v.x,v.z],(mesh,v,i)=>{
-  dummy.position.set(v.x,v.y,v.z);dummy.rotation.set(v.pitch,v.yaw,v.roll);dummy.scale.set(v.w,v.h,1);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);color.setScalar(.80+.20*v.tone);mesh.setColorAt(i,color);
+  dummy.position.set(v.x,v.y,v.z);dummy.rotation.set(v.pitch,v.yaw,v.roll);dummy.scale.set(v.w,v.h,1);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);const intensity=.70+.38*v.tone;
+  color.setRGB(intensity*(.86+.26*v.tone),intensity,intensity*(.83+.16*v.tone));mesh.setColorAt(i,color);
  },true,true);
  const trunk=instanced(branches,new T.CylinderGeometry(.58,1,1,7),new T.MeshStandardMaterial({map:barkMap,bumpMap:barkMap,bumpScale:.023,roughness:1}),v=>[(v.a[0]+v.b[0])/2,(v.a[2]+v.b[2])/2],(mesh,v,i)=>{
   const a=new T.Vector3(...v.a),b=new T.Vector3(...v.b),dir=b.clone().sub(a);dummy.position.copy(a.add(b).multiplyScalar(.5));dummy.quaternion.setFromUnitVectors(up,dir.clone().normalize());dummy.scale.set(v.r,dir.length(),v.r);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
@@ -102,6 +104,12 @@ export function addSurroundings(T,scene,rng){
  for(let k=0;k<Math.floor(w/2.1);k++){const wx=xx-w/2+1.1+k*2.1;for(let level=1.6;level<h-.45;level+=2.5)for(const sign of [-1,1])windows.push({x:wx,y:level,z:zz+sign*(depth/2+.012),w:1.03,h:.76,d:.035,c:0x5d6d70});}
  }
  const skyline=skylineGeometry();buildings.push(...skyline.buildings);windows.push(...skyline.windows);roofs.push(...skyline.roofs);
+ const backdrop=cityBackdrop(rng,buildings,trees);
+ addBackdrop(T,scene,backdrop,rng);
+ const ground=urbanGround(T,backdrop,buildings,trees,rng);
+ ground.apply(sand);
+ urbanStats.backgroundBuildings=backdrop.blocks.length;
+ urbanStats.instances+=backdrop.blocks.length;urbanStats.batches++;
  const sharedUrbanBox=new T.BoxGeometry(1,1,1);
  function boxes(items,rough,partition=false){
   const material=new T.MeshStandardMaterial({color:0xffffff,roughness:rough});
@@ -114,8 +122,10 @@ export function addSurroundings(T,scene,rng){
  weatherMaterial(buildingMeshes.material,'concrete',roadDetail);
  weatherMaterial(roofMeshes.material,'steel',roadDetail);
  urbanStats.buildings=buildingMeshes.meshes.length;urbanStats.roofs=roofMeshes.meshes.length;urbanStats.windows=win.meshes.length;
- boxes(local.surfaces,.99,true);boxes(local.yards,.97,true);boxes(local.walls,.91,true);boxes(roadMarks,.96);boxes(curbs,.95);boxes(sidewalkJoints,.97);boxes(poles,.85);const streetHeads=boxes(heads,.65);
- function setNight(night,dusk){streetHeads.material.emissive.set(0xffdfaa);streetHeads.material.emissiveIntensity=night?2.3:dusk?.65:0;setWindowLight(night,dusk);}
+ const lots=boxes(local.surfaces,.99,true);
+ ground.apply(lots.material);
+ boxes(local.yards,.97,true);boxes(local.walls,.91,true);boxes(roadMarks,.96);boxes(curbs,.95);boxes(sidewalkJoints,.97);boxes(poles,.85);const streetHeads=boxes(heads,.65);
+ function setNight(night,dusk,sun){ground.refresh(night?null:sun);streetHeads.material.emissive.set(0xffdfaa);streetHeads.material.emissiveIntensity=night?2.3:dusk?.65:0;setWindowLight(night,dusk);}
  return {surfaceTargets:()=>({asphalt,sidewalk}),urbanStats,localLots:local.lots.length,openGround:local.surfaces.length,trees:trees.length+pacificoVegetation.trees,treeDetails:{historical:historicTree,backgroundCards:crowns.length,backgroundBranches:branches.length,backgroundTriangles:crowns.length*2},pacificoVegetation,aquaticPark,streetLights:lights.length,sidewalkJoints:sidewalkJoints.length,skylineTowers:skylineLots.length,buildings:buildings.length,roadMarkings:roadMarks.length,curbs:curbs.length,streetSurfaces:{roadPolygons:pavements.length,sidewalkPolygons:walks.length,raisedJunctions:0},setQuality(q){roadDetail.value=q==='low'?0:1;},setNight};
 }
 

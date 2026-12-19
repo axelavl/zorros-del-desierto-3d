@@ -1,32 +1,44 @@
-// Interpretación de un horizonte árido de cuenca: no es un levantamiento DEM.
-// Siluetas quebradas, abanicos suaves y capas atmosféricas; sin montañas repetidas.
+// Two modeled ridgelines around the Loa basin. Distances and erosion are
+// visual estimates, not a DEM. All angular functions close across north.
 const TAU=2*Math.PI;
 const circular=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 const ranges=[
  [[.22,.54,10],[1.22,.35,22],[2.62,.48,12],[3.72,.72,8],[5.22,.55,16]],
  [[.15,.62,26],[1.22,.64,38],[2.85,.78,19],[4.25,.49,32],[5.62,.60,24]]
 ];
+const clamp=x=>Math.max(0,Math.min(1,x));
+function relief(angle,steps,seed){
+ const x=(angle/TAU-Math.floor(angle/TAU))*steps,i=Math.floor(x),t=x-i;
+ const knot=j=>{
+  const n=Math.sin((j%steps)*79.73+seed*21.31)*34532.3;
+  return 2*(n-Math.floor(n))-1;
+ };
+ const a=knot(i);
+ return a+(knot(i+1)-a)*t*t*(3-2*t);
+}
 export function desertProfile(angle,layer){
- const clusters=ranges[layer];
- const envelope=clusters.reduce((h,[center,width,peak])=>h+peak*Math.exp(-Math.pow(circular(angle,center)/width,2)*2.1),0);
- const eroded=.82+.10*Math.sin(19*angle+layer)+.055*Math.cos(43*angle+2*layer)+.025*Math.sin(77*angle);
- return 1.8+envelope*eroded;
+ const envelope=ranges[layer].reduce((h,[center,width,peak])=>h+peak*Math.exp(-Math.pow(circular(angle,center)/width,2)*2.1),0);
+ const eroded=.94+.17*relief(angle,26,layer+1)+.097*relief(angle,83,layer+3)+.056*relief(angle,198,layer+5);
+ return (.24+envelope)*eroded;
 }
 export function desertVertex(angle,t,layer){
- const base=layer?395:250,depth=layer?200:134;
- const rho=base+depth*t+13*Math.sin(angle*3+layer)+7*Math.cos(angle*7-layer);
- const crest=.39+.075*Math.sin(angle*7+layer);
- const s=t<=crest?t/crest:(1-t)/(1-crest);
- const slope=Math.pow(Math.max(0,s),t<=crest?1.8:.95);
- const erosion=1+.06*Math.sin(angle*61+t*7)+.045*Math.sin(angle*29-t*18);
- const y=desertProfile(angle,layer)*slope*erosion-.15;
- // Angular frequencies are integers so both ends of the cylindrical mesh meet.
- const channels=angle*87+2.7*Math.sin(angle*23+layer)+t*6+1.2*Math.sin(t*9+angle*13);
- const wash=Math.pow(.5+.5*Math.cos(channels),5);
- const spur=Math.sin(angle*157+.83*Math.cos(channels)+t*17);
- const bands=.965+.047*Math.sin(t*18+angle*2)+.028*Math.sin(t*43+angle*9)+.045*Math.cos(angle*31+t*5)-.105*wash+.032*spur;
- const cut=Math.min(1,Math.max(0,slope*2))*(.055*wash-.013*spur);
- return {x:Math.cos(angle)*rho,y:y-(y+.15)*cut,z:Math.sin(angle)*rho,tone:bands};
+ // Continuous alluvial skirt with projecting foothills and long gaps between
+ // ranges. Leave space for low residential blocks on the valley floor.
+ const base=layer?554:438,depth=layer?246:195;
+ const toe=relief(angle,8,layer+10),offset=relief(angle,19,layer+11);
+ const rho=base+depth*t+toe*(layer?56:24)+offset*12;
+ const crest=.51+.15*relief(angle,24,layer+9)+.068*offset;
+ const rise=t<=crest?t/crest:(1-t)/(1-crest);
+ const slope=Math.pow(clamp(rise),t<=crest?1.65:.93);
+ const bend=angle+.04*Math.sin(9*angle+5*t)+.009*Math.cos(34*angle+t*9);
+ const fold=relief(bend,102,layer+15);
+ const channel=1-Math.abs(relief(bend+.005*t,187,layer+21));
+ const wash=channel**5;
+ const erosion=1+(.20*fold-.16*wash)*Math.sin(t*Math.PI);
+ const y=desertProfile(angle,layer)*slope*erosion-.16;
+ const vein=Math.sin(y*1.38+offset*4+toe*2);
+ const tone=1+clamp(slope*3)*(.105*fold-.16*wash+.062*vein+.047*relief(bend,251,17));
+ return {x:Math.cos(angle)*rho,y,z:Math.sin(angle)*rho,tone};
 }
 export function desertMeshData(layer,N=320,R=10){
  const vertices=[],indices=[],tones=[];
