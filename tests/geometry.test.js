@@ -1631,3 +1631,29 @@ test('R141 boot studs contact the pitch and the articulated figure keeps its det
  assert.ok(hand.boundingBox.min.y<-.10&&hand.boundingBox.max.y>0);
  boot.dispose();hand.dispose();
 });
+
+import {footballPanels,createFootball} from '../src/football.js';
+test('R142 ball has 12 pentagons, 20 hexagons and rolls around the travel normal',()=>{
+ const planes=footballPanels(Three);
+ assert.equal(planes.length,32);
+ for(const p of planes)assert.equal(planes.filter(q=>p.dot(q)>=p.lengthSq()-1e-6).length,1);
+ const group=new Three.Group(),move=createFootball(Three,group);
+ const ball=group.children[0];
+ move({x:2,y:.28,z:1},0);
+ move({x:2+.11*Math.PI/2,y:.28,z:1},50);
+ const up=new Three.Vector3(0,1,0).applyQuaternion(ball.quaternion);
+ assert.ok(up.distanceTo(new Three.Vector3(1,0,0))<1e-6);
+ const before=ball.quaternion.clone();
+ move({x:5,y:.28,z:7},5000);
+ assert.ok(before.equals(ball.quaternion));
+});
+test('R142 short passes roll and longer passes settle after diminishing bounces',()=>{
+ const heights=d=>{
+  const team=[{i:2,x:0,z:0,team:0},{i:3,x:d,z:0,team:0}];
+  return Array.from({length:211},(_,i)=>ballMotion(team,1188+10*i).y);
+ };
+ assert.ok(heights(1).every(y=>y===.28));
+ const ys=heights(26),peaks=ys.filter((y,i)=>y>ys[i-1]&&y>ys[i+1]);
+ assert.ok(peaks.length>=3&&peaks.every((y,i)=>!i||y<peaks[i-1]));
+ assert.equal(ys.at(-1),.28);
+});

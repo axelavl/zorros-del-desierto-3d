@@ -43,6 +43,15 @@ export function ballMotion(players,t){
  const a=foot(p,sec);
  if(f<=hold)return {x:a[0],z:a[1],y:.28,passing:false};
  const A=foot(p,(slot+hold)*slotMs),B=foot(q,(slot+1)*slotMs),u=(f-hold)/(1-hold);
- return {x:A[0]+(B[0]-A[0])*u,z:A[1]+(B[1]-A[1])*u,y:.28+.32*Math.sin(Math.PI*u),passing:true};
+ const distance=Math.hypot(B[0]-A[0],B[1]-A[1]);
+ // Short passes roll. Longer ones bounce with progressively less energy.
+ let elapsed=(f-hold)*slotMs*.001,lift=0;
+ let velocity=Math.sqrt(2*9.81*clamp((distance-9)*.026,0,.32));
+ while(velocity>.18){
+  const flight=2*velocity/9.81;
+  if(elapsed<flight){lift=elapsed*(velocity-4.905*elapsed);break;}
+  elapsed-=flight;velocity*=.53;
+ }
+ const travel=u+.22*u*(1-u);
+ return {x:A[0]+(B[0]-A[0])*travel,z:A[1]+(B[1]-A[1])*travel,y:.28+Math.max(0,lift),passing:true};
 }
-

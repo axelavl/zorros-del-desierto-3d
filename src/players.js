@@ -92,7 +92,7 @@ export function createPlayers(T,group,rng){
  }
  function update(t,camera){nearCount=0;for(const key in defs)indices[key]=0;shadows.begin();for(const p of athletes)pose(p,t,camera);shadows.finish();decals.update();for(const [key,v] of Object.entries(defs)){v.mesh.count=indices[key];v.mesh.visible=v.mesh.count>0;v.mesh.instanceMatrix.needsUpdate=true;if(v.mesh.instanceColor)v.mesh.instanceColor.needsUpdate=true}}
  update(0);
- return {count:athletes.length,shadows,get detailStats(){return {near:nearCount,far:athletes.length-nearCount,triangles:Object.values(defs).reduce((n,v)=>n+v.mesh.count*v.g.index.count/3,0)}},setQuality(q,m=false){quality=q;mobile=m;},setHour(mode,sun,banks){shadows.setHour(mode,sun,banks);},get kit(){return kit},setKit(mode){kit=normalizeKit(mode);clubMaterial.map=kitTextures[kit];clubMaterial.needsUpdate=true;decals.setKit(kit);},update,ballAt:t=>ballMotion(athletes,t)};
+ return {count:athletes.length,shadows,get detailStats(){return {near:nearCount,far:athletes.length-nearCount,triangles:Object.values(defs).reduce((n,v)=>n+v.mesh.count*v.g.index.count/3,0)}},setQuality(q,m=false){quality=q;mobile=m;},setHour(mode,sun,banks){shadows.setHour(mode,sun,banks);},get kit(){return kit},setKit(mode){kit=normalizeKit(mode);clubMaterial.map=kitTextures[kit];clubMaterial.needsUpdate=true;decals.setKit(kit);},update,ballAt(t){const b=ballMotion(athletes,t);shadows.ball(b);return b;}};
 }
 
 function makeNumbers(T,group,athletes){
