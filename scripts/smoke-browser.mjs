@@ -147,7 +147,25 @@ try{
    await change('#view-picker','cancha');assert.ok((await page.locator('#location').textContent()).includes('Cancha'));
    // Dispatch controls directly to avoid actionability delays on software GPUs.
    // Require an actual rendered frame following every camera change.
-   for(const key of keys){const before=await frame();await click('[data-view="'+key+'"]');await after(before);assert.ok(!(await page.locator('#location').textContent()).includes('undefined'));samples.push({key,...await page.evaluate(()=>window.__zdd.renderCounts)});}
+   // Each Playwright round trip used to trigger several extra software GPU
+   // frames. Keep the same 76 real buttons, render checks and both viewports.
+   const views=await page.evaluate(async keys=>{
+    const result=[],app=window.__zdd;
+    for(const key of keys){
+     const before=app.renderedFrames;
+     document.querySelector('[data-view="'+key+'"]').click();
+     const deadline=performance.now()+120000;
+     while(app.renderedFrames<=before){
+      if(performance.now()>deadline)throw Error('No rendered frame for '+key);
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+     }
+     if(document.querySelector('#location').textContent.includes('undefined'))throw Error('Missing label for '+key);
+     result.push({key,...app.renderCounts});
+    }
+    return result;
+   },keys);
+   assert.equal(views.length,keys.length);
+   samples.push(...views);
    await click('[data-view="andes"]');await click('#map-toggle');assert.ok(await page.locator('#mini-map').isVisible());await click('#map-toggle');
    await click('#match');await change('#hour','night');await after(await frame());
    await change('#hour','day');await change('#quality','auto');await click('#eco');
@@ -183,7 +201,7 @@ try{
    // These are actual browser captures, not photographic references or a fidelity score.
    const referenceViews=[['monumento','day'],['zorroFrontal','day'],['mineral','day'],['salonPalcos','day'],['plazaPacifico','day'],['andes','day'],['andes','evening'],['andes','night'],['cancha','evening'],['cancha','night'],['frentePacifico','day'],['pacifico','day'],['vip','day'],['palcos','day'],['casetaRadio','day'],['pasarelaPalcos','day'],['detalleVIP','day'],['escaleraCancha','day'],['bancaLocal','day'],['pasilloVIP','day'],['posteriorPacifico','day'],['pasilloPacifico','day'],['pasilloPacifico','night'],['escaleraPosteriorPacifico','day'],['ascensoresPacifico','day'],['bajoPacifico','day'],['escaleraNortePacifico','day'],['serviciosSur','day'],['serviciosNorte','day'],['serviciosAndes','day'],['exterioresMatta','day'],['rejasPacifico','day'],['equipaciones','day'],['panelesSur','day'],['panelesNorte','day'],['escalerasAndes','day'],['escalerasSur','day'],['escalerasNorte','day'],['entornoAereo','day']];
    const captures=[];
-   const saveCapture=async(file)=>{const {png,state}=await page.evaluate(()=>window.__zdd.captureFrame());assert.ok(png.startsWith('data:image/png;base64,'));const bytes=Buffer.from(png.split(',')[1],'base64');assert.ok(bytes.length>1024);assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');await writeFile('test-results/'+file,bytes);return state;};
+   const saveCapture=async(file,capture)=>{const {png,state}=capture??await page.evaluate(()=>window.__zdd.captureFrame());assert.ok(png.startsWith('data:image/png;base64,'));const bytes=Buffer.from(png.split(',')[1],'base64');assert.ok(bytes.length>1024);assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');await writeFile('test-results/'+file,bytes);return state;};
    for(const hour of ['morning','afternoon','quiet','night']){
     await change('#hour',hour);await click('[data-view="cancha"]');await after(await frame());
     const state=await saveCapture(browserName+'-'+name+'-light-'+hour+'.png');
@@ -195,14 +213,23 @@ try{
    }
    console.log('R124 lighting OK',browserName,name);
    for(const [key,hour] of referenceViews){
-    const before=await frame();await change('#hour',hour);await click('[data-view="'+key+'"]');await after(before);
-    // Wait for one additional frame after both control changes.
-    await after(await frame());
+    // Capture the diagnostics from the same frame as the screenshot.
+    const {capture,bounce,lowLight,shadows}=await page.evaluate(async({key,hour})=>{
+     const app=window.__zdd,select=document.querySelector('#hour');
+     if(select.value!==hour){select.value=hour;select.dispatchEvent(new Event('change',{bubbles:true}));}
+     document.querySelector('[data-view="'+key+'"]').click();
+     const target=app.renderedFrames+2,deadline=performance.now()+120000;
+     while(app.renderedFrames<target){
+      if(performance.now()>deadline)throw Error('No reference frame for '+key);
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+     }
+     return {capture:app.captureFrame(),bounce:app.concourseLighting,lowLight:app.turfLowLight,shadows:app.playerShadows};
+    },{key,hour});
     const file=browserName+'-'+name+'-ref-'+key+'-'+hour+'.png';
-    const state=await saveCapture(file);
-    const bounce=await page.evaluate(()=>window.__zdd.concourseLighting);assert.ok(bounce.count>100);assert.equal(bounce.active,hour!=='day');
-    assert.equal(await page.evaluate(()=>window.__zdd.turfLowLight),hour==='night'?1:hour==='evening'?.72:0);
-    const shadows=await page.evaluate(()=>window.__zdd.playerShadows);assert.equal(shadows.mode,hour);assert.ok(shadows.count>=25&&shadows.count<=100);
+    const state=await saveCapture(file,capture);
+    assert.ok(bounce.count>100);assert.equal(bounce.active,hour!=='day');
+    assert.equal(lowLight,hour==='night'?1:hour==='evening'?.72:0);
+    assert.equal(shadows.mode,hour);assert.ok(shadows.count>=25&&shadows.count<=100);
     if(name==='mobile'&&key==='cancha'){assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.ok(await page.evaluate(()=>{const bar=document.querySelector('.stage-toolbar').getBoundingClientRect(),button=document.getElementById('fullscreen').getBoundingClientRect();return bar.left>=0&&button.right<=innerWidth+1;}));}assert.equal(state.hour,hour);assert.equal(state.quality,'low');assert.equal(state.eco,false);assert.equal(state.match,true);
     captures.push({file,key,...state});
     await writeFile('test-results/'+browserName+'-'+name+'-references.json',JSON.stringify(captures,null,2));

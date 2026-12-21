@@ -1,3 +1,4 @@
+import {footballBoot,relaxedHand} from './athlete-gear.js';
 import {portrait} from './portrait.js';
 import {playerDetail} from './player-lod.js';
 import {makeClubKitTexture,kitModes,normalizeKit} from './club-branding.js';
@@ -26,18 +27,18 @@ export function createPlayers(T,group,rng){
  const kitTextures={home:makeClubKitTexture(T,'home'),away:makeClubKitTexture(T,'away')};
  const clubMaterial=new T.MeshStandardMaterial({color:0xffffff,roughness:.86,map:kitTextures.home});let kit='home';
  const faceMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.84});
- const defs={face:{g:portrait(T,2),n:1},ell:{g:ellipse,n:25},tube:{g:cyl,n:14},farEll:{g:farEllipse,n:8},farTube:{g:farCyl,n:14},shirt:{g:torso,n:1},clubShirt:{g:clubTorso,n:1}};
+ const defs={hand:{g:relaxedHand(T),n:2},boot:{g:footballBoot(T),n:2},face:{g:portrait(T,2),n:1},ell:{g:ellipse,n:25},tube:{g:cyl,n:14},farEll:{g:farEllipse,n:8},farTube:{g:farCyl,n:14},shirt:{g:torso,n:1},clubShirt:{g:clubTorso,n:1}};
  const palette=[0xc18d68,0x8d6046,0xd7ad8b,0xaa7555,0xe0bc9b,0x76513b];
  function add(team,i,x,z,keeper=false){athletes.push({team,i,x,z,keeper,phase:rng(i+50)*6.283,skin:palette[i%palette.length],height:.94+.12*rng(i+70),shirt:keeper?(team===0?0x407ac3:0x9fae35):[0xe9651c,0x17655a,0x263137][team],short:keeper?0x30353b:[0xe9651c,0x1e534b,0x22272b][team],hair:[0x2a231e,0x3a2b23,0x181719,0x65472d][i%4]})}
  for(let team=0;team<2;team++){const sign=team===0?-1:1;add(team,team*11,sign*49,0,true);for(let i=1;i<=10;i++)add(team,team*11+i,sign*(5+Math.floor((i-1)/4)*13)+(rng(i+team*100)-.5)*7,((i-1)%4-1.5)*14+(rng(i+75)-.5)*4)}
  for(let i=0;i<3;i++)add(2,22+i,i===0?0:i===1?-18:18,i===0?5:i===1?-35:35);
- for(const [k,v] of Object.entries(defs)){v.mesh=new T.InstancedMesh(v.g,k==='face'?faceMat:k==='clubShirt'?clubMaterial:mat,v.n*athletes.length);v.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);v.mesh.frustumCulled=false;v.mesh.receiveShadow=true;group.add(v.mesh)}
+ for(const [k,v] of Object.entries(defs)){v.mesh=new T.InstancedMesh(v.g,['hand','boot','face'].includes(k)?faceMat:k==='clubShirt'?clubMaterial:mat,v.n*athletes.length);v.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);v.mesh.frustumCulled=false;v.mesh.receiveShadow=true;group.add(v.mesh)}
  // Shirt numbers on one dynamic mesh, with a shared original decal atlas.
  const decals=makeNumbers(T,group,athletes),shadows=createAthleteShadows(T,group,athletes.length);
  const indices={};let px=0,pz=0,ground=.16,heading=0,H=1,near=true,quality='auto',mobile=false,nearCount=0;
  function transform(x,y,z,out){const co=Math.cos(heading),si=Math.sin(heading);return out.set(px+x*co+z*si,ground+y*H,pz-x*si+z*co)}
  function write(key,p,q,s,c){const v=defs[key],i=indices[key]++;dummy.position.copy(p);dummy.quaternion.copy(q);dummy.scale.set(...s);dummy.updateMatrix();v.mesh.setMatrixAt(i,dummy.matrix);if(c!==undefined){col.set(c);v.mesh.setColorAt(i,col)}}
- const q=new T.Quaternion();
+ const q=new T.Quaternion(),wrist=new T.Euler();
  function oval(x,y,z,s,c){transform(x,y,z,a);q.setFromAxisAngle(up,heading);write(near?'ell':'farEll',a,q,[s[0],s[1]*H,s[2]],c)}
  function limb(A,B,r,c){transform(...A,a);transform(...B,b);axis.copy(b).sub(a);mid.copy(a).add(b).multiplyScalar(.5);const len=axis.length();q.setFromUnitVectors(up,axis.normalize());write(near?'tube':'farTube',mid,q,[r,len+.012,r],c)}
  const between=(A,B,t)=>[A[0]+t*(B[0]-A[0]),A[1]+t*(B[1]-A[1]),A[2]+t*(B[2]-A[2])];
@@ -68,20 +69,22 @@ export function createPlayers(T,group,rng){
   limb(knee,sock,.049,p.skin);limb(sock,ankle,.054,shirt);
   const boot=p.i%5===0?0xe5e0d1:p.i%4===0?0xb5b942:0x25272b;
   const [fx,,fz]=ankle;
-  oval(fx,(near?.059:.052)+lift,fz+.055,[.056,.052,.134],boot);
+  if(!near)oval(fx,.052+lift,fz+.055,[.056,.052,.134],boot);
   if(near){
    oval(...sock,[.055,.014,.055],local?(kit==='home'?0xf8b573:0xd9dbdb):shirt);
    oval(...between(sock,ankle,.27),[.054,.098,.054],shirt);
-   oval(fx,.016+lift,fz+.057,[.057,.016,.135],0x333638);
-   oval(fx,.089+lift,fz+.085,[.043,.012,.039],p.i%5===0?0x383634:0xe3dbca);
+   transform(fx,lift,fz,a);q.setFromAxisAngle(up,heading+sign*.09);
+   write('boot',a,q,[1,H,1],boot);
   }
   const shoulder=[sign*.162,1.44+bob,0],elbow=[sign*(p.keeper?.29:.228),1.178+bob+.031*arm*arm,-.035-arm*.135];
-  const bend=.74-.56*arm;
+  const bend=.48-.47*arm+.12*Math.sin(p.phase+sign*motion.gait*.45);
   const hand=[sign*(p.keeper?.324:.227),elbow[1]-.25*Math.cos(bend),elbow[2]+.25*Math.sin(bend)];
   const sleeve=between(shoulder,elbow,.64);
   limb(shoulder,sleeve,.065,shirt);limb(sleeve,elbow,.045,p.skin);limb(elbow,hand,.039,p.skin);
   if(near){
-   oval(...hand,p.keeper?[.052,.074,.047]:[.031,.055,.031],p.keeper?0xe0e2d9:p.skin);
+   transform(...hand,a);
+   q.setFromEuler(wrist.set(-bend*.64,heading-.33*sign,sign*.09,'YXZ'));
+   write('hand',a,q,p.keeper?[1.56,1.25*H,1.38]:[1,H,1],p.keeper?0xe0e2d9:p.skin);
    oval(...shoulder,[.067,.061,.064],shirt);oval(...knee,[.051,.054,.051],p.skin);
    oval(...elbow,[.038,.041,.039],p.skin);
   }

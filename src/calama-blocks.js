@@ -110,8 +110,9 @@ export function urbanGround(T,backdrop,buildings,trees,rng){
   ctx.strokeStyle='#fff';ctx.lineWidth=12;ctx.strokeRect(-span/2,-span/2,span,span);
   map.needsUpdate=true;
  }
- function apply(material){
+ function apply(material,outer=false){
   material.map=map;
+  if(outer)material.transparent=true;
   material.onBeforeCompile=shader=>{
    shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
     vec4 soilPosition=vec4(transformed,1.);
@@ -119,8 +120,14 @@ export function urbanGround(T,backdrop,buildings,trees,rng){
     soilPosition=instanceMatrix*soilPosition;
     #endif
     vMapUv=vec2(.5)+(modelMatrix*soilPosition).xz*vec2(1.,-1.)/${span}.;`);
+   // Beyond both sets of homes, blend the finite ground into the same
+   // skydome seen above the ridgeline. Keep the urban floor fully opaque.
+   if(outer)shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+    float soilRadius=length((vMapUv-.5)*${span}.);
+    diffuseColor.a*=1.-smoothstep(535.,862.,soilRadius);
+    #include <opaque_fragment>`);
   };
-  material.customProgramCacheKey=()=> 'zdd-soil-140';
+  material.customProgramCacheKey=()=> 'zdd-soil-141-'+outer;
  }
  return {refresh,apply};
 }

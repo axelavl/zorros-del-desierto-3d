@@ -107,7 +107,7 @@ export function addSurroundings(T,scene,rng,sand){
  const backdrop=cityBackdrop(rng,buildings,trees);
  addBackdrop(T,scene,backdrop,rng);
  const ground=urbanGround(T,backdrop,buildings,trees,rng);
- ground.apply(sand);
+ ground.apply(sand,true);
  urbanStats.backgroundBuildings=backdrop.blocks.length;
  urbanStats.instances+=backdrop.blocks.length;urbanStats.batches++;
  const sharedUrbanBox=new T.BoxGeometry(1,1,1);

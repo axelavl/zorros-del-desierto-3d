@@ -1615,3 +1615,19 @@ test('R140 hills descend to the ground at both ends and retain angular continuit
   }
  }
 });
+
+import {footballBoot,relaxedHand} from '../src/athlete-gear.js';
+test('R141 boot studs contact the pitch and the articulated figure keeps its detail budget',()=>{
+ const boot=footballBoot(Three),hand=relaxedHand(Three);
+ for(const g of [boot,hand]){
+  g.computeBoundingBox();
+  assert.equal(g.attributes.color.count,g.attributes.position.count);
+  assert.ok(g.attributes.position.array.every(Number.isFinite));
+  assert.ok(g.index.array.every(i=>i<g.attributes.position.count));
+  assert.ok(g.index.count/3<=500);
+ }
+ assert.ok(Math.abs(boot.boundingBox.min.y)<1e-6);
+ assert.ok(boot.boundingBox.max.z-boot.boundingBox.min.z<.29);
+ assert.ok(hand.boundingBox.min.y<-.10&&hand.boundingBox.max.y>0);
+ boot.dispose();hand.dispose();
+});
